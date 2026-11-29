@@ -1,26 +1,39 @@
-# Audit summary
+# Audit summary — updated 2026-11-29
 
 | Section | Items | DONE | PARTIAL | MISSING | CANNOT VERIFY | Completion |
 |---|---:|---:|---:|---:|---:|---:|
 | 0 Decisions | 10 | 4 | 2 | 4 | 0 | 50.0% |
-| 1 Foundation | 32 | 10 | 9 | 3 | 10 | 45.3% |
+| 1 Foundation | 32 | 12 | 7 | 3 | 10 | 48.4% |
 | 2 Module 1 | 36 | 33 | 1 | 2 | 0 | 93.1% |
 | 3 Module 2 | 51 | 41 | 7 | 3 | 0 | 87.3% |
-| 4 Module 3 | 29 | 21 | 4 | 4 | 0 | 79.3% |
-| 5 Module 4 | 36 | 26 | 2 | 8 | 0 | 75.0% |
+| 4 Module 3 | 29 | 26 | 1 | 2 | 0 | 91.4% |
+| 5 Module 4 | 36 | 26 | 3 | 7 | 0 | 76.4% |
 | 6 Integration | 10 | 1 | 8 | 1 | 0 | 50.0% |
 | 7 Non-functional | 8 | 1 | 1 | 6 | 0 | 18.8% |
 | 8 Security | 14 | 2 | 4 | 8 | 0 | 28.6% |
-| 9 Testing | 34 | 0 | 4 | 30 | 0 | 5.9% |
+| 9 Testing | 34 | 0 | 5 | 29 | 0 | 7.4% |
 | 10 CI/CD | 14 | 1 | 0 | 13 | 0 | 7.1% |
 | 11 Documentation | 17 | 1 | 0 | 16 | 0 | 5.9% |
 | 12 Journal | 7 | 0 | 0 | 7 | 0 | 0.0% |
 | 13 Proposal fixes | 9 | 0 | 0 | 9 | 0 | 0.0% |
-| **TOTAL** | **307** | **141** | **42** | **114** | **10** | **52.8%** |
+| **TOTAL** | **307** | **148** | **39** | **110** | **10** | **54.6%** |
 
 ## Audit basis
 
-Audited 2026-11-27 against the current worktree. Completion is `(DONE + 0.5 x PARTIAL) / total`; CANNOT VERIFY contributes zero. The ordered checklist below is the full item list. Backend findings require registered routes and implementation evidence; frontend findings require reachable screens and API wiring; database DONE requires model plus migration/schema evidence. Passing focused tests is recorded separately and is not treated as proof of end-to-end completion.
+The full checklist baseline was audited 2026-11-27; this update rechecked the affected backend reservation flows, admin authentication/approval screens, test results, and app color usage on 2026-11-29. Other checklist entries carry forward from the baseline and are not newly certified. Completion is `(DONE + 0.5 x PARTIAL) / total`; CANNOT VERIFY contributes zero. Backend findings require registered routes and implementation evidence; frontend findings require reachable screens and API wiring; database DONE requires model plus migration/schema evidence. Passing focused tests is recorded separately and is not treated as proof of end-to-end completion.
+
+## Code audit and implementation update — 2026-11-29
+
+- **DONE** Reservation creation locks the equipment row before checking overlapping active reservations, serializing competing bookings on PostgreSQL. Reservation status updates use the same lock order and now enforce the lifecycle `pending → reserved → in_rent → return_pending → returned`, with cancellation permitted only from pending/reserved.
+- **DONE** Equipment status is recalculated from remaining active reservations, so returning or cancelling one reservation cannot incorrectly make equipment available while another reservation is active. Maintenance, unavailable, and suspended listings remain protected.
+- **DONE** Reservation creation notifies both renter and equipment owner; lifecycle changes notify the renter. Invalid date ranges return a validation error.
+- **PARTIAL** True simultaneous booking contention has not been exercised against PostgreSQL; SQLite unit tests cover overlapping and adjacent date ranges, lifecycle rejection, and status recalculation.
+- **DONE** Admin web access now authenticates against `/auth/login`, checks `/auth/me`, rejects non-admin roles, and provides sign-out. Provider approval/rejection actions are connected to the existing protected backend endpoints.
+- **DONE** The first administrator can be bootstrapped using environment variables via `python -m app.scripts.bootstrap_admin`. The script requires a 12-128 character password, hashes it, refuses to promote existing non-admin accounts, and is idempotent for an existing admin.
+- **DONE** Admin colors now use semantic CSS variables matching the UI design palette. Mobile feature screens already consume the shared `mobile/src/constants/theme.ts`; no feature-screen color literals were found.
+- **MISSING** Service/equipment listing moderation still has no decision workflow; the existing admin listings endpoint is read-only.
+- **MISSING** Payment, map/GPS, media-storage, email delivery, lockbox, and other external integrations remain unimplemented; no fake or success-shaped integration was added.
+- **Validation:** backend test suite 107 passed; admin production build, lint, and browser sign-in-screen smoke check passed; mobile typecheck passed and lint completed with 21 existing warnings; `git diff --check` passed.
 
 ## Mobile UI usability audit — 2026-11-28
 
@@ -93,8 +106,8 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [ALL] Frontend stack — admin uses Vite/React/Redux and mobile uses Expo/React Native/Redux; Tailwind and one shared web shell are not present.
 - **PARTIAL** [ALL] Routing — mobile React Navigation exists and the admin app has its Vite entry shell, but there is no full admin route framework.
 - **PARTIAL** [ALL] Layout (header, sidebar, footer) — admin has a shell and mobile has navigation/layout components, but there is no shared cross-client shell.
-- **PARTIAL** [ALL] Auth guard for protected pages — mobile has session/access gating; the admin web panel lacks a complete login guard.
-- **PARTIAL** [ALL] Role-based route guard (customer, provider, admin) — mobile gates customer/provider/admin states; admin authorization is mainly API-side.
+- **DONE** [ALL] Auth guard for protected pages — mobile gates sessions and the admin app validates its JWT session before showing protected pages.
+- **DONE** [ALL] Role-based route guard (customer, provider, admin) — mobile gates customer/provider roles; the admin app verifies the current user's admin role and backend endpoints enforce admin authorization.
 - **DONE** [ALL] Shared components (button, input, modal, table, toast) — shared mobile UI components and admin styling/components exist.
 - **DONE** [ALL] API client with token handling — mobile HTTP/RTK Query clients and admin API service attach bearer tokens.
 - **PARTIAL** [ALL] 404 and error pages — mobile error states and admin request errors exist, but a dedicated admin 404 route/page is not evidenced.
@@ -234,14 +247,14 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** List and search equipment (name, description, category, tags, availability, and price; public results require an approved active provider)
 - **DONE** Reserve equipment with dates
 - **DONE** Date conflict and double-booking check
-- **PARTIAL** Database transaction for every status change — writes are committed, but reservation overlap checks and status transitions are not protected by a concurrency-safe transaction/locking strategy.
+- **DONE** Database transaction for every status change — reservation creation and lifecycle changes lock the equipment row and commit state plus notifications together.
 - **DONE** Available to Reserved — reservation creation marks equipment reserved and creates the reservation.
-- **PARTIAL** Reserved to Returned — pickup, return-pending, and returned states are implemented, but the service accepts any allowed status from any prior state rather than enforcing a transition graph.
-- **PARTIAL** Block invalid status changes — unknown status values are rejected, but out-of-order transitions among valid statuses are not.
+- **DONE** Reserved to Returned — reservation transitions are constrained to the documented lifecycle; cancellation is limited to pending/reserved bookings.
+- **DONE** Block invalid status changes — out-of-order transitions are rejected with a conflict response.
 - **DONE** Rental history per provider — `/api/v1/reservations/fleet` returns reservations for the authenticated provider's equipment.
 - **DONE** Link a reservation to a service job
 - **MISSING** Late-return rule (notification or penalty, decide)
-- **MISSING** Notification on reservation and return
+- **DONE** Notification on reservation and return — renters and providers are notified on booking; renters receive lifecycle updates.
 
 ### Frontend
 - **DONE** Equipment listing form — provider fleet links to a create/edit form using the HTTP API and captures listing images, tags, delivery terms, and pickup/return locations.
@@ -256,8 +269,8 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 ### Tests
 - **DONE** Status lifecycle unit tests — tests cover reserved → in-rent → return-pending → returned and owner authorization.
-- **MISSING** Two providers booking the same item (concurrency)
-- **PARTIAL** Availability accuracy check — overlapping reservations are rejected in unit tests; boundary/concurrency accuracy is not established.
+- **PARTIAL** Concurrent reservation attempt on the same equipment — PostgreSQL equipment-row locks serialize writes, but a simultaneous multi-connection PostgreSQL test is still needed.
+- **DONE** Availability accuracy check — overlapping ranges are rejected, adjacent date ranges are allowed, and invalid ranges return a validation error.
 - **MISSING** End-to-end rental test
 
 ---
@@ -302,13 +315,13 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 ### Admin
 - **DONE** Approve or reject provider registration
-- **DONE** Moderate service and equipment listings — `GET /api/v1/admin/listings` exposes protected moderation data.
+- **PARTIAL** Moderate service and equipment listings — `GET /api/v1/admin/listings` exposes protected read-only data; moderation decisions are not implemented.
 - **DONE** Activity stats (active jobs, pending approvals) — `GET /api/v1/admin/dashboard` returns protected dashboard metrics.
 - **DONE** Admin dashboard — `/api/v1/admin/dashboard` is registered and admin-role protected.
-- **DONE** Provider approval queue — `GET/POST /api/v1/admin/providers/pending` and `/api/v1/admin/providers/{id}/{decision}` are registered and admin-role protected.
+- **DONE** Provider approval queue — the admin UI connects to the protected `GET/POST /api/v1/admin/providers/pending` and `/api/v1/admin/providers/{id}/{decision}` endpoints.
 - **MISSING** Listing moderation page
 - **DONE** Log admin actions
-- **MISSING** Seed the first admin account
+- **DONE** Seed the first admin account — `backend/app/scripts/bootstrap_admin.py` creates an active admin from required environment variables without promoting an existing non-admin user.
 
 ---
 
@@ -319,7 +332,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [ALL] Provider flow works: register, approval, find jobs, quote, chat, complete, review — these paths are represented in code, but no end-to-end journey evidence was found.
 - **PARTIAL** [ALL] Equipment rental linked to a job — the reservation model supports an optional related request, but the mobile reservation flow does not submit that link.
 - **DONE** [ALL] Reviews update ranking scores — matching reads current review data when calculating provider ratings.
-- **PARTIAL** [ALL] Notifications fire from every module — quotation, selection, start/completion, and cancellation events are wired; equipment reservation/return and email are not.
+- **PARTIAL** [ALL] Notifications fire from every module — quotation, selection, job status, and equipment reservation lifecycle events are wired; email and push remain unavailable.
 - **PARTIAL** [ALL] Admin approval gates provider activity — matching and quotation submission require approved providers; broader provider endpoints need a complete gate audit.
 - **PARTIAL** [ALL] Feature-complete integration — substantial module paths are connected, but end-to-end tests, email/push, and other listed gaps remain.
 - **PARTIAL** [ALL] Whole app works when the LLM is unavailable — classification has model/keyword/manual fallback and request creation survives classification failure; a whole-app outage test is absent.
@@ -365,7 +378,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [M1] Auth, profile and request tests — auth, request, provider job, and dashboard tests exist; profile CRUD coverage is incomplete.
 - **PARTIAL** [M2] Ranking, quotation and classifier tests
 - **PARTIAL** [M3] Equipment tests
-- **MISSING** [M4] Chat, notification, review and admin tests — no focused tests for these new routes were found.
+- **PARTIAL** [M4] Chat, notification, review and admin tests — admin bootstrap, login, and provider approval paths now have tests; chat, notification, review, and listing-moderation route tests remain absent.
 - **PARTIAL** [ALL] API tests (PyTest and Postman collection)
 - **MISSING** [ALL] Frontend component tests
 
@@ -478,27 +491,28 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 - Backend base: [backend/app/main.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/main.py) registers `api_v1_router` and creates the FastAPI app; [backend/app/api/v1/__init__.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/__init__.py) registers the implemented routers.
 - Authentication: [backend/app/routes/auth_routes.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/routes/auth_routes.py) implements `register`, `login`, and `get_me`; [backend/app/core/dependencies.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/core/dependencies.py) implements `get_current_user` and `require_role`.
-- Equipment/rental: [backend/app/api/v1/equipment.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/equipment.py) and [backend/app/api/v1/reservations.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/reservations.py) expose routes; [backend/app/services/reservation_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/reservation_service.py) contains conflict and lifecycle logic; unit tests are in [backend/tests/unit/test_equipment_and_reservations.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_equipment_and_reservations.py).
+- Equipment/rental: [backend/app/api/v1/equipment.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/equipment.py) and [backend/app/api/v1/reservations.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/reservations.py) expose routes; [backend/app/services/reservation_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/reservation_service.py) implements row locking, conflict checks, lifecycle transitions, equipment-state reconciliation, and notifications; focused coverage is in [backend/tests/unit/test_equipment_and_reservations.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_equipment_and_reservations.py).
 - AI: [backend/app/ai/pipeline.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/pipeline.py) loads the model from the repository's `ml/models` directory, applies confidence/margin/similarity gates, and restricts LLM selections to active category names above the configured confidence. [backend/app/ai/scope.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/scope.py) rejects several clear non-marketplace intents before model/LLM calls. [backend/app/schemas/classification.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/schemas/classification.py) exposes `layer`.
 - AI resilience: [backend/app/services/classification_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/classification_service.py) performs five-minute result caching, a 60-per-customer hourly limit, and logs fallback outcomes; [backend/app/ai/groq_classifier.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/groq_classifier.py) performs PII scrubbing, JSON validation, timeout handling, and one retry.
 - AI evaluation evidence: `ml/src/evaluate.py` completed source-holdout evaluation and refreshed [ml/reports/leave_one_source_out.csv](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/reports/leave_one_source_out.csv) with accuracies Claude 0.7624, Gemini 0.8141, and GPT 0.8588; [ml/reports/worst_predictions.csv](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/reports/worst_predictions.csv) was refreshed for error review. `ml/src/compare_baselines.py` ran successfully: word TF-IDF + LogisticRegression 0.8615, word TF-IDF + LinearSVC 0.9060, char TF-IDF + LogisticRegression 0.8496, char TF-IDF + LinearSVC 0.9043. New authored synthetic regression fixtures are documented in [ml/data/evaluation/synthetic/manifest.json](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/data/evaluation/synthetic/manifest.json); the combined fixture result was 1.0 in-scope accuracy and 0.0 out-of-scope false acceptance. These small fixtures are regression evidence only—not independent human evaluation or a production accuracy claim. The ranking smoke report also records that weighted and price-only ranking tied on its two synthetic scenarios.
 - Matching: [backend/app/services/matching_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/matching_service.py) implements `MatchingService.match`; [backend/app/api/v1/matching.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/matching.py) exposes matching routes.
-- Frontend: [mobile/src/navigation/RootNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/RootNavigator.tsx) routes customer/provider states; [mobile/src/config/env.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/config/env.ts) selects HTTP unless `EXPO_PUBLIC_USE_MOCK=true`; [admin/src/App.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/admin/src/App.tsx) calls the admin API. The mobile example env intentionally enables mock mode, so local setup must override it for backend integration.
+- Frontend: [mobile/src/navigation/RootNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/RootNavigator.tsx) routes customer/provider states; [mobile/src/config/env.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/config/env.ts) selects HTTP unless `EXPO_PUBLIC_USE_MOCK=true`; [admin/src/App.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/admin/src/App.tsx) now authenticates admin users and supports provider approval. Admin tokens and auth requests are handled by [admin/src/services/api/admin.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/admin/src/services/api/admin.ts). The mobile example env intentionally enables mock mode, so local setup must override it for backend integration.
+- Initial admin setup: [backend/app/scripts/bootstrap_admin.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/scripts/bootstrap_admin.py) creates the first active admin from environment variables; [backend/tests/unit/test_admin_bootstrap.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_admin_bootstrap.py) verifies hashing, role protection, and idempotence; [backend/tests/m4/test_admin_access.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/m4/test_admin_access.py) verifies protected admin login and provider approval.
 - Auth/landing UI: [mobile/src/navigation/AuthNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/AuthNavigator.tsx) reaches `Landing`, `Login`, `RoleSelection`, and `Register`; [mobile/src/features/auth/screens/LandingScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/auth/screens/LandingScreen.tsx) provides the landing UI. Auth uses the real API by default because `EXPO_PUBLIC_USE_MOCK` must explicitly equal `true` to select mock mode.
 - Additional UI audit: [mobile/src/navigation/CustomerTabs.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/CustomerTabs.tsx), [mobile/src/navigation/ProviderTabs.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/ProviderTabs.tsx), and [mobile/src/navigation/RootNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/RootNavigator.tsx) reach customer requests, provider jobs, equipment, chat, notifications, quotations, and reviews. The latest mobile TypeScript check passes. Reservation screens use direct HTTP calls; the older [mobile/src/services/api/reservations.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/services/api/reservations.ts) still targets legacy `/equipment-reservations` endpoints and is not the path used by the current screen.
 - Database: models are under [backend/app/models/](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/models/) and migrations under [backend/alembic/versions/](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/alembic/versions/). Runtime configuration in [backend/app/core/config.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/core/config.py) and [docker-compose.yml](D:/SUSL/SE%20SEM%2005/WadaLinik/docker-compose.yml) uses PostgreSQL/Neon, which differs from the original MySQL proposal.
 
 ## Highest-priority remaining gaps
 
-1. Enforce an explicit reservation status-transition graph and protect overlapping bookings against concurrent requests.
+1. Add a real PostgreSQL concurrency test for overlapping equipment reservations.
 2. Add authorization and integration tests for profile, chat, notification, review, and admin routes.
-3. Add reservation/return notification events and exercise the notification flows.
+3. Implement an admin listing moderation decision workflow; the current listings endpoint is read-only.
 4. Connect reservation creation to an optional service request in the mobile flow, if that remains in scope.
 5. Add complete customer/provider/admin end-to-end tests; backend unit/API tests do not establish device journeys.
 6. Collect independent human and out-of-scope AI evaluation data; synthetic fixtures are regression-only.
 7. Complete the endpoint-by-endpoint RBAC, input validation, privacy, and rate-limit verification.
 8. Resolve the project's PostgreSQL/Neon runtime versus MySQL proposal/schema decision.
-9. Add frontend component tests and check the admin lint issue reported in the previous audit.
+9. Add frontend component tests; admin lint and production build now pass.
 10. Establish CI/CD, deployment, smoke, monitoring, and backup evidence.
 11. Complete documentation, signed journal, mentor, acceptance, and proposal-alignment evidence.
 
@@ -510,16 +524,21 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - Mobile supports mock and HTTP gateways. HTTP is selected unless `EXPO_PUBLIC_USE_MOCK=true`; the sample env file sets mock mode, so deployment/setup values matter.
 - `ClassificationResponse` now exposes `layer`; the earlier finding that it did not is obsolete.
 - Quotations, users, providers, chat, notifications, reviews, and admin routers are now included in [backend/app/api/v1/__init__.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/__init__.py); the earlier route-registration finding is obsolete.
-- Admin is a single AI review page, not the complete customer/provider web shell described by the checklist.
+- Admin now includes an authenticated AI review center and provider approval queue; listing moderation decisions and a broader operations shell are still absent.
 
-## Test run results
+## Test run results — 2026-11-29
 
-| Target | Command (run 2026-11-27) | Result | Passed | Failed | Skipped | Notes |
-|---|---|---|---:|---:|---:|---|
-| Backend full suite | `cd backend; ..\\ml\\.venv\\Scripts\\python.exe -m pytest -p no:cacheprovider -q` | PASS | 95 | 0 | 0 | All backend tests passed; one Starlette/httpx deprecation warning remains. |
-| Mobile | `cd mobile; npm run typecheck` | PASS | N/A | 0 | N/A | `tsc --noEmit` exited 0. |
+| Target | Command | Result | Passed | Failed | Notes |
+|---|---|---|---:|---:|---|
+| Backend full suite | `cd backend; ..\\ml\\.venv\\Scripts\\python.exe -m pytest -q -p no:cacheprovider` | PASS | 107 | 0 | One existing Starlette/httpx deprecation warning. |
+| Admin build | `cd admin; npm run build` | PASS | N/A | 0 | TypeScript project build and Vite production build succeeded. |
+| Admin lint | `cd admin; npm run lint` | PASS | N/A | 0 | ESLint succeeded. |
+| Admin browser smoke | Opened local Vite preview | PASS | N/A | 0 | Sign-in screen rendered with labeled email/password fields and themed controls; backend sign-in was not exercised in browser. |
+| Mobile typecheck | `cd mobile; npm run typecheck` | PASS | N/A | 0 | `tsc --noEmit` exited 0. |
+| Mobile lint | `cd mobile; npm run lint` | PASS with warnings | N/A | 0 | 21 pre-existing warnings; no errors. |
+| Patch whitespace | `git diff --check` | PASS | N/A | 0 | No whitespace errors. |
 
-Admin build/lint, mobile lint, live LLM verification, and end-to-end device flows were not rerun as part of this refresh; results from the 2026-11-22 audit should not be read as current validation.
+PostgreSQL concurrency, browser/device journeys, and frontend component tests were not run; the SQLite unit tests do not establish simultaneous production-database behavior.
 
 ## CANNOT VERIFY items
 

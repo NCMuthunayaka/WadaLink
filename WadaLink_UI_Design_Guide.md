@@ -177,9 +177,10 @@ The implementation source of truth is:
 mobile/src/constants/theme.ts
 mobile/src/components/ui/
 mobile/src/components/common/
+admin/src/index.css
 ```
 
-Update the shared theme or reusable component before adding a new one-off style.
+Use the mobile theme or admin CSS variables before adding a new one-off color.
 
 ## Image generation and usage guide
 
