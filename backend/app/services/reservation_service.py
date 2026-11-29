@@ -8,23 +8,38 @@ from sqlalchemy.orm import Session
 from app.models.equipment import Equipment, EquipmentStatus
 from app.models.equipment_reservation import EquipmentReservation, ReservationStatus
 from app.models.customer import Customer
+from app.models.notification import Notification
 from app.schemas.equipment_reservation import ReservationCreate, ReservationResponse, ReservationStatusUpdate
 
 
 class ReservationService:
-    VALID_STATUSES = {"reserved", "in_rent", "return_pending", "returned", "cancelled"}
-    ACTIVE_STATUSES = [ReservationStatus.RESERVED, ReservationStatus.IN_RENT, ReservationStatus.RETURN_PENDING]
+    ALLOWED_TRANSITIONS = {
+        ReservationStatus.PENDING: {ReservationStatus.RESERVED, ReservationStatus.CANCELLED},
+        ReservationStatus.RESERVED: {ReservationStatus.IN_RENT, ReservationStatus.CANCELLED},
+        ReservationStatus.IN_RENT: {ReservationStatus.RETURN_PENDING},
+        ReservationStatus.RETURN_PENDING: {ReservationStatus.RETURNED},
+        ReservationStatus.RETURNED: set(),
+        ReservationStatus.CANCELLED: set(),
+    }
+    ACTIVE_STATUSES = [
+        ReservationStatus.PENDING,
+        ReservationStatus.RESERVED,
+        ReservationStatus.IN_RENT,
+        ReservationStatus.RETURN_PENDING,
+    ]
 
     @staticmethod
     def check_conflict(db: Session, equipment_id: int, start_date: datetime, end_date: datetime,
                        exclude_reservation_id: Optional[int] = None):
+        if end_date <= start_date:
+            raise HTTPException(status_code=422, detail="end_date must be after start_date")
         query = db.query(EquipmentReservation).filter(
             EquipmentReservation.equipment_id == equipment_id,
             EquipmentReservation.status.in_(ReservationService.ACTIVE_STATUSES),
             EquipmentReservation.start_datetime < end_date,
             EquipmentReservation.end_datetime > start_date,
         )
-        if exclude_reservation_id:
+        if exclude_reservation_id is not None:
             query = query.filter(EquipmentReservation.reservation_id != exclude_reservation_id)
         return query.first()
 
@@ -33,9 +48,21 @@ class ReservationService:
         renter = db.query(Customer).filter(Customer.customer_id == renter_id).first()
         if not renter:
             raise HTTPException(status_code=403, detail="A customer profile is required to rent equipment")
-        equipment = db.query(Equipment).filter(Equipment.equipment_id == reservation_in.equipment_id).first()
+        equipment = (
+            db.query(Equipment)
+            .filter(Equipment.equipment_id == reservation_in.equipment_id)
+            .with_for_update()
+            .populate_existing()
+            .first()
+        )
         if not equipment:
             raise HTTPException(status_code=404, detail="Equipment not found")
+        if equipment.status in {
+            EquipmentStatus.MAINTENANCE,
+            EquipmentStatus.UNAVAILABLE,
+            EquipmentStatus.SUSPENDED,
+        }:
+            raise HTTPException(status_code=409, detail="Equipment is not available for reservation")
         conflict = cls.check_conflict(db, equipment.equipment_id, reservation_in.start_date, reservation_in.end_date)
         if conflict:
             raise HTTPException(status_code=409, detail="Equipment is already reserved for the selected dates")
@@ -49,33 +76,101 @@ class ReservationService:
             total_cost=days * equipment.daily_rate,
             status=ReservationStatus.RESERVED,
         )
-        equipment.status = EquipmentStatus.RESERVED
         db.add(item)
+        db.flush()
+        cls._sync_equipment_status(db, equipment)
+        db.add_all(
+            [
+                Notification(
+                    user_id=renter_id,
+                    event_type="reservation_confirmed",
+                    title="Equipment reservation confirmed",
+                    message=f"Your reservation for {equipment.equipment_name} is confirmed.",
+                ),
+                Notification(
+                    user_id=equipment.owner_provider_id,
+                    event_type="reservation_received",
+                    title="New equipment reservation",
+                    message=f"{equipment.equipment_name} has a new reservation request.",
+                ),
+            ]
+        )
         db.commit()
         db.refresh(item)
         return cls._to_response(db, item, equipment)
 
     @classmethod
     def update_reservation_status(cls, db: Session, reservation_id: int, status_in: ReservationStatusUpdate, user_id: int):
-        new_status = status_in.status.lower()
-        if new_status not in cls.VALID_STATUSES:
+        new_status = status_in.status.strip().lower()
+        try:
+            target_status = ReservationStatus(new_status)
+        except ValueError:
             raise HTTPException(status_code=400, detail=f"Invalid status '{new_status}'")
         reservation = db.query(EquipmentReservation).filter(EquipmentReservation.reservation_id == reservation_id).first()
         if not reservation:
             raise HTTPException(status_code=404, detail="Reservation not found")
-        equipment = db.query(Equipment).filter(Equipment.equipment_id == reservation.equipment_id).first()
+        equipment = (
+            db.query(Equipment)
+            .filter(Equipment.equipment_id == reservation.equipment_id)
+            .with_for_update()
+            .populate_existing()
+            .first()
+        )
         if equipment is None or equipment.owner_provider_id != user_id:
             raise HTTPException(status_code=403, detail="Only the equipment owner can update this reservation")
-        reservation.status = ReservationStatus(new_status)
-        if new_status == "in_rent":
-            equipment.status = EquipmentStatus.IN_RENT
-        elif new_status == "return_pending":
-            equipment.status = EquipmentStatus.RETURN_PENDING
-        elif new_status in {"returned", "cancelled"}:
-            equipment.status = EquipmentStatus.AVAILABLE
+        reservation = (
+            db.query(EquipmentReservation)
+            .filter(EquipmentReservation.reservation_id == reservation_id)
+            .with_for_update()
+            .populate_existing()
+            .first()
+        )
+        if target_status == reservation.status:
+            return cls._to_response(db, reservation, equipment)
+        if target_status not in cls.ALLOWED_TRANSITIONS[reservation.status]:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Cannot change reservation from '{reservation.status.value}' to '{new_status}'",
+            )
+        reservation.status = target_status
+        cls._sync_equipment_status(db, equipment)
+        db.add(
+            Notification(
+                user_id=reservation.renter_customer_id,
+                event_type="reservation_status_updated",
+                title="Equipment reservation updated",
+                message=f"Your reservation for {equipment.equipment_name} is now {target_status.value.replace('_', ' ')}.",
+            )
+        )
         db.commit()
         db.refresh(reservation)
         return cls._to_response(db, reservation, equipment)
+
+    @classmethod
+    def _sync_equipment_status(cls, db: Session, equipment: Equipment) -> None:
+        if equipment.status in {
+            EquipmentStatus.MAINTENANCE,
+            EquipmentStatus.UNAVAILABLE,
+            EquipmentStatus.SUSPENDED,
+        }:
+            return
+        active_statuses = {
+            row[0]
+            for row in db.query(EquipmentReservation.status)
+            .filter(
+                EquipmentReservation.equipment_id == equipment.equipment_id,
+                EquipmentReservation.status.in_(cls.ACTIVE_STATUSES),
+            )
+            .all()
+        }
+        if ReservationStatus.IN_RENT in active_statuses:
+            equipment.status = EquipmentStatus.IN_RENT
+        elif ReservationStatus.RETURN_PENDING in active_statuses:
+            equipment.status = EquipmentStatus.RETURN_PENDING
+        elif active_statuses:
+            equipment.status = EquipmentStatus.RESERVED
+        else:
+            equipment.status = EquipmentStatus.AVAILABLE
 
     @classmethod
     def get_user_reservations(cls, db: Session, user_id: int):
