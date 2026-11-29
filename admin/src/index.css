@@ -1,4 +1,41 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-:root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #131b2e; background: #f4f8fc; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: var(--wl-text);
+  background: var(--wl-background);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+
+  --wl-primary: #004AC6;
+  --wl-primary-dark: #003EA8;
+  --wl-primary-light: #DBE1FF;
+  --wl-teal: #006A63;
+  --wl-teal-light: #99EFE5;
+  --wl-cyan: #06B6D4;
+  --wl-cyan-light: #CFFAFE;
+  --wl-navy: #0F172A;
+  --wl-background: #F4F8FC;
+  --wl-surface: #FFFFFF;
+  --wl-surface-muted: #F1F6FA;
+  --wl-text: #131B2E;
+  --wl-text-secondary: #434655;
+  --wl-text-muted: #737686;
+  --wl-text-on-dark: #FFFFFF;
+  --wl-border: #E2E8F0;
+  --wl-border-strong: #CBD5E1;
+  --wl-success: #16A34A;
+  --wl-success-light: #DCFCE7;
+  --wl-warning: #F59E0B;
+  --wl-warning-light: #FEF3C7;
+  --wl-warning-text: #B45309;
+  --wl-danger: #DC2626;
+  --wl-danger-light: #FEE2E2;
+  --wl-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  --wl-primary-shadow: 0 8px 18px rgba(0, 74, 198, 0.18);
+  --wl-success-glow: 0 0 0 4px rgba(22, 163, 74, 0.12);
+}
+
 #root { min-height: 100svh; }
