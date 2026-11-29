@@ -37,6 +37,8 @@ def create_request(
         description=payload.description,
         urgency=UrgencyLevel(payload.urgency),
         address=payload.address,
+        preferred_date=payload.preferredDate,
+        preferred_time_slot=payload.preferredTimeSlot,
         latitude=payload.latitude,
         longitude=payload.longitude,
         budget_min=payload.budgetMin,

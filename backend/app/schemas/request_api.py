@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import ClassVar, Literal
 
@@ -19,6 +20,8 @@ class RequestCreate(BaseModel):
     description: str = Field(min_length=3, max_length=10000)
     urgency: UrgencyValue = "medium"
     address: str = Field(max_length=255)
+    preferredDate: date | None = None
+    preferredTimeSlot: str | None = Field(default=None, max_length=50)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     budgetMin: Decimal | None = Field(default=None, ge=0, le=_MAX_BUDGET)
@@ -42,6 +45,8 @@ class RequestUpdate(BaseModel):
     description: str | None = Field(default=None, min_length=3, max_length=10000)
     urgency: UrgencyValue | None = None
     address: str | None = Field(default=None, max_length=255)
+    preferredDate: date | None = None
+    preferredTimeSlot: str | None = Field(default=None, max_length=50)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
     budgetMin: Decimal | None = Field(default=None, ge=0, le=_MAX_BUDGET)
@@ -69,6 +74,8 @@ def request_response(request):
         "description": request.description,
         "urgency": request.urgency.value,
         "address": request.address,
+        "preferredDate": request.preferred_date.isoformat() if request.preferred_date else None,
+        "preferredTimeSlot": request.preferred_time_slot,
         "latitude": float(request.latitude) if request.latitude is not None else None,
         "longitude": float(request.longitude) if request.longitude is not None else None,
         "budgetMin": float(request.budget_min) if request.budget_min is not None else None,

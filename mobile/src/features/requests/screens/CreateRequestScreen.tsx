@@ -45,6 +45,8 @@ export default function CreateRequestScreen({
   const [manualReview, setManualReview] = useState(false);
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
+  const [preferredDate, setPreferredDate] = useState('');
+  const [preferredTimeSlot, setPreferredTimeSlot] = useState('ASAP');
 
   const {
     control,
@@ -72,7 +74,11 @@ export default function CreateRequestScreen({
         description: existing.data.description,
         address: existing.data.address,
         urgency: existing.data.urgency,
+        preferredDate: existing.data.preferredDate,
+        preferredTimeSlot: existing.data.preferredTimeSlot ?? 'ASAP',
       });
+      setPreferredDate(existing.data.preferredDate ?? '');
+      setPreferredTimeSlot(existing.data.preferredTimeSlot ?? 'ASAP');
     }
   }, [existing.data, presetCategoryId, reset]);
 
@@ -91,6 +97,8 @@ export default function CreateRequestScreen({
       description: values.description,
       urgency: values.urgency,
       address: values.address,
+      preferredDate: preferredDate || undefined,
+      preferredTimeSlot,
     };
 
     try {
@@ -263,6 +271,28 @@ export default function CreateRequestScreen({
             />
           </View>
 
+          <Card style={styles.scheduleCard}>
+            <View style={styles.scheduleHeading}>
+              <Icon name="event" size={20} color={colors.primary} />
+              <View style={styles.categoryHeadingText}>
+                <Text variant="labelLg">Preferred schedule</Text>
+                <Text variant="bodySm" color={colors.textMuted}>Choose a helpful arrival window</Text>
+              </View>
+            </View>
+            <View style={styles.chips}>
+              {[0, 1, 2].map((offset) => {
+                const date = new Date();
+                date.setDate(date.getDate() + offset);
+                const value = date.toISOString().slice(0, 10);
+                const label = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : 'In 2 days';
+                return <Chip key={value} label={label} selected={preferredDate === value} onPress={() => setPreferredDate(value)} />;
+              })}
+            </View>
+            <View style={styles.chips}>
+              {['ASAP', 'Morning', 'Afternoon', 'Evening'].map((slot) => <Chip key={slot} label={slot} selected={preferredTimeSlot === slot} onPress={() => setPreferredTimeSlot(slot)} />)}
+            </View>
+          </Card>
+
           <FormError message={submitError} />
 
           <Button
@@ -298,4 +328,6 @@ const styles = StyleSheet.create({
   },
   categoryHeadingText: { flex: 1, gap: 2 },
   categoryPicker: { gap: spacing.md },
+  scheduleCard: { gap: spacing.md },
+  scheduleHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

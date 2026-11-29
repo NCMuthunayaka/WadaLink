@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ImageBackground, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
-import type { CustomerTabScreenProps } from '@/navigation/types';
+import type { CustomerTabScreenProps, RootStackParamList } from '@/navigation/types';
 import { useGetCategoriesQuery, useGetMyRequestsQuery } from '@/services/api/requests';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/sessionSlice';
@@ -16,6 +17,7 @@ import CategoryTile from '../components/CategoryTile';
 import RequestCard from '../components/RequestCard';
 
 export default function CustomerHomeScreen({ navigation }: CustomerTabScreenProps<'Home'>) {
+  const rootNavigation = useNavigation<NavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const user = useAppSelector(selectUser);
   const categories = useGetCategoriesQuery();
@@ -97,7 +99,7 @@ export default function CustomerHomeScreen({ navigation }: CustomerTabScreenProp
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Browse equipment rentals"
-          onPress={() => navigation.navigate('Jobs')}
+          onPress={() => rootNavigation.navigate('EquipmentCatalog')}
           style={({ pressed }) => [styles.quickCard, styles.quickCardTeal, pressed && styles.pressed]}
         >
           <View style={[styles.quickIcon, styles.quickIconTeal]}><Icon name="handyman" size={22} color={colors.secondary} /></View>
