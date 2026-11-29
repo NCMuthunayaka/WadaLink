@@ -2,11 +2,11 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { http } from '@/services/api/client';
 import { toApiError } from '@/services/api/helpers';
-export function useRemote<T>(url: string) {
+export function useRemote<T>(url: string | null) {
     const [data, setData] = useState<T>();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const reload = useCallback(async () => { setLoading(true); setError(''); try {
+    const reload = useCallback(async () => { if (!url) { setLoading(false); return; } setLoading(true); setError(''); try {
         setData((await http.get<T>(url)).data);
     }
     catch (e) {
