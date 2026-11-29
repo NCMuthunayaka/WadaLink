@@ -7,6 +7,9 @@ const STATUS_FILTERS: EquipmentStatus[] = [
   'in_rent',
   'return_pending',
   'maintenance',
+  'unavailable',
+  'suspended',
+  'inspection',
 ];
 
 export function filterEquipment(items: Equipment[], filter: FilterTab): Equipment[] {

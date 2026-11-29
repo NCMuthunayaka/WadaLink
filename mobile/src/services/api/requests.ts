@@ -56,8 +56,7 @@ const httpRequestsGateway: RequestsGateway = {
   },
 };
 
-// Request creation remains on the mock until the request CRUD API is added;
-// AI reads use the production backend whenever mock mode is disabled.
+// The mock gateway is opt-in; otherwise requests use the production API.
 const gateway: RequestsGateway = env.useMock ? mockRequestsGateway : httpRequestsGateway;
 
 export const requestsApi = api.injectEndpoints({

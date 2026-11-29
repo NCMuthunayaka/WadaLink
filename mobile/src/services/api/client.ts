@@ -2,37 +2,6 @@ import axios from 'axios';
 import { env } from '@/config/env';
 import { authToken, notifyUnauthorized } from './session';
 
-// Keep the legacy client on the same configured URL as the primary HTTP client.
-export const apiClient = axios.create({
-  baseURL: env.apiUrl,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-});
-
-// Request interceptor for auth token
-apiClient.interceptors.request.use(
-  async (config) => {
-    // In production: pull token from SecureStore
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// Response interceptor with graceful fallback
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    // Return custom error message
-    const message =
-      error.response?.data?.message || error.message || 'Network request failed';
-    return Promise.reject(new Error(message));
-  }
-);
-
-export default apiClient;
-
 export const http = axios.create({
   baseURL: env.apiUrl,
   timeout: 15000,
