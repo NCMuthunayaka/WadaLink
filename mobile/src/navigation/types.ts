@@ -24,12 +24,14 @@ export type CustomerStackParamList = {
   AIResult: { requestId: string };
   MatchingProviders: { requestId: string };
   QuotationComparison: { requestId: string };
+  BookingConfirmation: { requestId: string; quotationId: string };
 };
 
 export type RootStackParamList = {
   MatchingProviders: { requestId: string };
   QuotationComparison: { requestId: string };
   JobDetail: { requestId: string };
+  ActiveJob: { requestId: string };
   QuotationSubmission: { requestId: string };
   Chat: { requestId: string };
   Reviews: { requestId: string };
