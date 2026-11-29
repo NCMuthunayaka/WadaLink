@@ -66,7 +66,7 @@ export default function MatchingProvidersScreen({
       </View>
 
       <ImageBackground
-        source={require('../../../../assets/wedalink-hero.png')}
+        source={require('../../../../assets/provider-matching.png')}
         resizeMode="cover"
         imageStyle={styles.matchImage}
         style={styles.matchHero}

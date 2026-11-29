@@ -208,7 +208,7 @@ Constraints: no text, no logos, no watermark, distinct composition
 | Landing | Technician helping a homeowner in a real home, wide crop with copy-safe space | `service-visit.png` |
 | Customer dashboard | Homeowner and technician connection at a home entrance | `wedalink-hero.png` |
 | Equipment management | Realistic rental tools arranged on a workbench | `rental-equipment.png` |
-| Provider matching | Trusted service professionals outside a home | Use a dedicated provider image when available |
+| Provider matching | Trusted service professionals outside a home | `provider-matching.png` |
 
 ### Implementation rules
 
