@@ -227,6 +227,9 @@ export const statusColors: Record<string, { bg: string; text: string; dot: strin
   in_rent: { bg: colors.primaryLight, text: colors.primaryDark, dot: colors.primary },
   return_pending: { bg: colors.warningLight, text: colors.warningText, dot: colors.warning },
   maintenance: { bg: colors.borderLight, text: colors.textSecondary, dot: colors.textMuted },
+  unavailable: { bg: colors.borderLight, text: colors.textSecondary, dot: colors.textMuted },
+  suspended: { bg: colors.dangerLight, text: colors.danger, dot: colors.danger },
+  inspection: { bg: colors.warningLight, text: colors.warningText, dot: colors.warning },
 };
 
 export const statusLabels: Record<string, string> = {
@@ -236,6 +239,8 @@ export const statusLabels: Record<string, string> = {
   return_pending: 'Return Pending',
   inspection: 'Inspection',
   maintenance: 'Maintenance',
+  unavailable: 'Unavailable',
+  suspended: 'Suspended',
 };
 
 // ─── Bundle ──────────────────────────────────────────────────────────────────

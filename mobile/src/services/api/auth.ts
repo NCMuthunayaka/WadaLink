@@ -11,7 +11,7 @@ export interface AuthGateway {
   me(): Promise<User>;
 }
 
-// Real backend: POST /api/auth/login, POST /api/auth/register, GET /api/auth/me.
+// Real backend: POST /api/v1/auth/login, POST /api/v1/auth/register, GET /api/v1/auth/me.
 // Login and register both return { access_token, token_type, user }.
 const httpAuthGateway: AuthGateway = {
   async login(input) {

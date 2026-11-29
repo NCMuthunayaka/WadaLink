@@ -6,6 +6,8 @@ export type EquipmentStatus =
   | 'in_rent'
   | 'return_pending'
   | 'maintenance'
+  | 'unavailable'
+  | 'suspended'
   | 'inspection';
 
 export type EquipmentCondition = 'like_new' | 'good' | 'worksite';
@@ -74,7 +76,7 @@ export interface Equipment {
   model?: string;
   category: string;
   imageUrl?: string;
-  condition: EquipmentCondition;
+  condition?: EquipmentCondition;
   conditionLabel?: string;   // e.g. "Like New / Calibrated"
   calibratedYear?: string;   // e.g. "Calibrated 2024"
   pricePerDay: number;
@@ -82,6 +84,7 @@ export interface Equipment {
   minRentalPeriod?: string;  // e.g. "1 Day", "2-day min"
   mandatoryInsurance?: boolean;
   pickupLocation?: string;
+  returnLocation?: string;
   deliveryFee?: number;
   deliveryRadius?: number;   // miles
   status: EquipmentStatus;
@@ -149,8 +152,8 @@ export interface EquipmentStats {
   inRent: number;
   mtdRevenue: number;
   revenueChange: number;     // percentage vs avg, e.g. 14 = +14%
-  pendingRequests: number;
-  fleetYield: number;        // e.g. 50%
+  pendingRequests?: number;
+  fleetYield?: number;        // e.g. 50%
 }
 
 export interface FilterCount {
