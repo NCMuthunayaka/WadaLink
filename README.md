@@ -9,3 +9,13 @@ AI Service Marketplace with Equipment Rental.
 - ml/       model training workspace
 - database/ schema + seed
 - docs/
+
+## Initial admin account
+
+The admin web app signs in through the backend and only accepts accounts with the `admin` role. To create the first administrator, set `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` in the backend process environment or an uncommitted `backend/.env` file. Use a unique email and a 12-128 character password. From the `backend/` directory, run:
+
+```powershell
+python -m app.scripts.bootstrap_admin
+```
+
+The command never prints the password, does not promote existing customer/provider accounts, and is safe to repeat for an existing admin. Remove the bootstrap password from the environment after it completes.
