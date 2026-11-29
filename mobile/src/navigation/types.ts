@@ -29,6 +29,7 @@ export type CustomerStackParamList = {
 
 export type RootStackParamList = {
   MatchingProviders: { requestId: string };
+  PublicProviderProfile: { providerId: string; requestId?: string };
   QuotationComparison: { requestId: string };
   JobDetail: { requestId: string };
   ActiveJob: { requestId: string };
