@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FlatList, ImageBackground, ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import ErrorState from '@/components/common/ErrorState';
 import LoadingState from '@/components/common/LoadingState';
 import Button from '@/components/ui/Button';
@@ -10,7 +11,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
 import FlowProgress from '@/features/requests/components/FlowProgress';
-import type { CustomerStackScreenProps } from '@/navigation/types';
+import type { CustomerStackScreenProps, RootStackParamList } from '@/navigation/types';
 import { useGetMatchesQuery } from '@/services/api/requests';
 import ProviderMatchCard from '../components/ProviderMatchCard';
 import { applyMatchFilters, badgesFor, DEFAULT_FILTERS, type MatchFilters } from '../filters';
@@ -23,6 +24,7 @@ export default function MatchingProvidersScreen({
   route,
 }: CustomerStackScreenProps<'MatchingProviders'>) {
   const { requestId } = route.params;
+  const rootNavigation = useNavigation<NavigationProp<RootStackParamList>>();
   const { data, isLoading, isError, isFetching, refetch } = useGetMatchesQuery(requestId);
   const [filters, setFilters] = useState<MatchFilters>(DEFAULT_FILTERS);
 
@@ -127,6 +129,12 @@ export default function MatchingProvidersScreen({
             weights={data.weights}
             badges={badges.get(item.providerId)}
             onSelect={() => navigation.navigate('QuotationComparison', { requestId })}
+            onViewProfile={() =>
+              rootNavigation.navigate('PublicProviderProfile', {
+                providerId: String(item.providerId),
+                requestId,
+              })
+            }
           />
         )}
         ListEmptyComponent={
