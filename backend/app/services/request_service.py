@@ -18,6 +18,8 @@ _SIMPLE_FIELDS = (
     ("title", "title"),
     ("description", "description"),
     ("address", "address"),
+    ("preferredDate", "preferred_date"),
+    ("preferredTimeSlot", "preferred_time_slot"),
     ("latitude", "latitude"),
     ("longitude", "longitude"),
     ("budgetMin", "budget_min"),

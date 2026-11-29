@@ -27,6 +27,8 @@ export interface ServiceRequest {
   description: string;
   urgency: Urgency;
   address: string; // max 255
+  preferredDate?: string;
+  preferredTimeSlot?: string;
   latitude?: number;
   longitude?: number;
   budgetMin?: number;
@@ -43,6 +45,8 @@ export interface NewRequestInput {
   description: string;
   urgency: Urgency;
   address: string;
+  preferredDate?: string;
+  preferredTimeSlot?: string;
   budgetMin?: number;
   budgetMax?: number;
 }
