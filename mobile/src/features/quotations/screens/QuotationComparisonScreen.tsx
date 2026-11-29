@@ -26,6 +26,7 @@ export default function QuotationComparisonScreen({ navigation, route }: Custome
   const choose = async (quote: Quotation) => {
     setSelectedId(quote.id);
     await selectQuotation({ requestId, quotationId: quote.id }).unwrap();
+    navigation.navigate('BookingConfirmation', { requestId, quotationId: quote.id });
   };
 
   return <View style={styles.root}>
@@ -45,6 +46,10 @@ function QuotationCard({ quote, index, fastest, selected, busy, onSelect }: { qu
   return <Card style={[styles.quote, selected && styles.selected]}>
     <View style={styles.quoteTop}><Avatar uri={quote.providerPhotoUrl} name={quote.providerName ?? `Provider ${index + 1}`} verified size={48} /><View style={styles.provider}><Text variant="headlineSm">{quote.providerName ?? `Provider ${index + 1}`}</Text><Text variant="bodySm" color={colors.textMuted}>{quote.pricingType === 'hourly' ? 'Hourly estimate' : 'Fixed price'} · {quote.estimatedDurationMinutes} min</Text><View style={styles.badges}>{index === 0 ? <Text variant="labelSm" color={colors.secondary}>Best value</Text> : null}{fastest ? <Text variant="labelSm" color={colors.primary}>Fastest</Text> : null}</View></View><Text variant="headlineMd" color={colors.primary}>${quote.amount.toFixed(0)}</Text></View>
     <View style={styles.metrics}><Metric icon="schedule" label="Arrival" value={new Date(quote.arrivalWindow.from).toLocaleDateString()} /><Metric icon="payments" label="Pricing" value={quote.pricingType === 'hourly' ? `$${quote.hourlyRate ?? quote.amount}/hr` : 'Fixed total'} /></View>
+    {quote.lineItems.length > 0 ? <View style={styles.lineItems}>
+      <Text variant="labelMd">Price breakdown</Text>
+      {quote.lineItems.map((line) => <View key={line.id} style={styles.lineItem}><Text variant="bodySm" color={colors.textSecondary}>{line.label}</Text><Text variant="labelMd">${line.amount.toFixed(2)}</Text></View>)}
+    </View> : null}
     {quote.notes ? <Text variant="bodyMd" color={colors.textSecondary} style={styles.notes}>{quote.notes}</Text> : null}
     <Button label={selected ? 'Provider selected' : 'Select provider'} loading={busy} disabled={selected} fullWidth onPress={onSelect} />
   </Card>;
@@ -52,4 +57,4 @@ function QuotationCard({ quote, index, fastest, selected, busy, onSelect }: { qu
 
 function Metric({ icon, label, value }: { icon: 'schedule' | 'payments'; label: string; value: string }) { return <View style={styles.metric}><Icon name={icon} size={16} color={colors.textMuted} /><Text variant="labelSm" color={colors.textMuted}>{label}</Text><Text variant="labelMd">{value}</Text></View>; }
 
-const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg }, list: { padding: spacing.base, paddingBottom: spacing.xxxl, gap: spacing.md }, intro: { gap: spacing.sm, marginBottom: spacing.sm }, summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm }, quote: { gap: spacing.md }, selected: { borderColor: colors.secondary, borderWidth: 2 }, quoteTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, provider: { flex: 1, gap: 2 }, badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }, metrics: { flexDirection: 'row', gap: spacing.xl, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.borderLight, paddingVertical: spacing.md }, metric: { gap: 3 }, notes: { lineHeight: 21 }, empty: { alignItems: 'center', gap: spacing.sm, padding: spacing.xl } });
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: colors.bg }, list: { padding: spacing.base, paddingBottom: spacing.xxxl, gap: spacing.md }, intro: { gap: spacing.sm, marginBottom: spacing.sm }, summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm }, quote: { gap: spacing.md }, selected: { borderColor: colors.secondary, borderWidth: 2 }, quoteTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, provider: { flex: 1, gap: 2 }, badges: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }, metrics: { flexDirection: 'row', gap: spacing.xl, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.borderLight, paddingVertical: spacing.md }, metric: { gap: 3 }, lineItems: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceLow }, lineItem: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }, notes: { lineHeight: 21 }, empty: { alignItems: 'center', gap: spacing.sm, padding: spacing.xl } });
