@@ -42,7 +42,52 @@ export default function JobsScreen({ dashboard = false, conversations = false }:
     <Input label={conversations ? 'Search conversations' : 'Search jobs'} value={search} onChangeText={setSearch} leftIcon="search" />
     {!!r.error && <Notice text={r.error} retry={() => void r.reload()} />}
     {!r.loading && !r.error && !jobs.length && <Notice text={conversations ? 'No conversations yet. Once a provider is selected, messages will appear here.' : provider ? 'No matching jobs yet. Add service categories in your profile to improve matches.' : 'No requests yet. Start by describing what needs fixing.'} />}
-    {jobs.map(j => { const tone = statusTone(j.status); return <Card key={j.id} style={s.card} onPress={() => nav.navigate(conversations ? 'Chat' : 'JobDetail', { requestId: String(j.id) })}><View style={s.jobHeader}><View style={[s.jobIcon, { backgroundColor: tone.bg }]}><Icon name={tone.icon} size={20} color={tone.text} /></View><View style={s.jobHeading}><Text variant="labelMd" color={colors.secondary}>{j.categoryName ?? 'Service request'}</Text><Text variant="headlineSm" numberOfLines={1}>{j.title}</Text></View><View style={[s.statusPill, { backgroundColor: tone.bg }]}><Text variant="labelSm" color={tone.text}>{(j.status || 'open').replaceAll('_', ' ')}</Text></View></View><Text color={colors.textSecondary} numberOfLines={2}>{j.description}</Text><View style={s.jobMeta}><Text variant="bodySm" color={colors.textMuted}>{j.address}</Text><Text variant="bodySm" color={colors.textMuted}>{j.urgency} priority</Text></View><Button size="lg" label={conversations ? 'Open conversation' : 'View details'} trailingIcon="arrow-forward" onPress={() => nav.navigate(conversations ? 'Chat' : 'JobDetail', { requestId: String(j.id) })} /></Card> })}
+    {jobs.map(j => {
+      const tone = statusTone(j.status);
+      const requestId = String(j.id);
+      const activeJob = provider && !conversations && ['assigned', 'in_progress'].includes(j.status);
+      const openJob = () => {
+        if (activeJob) nav.navigate('ActiveJob', { requestId });
+        else if (conversations) nav.navigate('Chat', { requestId });
+        else nav.navigate('JobDetail', { requestId });
+      };
+
+      return (
+        <Card key={j.id} style={s.card} onPress={activeJob ? undefined : openJob}>
+          <View style={s.jobHeader}>
+            <View style={[s.jobIcon, { backgroundColor: tone.bg }]}>
+              <Icon name={tone.icon} size={20} color={tone.text} />
+            </View>
+            <View style={s.jobHeading}>
+              <Text variant="labelMd" color={colors.secondary}>{j.categoryName ?? 'Service request'}</Text>
+              <Text variant="headlineSm" numberOfLines={1}>{j.title}</Text>
+            </View>
+            <View style={[s.statusPill, { backgroundColor: tone.bg }]}>
+              <Text variant="labelSm" color={tone.text}>{(j.status || 'open').replaceAll('_', ' ')}</Text>
+            </View>
+          </View>
+          <Text color={colors.textSecondary} numberOfLines={2}>{j.description}</Text>
+          <View style={s.jobMeta}>
+            <Text variant="bodySm" color={colors.textMuted}>{j.address}</Text>
+            <Text variant="bodySm" color={colors.textMuted}>{j.urgency} priority</Text>
+          </View>
+          <Button
+            size="lg"
+            label={conversations ? 'Open conversation' : activeJob ? 'Open active job' : 'View details'}
+            trailingIcon="arrow-forward"
+            onPress={openJob}
+          />
+          {activeJob && (
+            <Button
+              size="lg"
+              variant="outline"
+              label="View job details"
+              onPress={() => nav.navigate('JobDetail', { requestId })}
+            />
+          )}
+        </Card>
+      );
+    })}
   </FeaturePage>;
 }
 
