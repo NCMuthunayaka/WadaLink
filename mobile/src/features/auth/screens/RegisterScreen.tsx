@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+<<<<<<< HEAD
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
+=======
+import { StyleSheet, View } from 'react-native';
+>>>>>>> origin/develop
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -93,6 +97,7 @@ export default function RegisterScreen({
         keyboardType="number-pad"
         autoComplete="tel"
       />
+<<<<<<< HEAD
       <Pressable
         style={styles.phoneHint}
         accessibilityRole="button"
@@ -102,6 +107,14 @@ export default function RegisterScreen({
         <Icon name="info-outline" size={16} color={colors.secondary} />
         <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
       </Pressable>
+=======
+      <View
+        style={styles.phoneHint}
+      >
+        <Icon name="info-outline" size={16} color={colors.secondary} />
+        <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
+      </View>
+>>>>>>> origin/develop
       <FormInput
         control={control}
         name="password"

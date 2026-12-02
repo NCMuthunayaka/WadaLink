@@ -81,7 +81,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeActive: {
+<<<<<<< HEAD
     backgroundColor: 'rgba(255,255,255,0.25)',
+=======
+    backgroundColor: colors.primaryContainer,
+>>>>>>> origin/develop
   },
   badgeText: {
     fontSize: fontSize.xs,

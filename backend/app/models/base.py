@@ -21,8 +21,23 @@ from sqlalchemy.orm import (
     mapped_column,
     sessionmaker,
 )
+<<<<<<< HEAD
 
 engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+=======
+from sqlalchemy.engine import make_url
+
+connect_args = (
+    {"connect_timeout": 5}
+    if make_url(settings.DATABASE_URL).get_backend_name() == "postgresql"
+    else {}
+)
+engine = create_engine(
+    settings.DATABASE_URL,
+    pool_pre_ping=True,
+    connect_args=connect_args,
+)
+>>>>>>> origin/develop
 
 SessionLocal = sessionmaker(
     bind=engine,

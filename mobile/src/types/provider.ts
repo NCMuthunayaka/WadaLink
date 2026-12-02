@@ -18,6 +18,10 @@ export interface MatchScoreBreakdown {
 export interface MatchedProvider {
   providerId: ID;
   name: string;
+<<<<<<< HEAD
+=======
+  photoUrl?: string;
+>>>>>>> origin/develop
   businessName?: string;
   experienceYears: number;
   /** Average of the provider's reviews. */
@@ -38,4 +42,8 @@ export interface MatchResult {
   /** Weights the ranking used, summing to 1. Shown in the "transparent AI" banner. */
   weights: Record<MatchComponent, number>;
   providers: MatchedProvider[];
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/develop

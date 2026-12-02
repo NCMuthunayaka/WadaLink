@@ -57,7 +57,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
+<<<<<<< HEAD
     borderColor: '#DDE7EE',
+=======
+    borderColor: colors.border,
+>>>>>>> origin/develop
     ...shadow.sm,
   },
   // AI Match Card: faint cyan tint with a 4px accent edge

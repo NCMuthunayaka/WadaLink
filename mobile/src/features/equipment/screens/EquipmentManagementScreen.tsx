@@ -1,10 +1,20 @@
 import React from 'react';
+<<<<<<< HEAD
 import {
   View,
   FlatList,
   TouchableOpacity,
   StyleSheet,
   Alert,
+=======
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import {
+  View,
+  FlatList,
+  ImageBackground,
+  TouchableOpacity,
+  StyleSheet,
+>>>>>>> origin/develop
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -23,8 +33,16 @@ import EquipmentCard from '../components/EquipmentCard';
 import SmartLockboxStrip from '../components/SmartLockboxStrip';
 import Button from '../../../components/ui/Button';
 import type { Equipment, FilterTab } from '../../../types/equipment';
+<<<<<<< HEAD
 
 export default function EquipmentManagementScreen() {
+=======
+import type { RootStackParamList } from '@/navigation/types';
+
+export default function EquipmentManagementScreen() {
+    const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+    const [feedback, setFeedback] = React.useState('');
+>>>>>>> origin/develop
     const dispatch = useAppDispatch();
   const {
     items: equipment,
@@ -42,6 +60,7 @@ export default function EquipmentManagementScreen() {
   };
 
   const handleManageRental = (id: string) => {
+<<<<<<< HEAD
     Alert.alert('Manage Rental', `Opening rental management for item ${id}`);
   };
 
@@ -51,11 +70,26 @@ export default function EquipmentManagementScreen() {
 
   const handleEditListing = (id: string) => {
     Alert.alert('Edit Listing', `Editing listing for item ${id}`);
+=======
+    navigation.navigate('Reservations');
+  };
+
+  const handleViewContract = (id: string) => {
+    navigation.navigate('EquipmentDetail', { equipmentId: id });
+  };
+
+  const handleEditListing = (id: string) => {
+    navigation.navigate('EquipmentForm', { equipmentId: id });
+>>>>>>> origin/develop
   };
 
 
   const handleBookings = (id: string) => {
+<<<<<<< HEAD
     Alert.alert('Bookings', `Viewing bookings for item ${id}`);
+=======
+    navigation.navigate('Reservations');
+>>>>>>> origin/develop
   };
 
     const changeStatus = async (
@@ -66,9 +100,15 @@ export default function EquipmentManagementScreen() {
   ) => {
     try {
       await updateStatus({ id, status: next }).unwrap();
+<<<<<<< HEAD
       Alert.alert(successTitle, successMessage);
     } catch {
       Alert.alert('Something went wrong', 'The change could not be saved. Please try again.');
+=======
+      setFeedback(`${successTitle}: ${successMessage}`);
+    } catch {
+      setFeedback('The change could not be saved. Please try again.');
+>>>>>>> origin/develop
     }
   };
 
@@ -79,7 +119,11 @@ export default function EquipmentManagementScreen() {
     changeStatus(id, 'available', 'Checked In ✅', 'Equipment marked as available.');
 
   const handleAddEquipment = () => {
+<<<<<<< HEAD
     Alert.alert('Add Equipment', 'Opening equipment creation form…');
+=======
+    navigation.navigate('EquipmentForm');
+>>>>>>> origin/develop
   };
 
   const renderItem = ({ item }: { item: Equipment }) => (
@@ -96,6 +140,10 @@ export default function EquipmentManagementScreen() {
 
   const ListHeader = () => (
     <>
+<<<<<<< HEAD
+=======
+      {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
+>>>>>>> origin/develop
       {/* ── Profile Bar ─────────────────────────── */}
       <View style={styles.profileBar}>
         <View style={styles.profileLeft}>
@@ -110,6 +158,22 @@ export default function EquipmentManagementScreen() {
         </View>
       </View>
 
+<<<<<<< HEAD
+=======
+      <ImageBackground
+        source={require('../../../../assets/rental-equipment.png')}
+        resizeMode="cover"
+        imageStyle={styles.fleetImage}
+        style={styles.fleetHero}
+        accessibilityLabel="Rental equipment including a ladder, drill, pressure washer and safety helmet"
+      >
+        <View style={styles.fleetHeroOverlay}>
+          <Text style={styles.fleetHeroTitle}>Tools for the job</Text>
+          <Text style={styles.fleetHeroText}>Keep every rental ready, visible and easy to manage.</Text>
+        </View>
+      </ImageBackground>
+
+>>>>>>> origin/develop
       {/* ── Stats ───────────────────────────────── */}
       <StatsRow stats={stats} />
 
@@ -141,7 +205,11 @@ export default function EquipmentManagementScreen() {
     <SmartLockboxStrip
       lockboxId="Smart Lockbox #04 (Downtown...)"
       batteryPct={94}
+<<<<<<< HEAD
       onViewCode={() => Alert.alert('Lockbox Code', '🔒 Code: 4829\nValid until 5 PM')}
+=======
+      onViewCode={() => setFeedback('Lockbox code is available in the secure handover flow.')}
+>>>>>>> origin/develop
     />
   );
 
@@ -195,6 +263,17 @@ export default function EquipmentManagementScreen() {
 }
 
 const styles = StyleSheet.create({
+<<<<<<< HEAD
+=======
+  feedback: {
+    marginHorizontal: spacing.base,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    color: colors.primary,
+  },
+>>>>>>> origin/develop
   safeArea: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -265,6 +344,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingBottom: spacing.md,
   },
+<<<<<<< HEAD
+=======
+  fleetHero: {
+    height: 164,
+    marginHorizontal: spacing.base,
+    marginBottom: spacing.md,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    backgroundColor: colors.dark,
+  },
+  fleetImage: { borderRadius: radius.xl },
+  fleetHeroOverlay: { padding: spacing.lg, width: '68%', backgroundColor: 'rgba(15,23,42,0.68)', borderTopRightRadius: radius.xl },
+  fleetHeroTitle: { color: colors.textInverse, fontSize: fontSize.xl, fontWeight: fontWeight.bold, marginBottom: spacing.xs },
+  fleetHeroText: { color: colors.borderStrong, fontSize: fontSize.sm, lineHeight: 18 },
+>>>>>>> origin/develop
   profileLeft: {
     flexDirection: 'row',
     alignItems: 'center',

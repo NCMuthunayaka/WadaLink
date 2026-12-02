@@ -29,8 +29,13 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
+<<<<<<< HEAD
     borderColor: '#B9D5DC',
     backgroundColor: 'rgba(255,255,255,0.58)',
+=======
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+>>>>>>> origin/develop
     alignItems: 'center',
     justifyContent: 'center',
   },

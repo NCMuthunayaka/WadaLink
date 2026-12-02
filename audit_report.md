@@ -3,6 +3,7 @@
 | Section | Items | DONE | PARTIAL | MISSING | CANNOT VERIFY | Completion |
 |---|---:|---:|---:|---:|---:|---:|
 | 0 Decisions | 10 | 4 | 2 | 4 | 0 | 50.0% |
+<<<<<<< HEAD
 | 1 Foundation | 32 | 8 | 11 | 3 | 10 | 42.2% |
 | 2 Module 1 | 36 | 26 | 1 | 9 | 0 | 73.6% |
 | 3 Module 2 | 51 | 41 | 7 | 3 | 0 | 88.2% |
@@ -12,10 +13,22 @@
 | 7 Non-functional | 8 | 1 | 1 | 6 | 0 | 18.8% |
 | 8 Security | 14 | 2 | 0 | 12 | 0 | 14.3% |
 | 9 Testing | 34 | 0 | 3 | 31 | 0 | 4.4% |
+=======
+| 1 Foundation | 32 | 10 | 9 | 3 | 10 | 45.3% |
+| 2 Module 1 | 36 | 33 | 1 | 2 | 0 | 93.1% |
+| 3 Module 2 | 51 | 41 | 7 | 3 | 0 | 87.3% |
+| 4 Module 3 | 29 | 21 | 4 | 4 | 0 | 79.3% |
+| 5 Module 4 | 36 | 26 | 2 | 8 | 0 | 75.0% |
+| 6 Integration | 10 | 1 | 8 | 1 | 0 | 50.0% |
+| 7 Non-functional | 8 | 1 | 1 | 6 | 0 | 18.8% |
+| 8 Security | 14 | 2 | 4 | 8 | 0 | 28.6% |
+| 9 Testing | 34 | 0 | 4 | 30 | 0 | 5.9% |
+>>>>>>> origin/develop
 | 10 CI/CD | 14 | 1 | 0 | 13 | 0 | 7.1% |
 | 11 Documentation | 17 | 1 | 0 | 16 | 0 | 5.9% |
 | 12 Journal | 7 | 0 | 0 | 7 | 0 | 0.0% |
 | 13 Proposal fixes | 9 | 0 | 0 | 9 | 0 | 0.0% |
+<<<<<<< HEAD
 | **TOTAL** | **307** | **113** | **29** | **155** | **10** | **41.5%** |
 
 ## Audit basis
@@ -29,6 +42,39 @@ Audited 2026-11-22. Completion is `(DONE + 0.5 x PARTIAL) / total`; CANNOT VERIF
 Checked against implementation code (backend app, models, services, routers, migrations, mobile/admin source, and ML source). `[x]` = implemented in code; `[~]` = partially implemented or has a material gap; `[ ]` = no sufficient implementation evidence, intentionally left unchanged. README claims and test-file presence alone were not treated as completion.
 
 Based on the proposal (Group 12). Nothing is ticked: change `[ ]` to `[x]` yourself.
+=======
+| **TOTAL** | **307** | **141** | **42** | **114** | **10** | **52.8%** |
+
+## Audit basis
+
+Audited 2026-11-27 against the current worktree. Completion is `(DONE + 0.5 x PARTIAL) / total`; CANNOT VERIFY contributes zero. The ordered checklist below is the full item list. Backend findings require registered routes and implementation evidence; frontend findings require reachable screens and API wiring; database DONE requires model plus migration/schema evidence. Passing focused tests is recorded separately and is not treated as proof of end-to-end completion.
+
+## Mobile UI usability audit — 2026-11-28
+
+The requested mobile UI audit items were added and checked against the current implementation. `[x]` means the requested UI treatment is implemented; `[~]` means the production flow is improved but still depends on backend data or a future device-level validation pass.
+
+- **[x]** Profile editing split into Account, Services, and More sections with shorter forms.
+- **[x]** Job detail uses a visual status timeline, urgency badge, location card, and grouped actions.
+- **[x]** Matching cards support provider photos with initials fallback and an expandable ranking explanation.
+- **[x]** Quotation comparison supports provider names/photos with best-value and fastest comparison highlights.
+- **[x]** Equipment listing is a three-step Basics, Pricing, and Handover flow with photo preview.
+- **[x]** Equipment details use guided date choices instead of free-text date entry.
+- **[x]** Loading screens use skeleton cards instead of a spinner-only state.
+- **[x]** Landing screen has separate customer and provider entry actions.
+- **[x]** Notifications, reservations, chat, provider jobs, and quotation submission received visual hierarchy and clearer empty/error states.
+- **[x]** Repeated remote placeholder equipment imagery was replaced with the local generated visual fallback.
+- **[~]** Provider photos and names display when the API supplies `photoUrl`, `providerName`, or `providerPhotoUrl`; existing records retain safe initials/ID fallbacks.
+- **[~]** Legacy development-only equipment screens and registration helper copy still contain alert-based helper messages; production equipment browsing/listing routes use the new in-app flows.
+- **[~]** Final accessibility and small-screen testing still requires emulator/device screenshots and touch-target verification.
+
+## Full item list
+
+## Audit status — 2026-11-27
+
+Checked against implementation code (backend app, models, services, routers, migrations, mobile/admin source, and ML source). `[x]` = implemented in code; `[~]` = partially implemented or has a material gap; `[ ]` = no sufficient implementation evidence, intentionally left unchanged. README claims and test-file presence alone were not treated as completion.
+
+Based on the proposal (Group 12). Statuses below describe evidence in the current repository, not completion claims from the proposal.
+>>>>>>> origin/develop
 AI work is one sub-category (section 3D) inside Module 2, not the centre of the project.
 
 Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda | **[M4]** Alahakoon | **[ALL]** everyone
@@ -116,7 +162,11 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Provider profile CRUD — `/api/v1/users/me` and `/api/v1/users/me/provider` GET/PATCH update provider profile fields and preserve approval status.
 - **DONE** Provider approval status in the profile
 - **DONE** Create service request
+<<<<<<< HEAD
 - **MISSING** List and view own requests
+=======
+- **DONE** List and view own requests — `/api/v1/requests` and `/api/v1/requests/{request_id}` are scoped to the authenticated customer.
+>>>>>>> origin/develop
 - **DONE** Update request status
 - **DONE** Cancel a request
 - **DONE** Provider job discovery (open requests in the provider's categories) — `/api/v1/providers/jobs` filters open requests by the authenticated provider's service categories.
@@ -127,6 +177,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Customer registration page — [mobile/src/features/auth/screens/RegisterScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/auth/screens/RegisterScreen.tsx) is reachable from `AuthNavigator` through `RoleSelection`; `register` dispatches the real `POST /api/v1/auth/register` gateway by default.
 - **DONE** Provider registration page — the same reachable `RegisterScreen` accepts the provider role and calls the real auth gateway with `role: 'provider'`.
 - **DONE** Login and logout — [mobile/src/features/auth/screens/LoginScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/auth/screens/LoginScreen.tsx) is registered in `AuthNavigator` and dispatches the real `POST /api/v1/auth/login`; `logout` clears the token and API state in [mobile/src/store/sessionSlice.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/store/sessionSlice.ts).
+<<<<<<< HEAD
 - **MISSING** Customer profile page
 - **MISSING** Provider profile page
 - **MISSING** Provider approval status view
@@ -135,6 +186,16 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **MISSING** Request detail and status page
 - **MISSING** Provider job discovery page
 - **MISSING** Provider job dashboard (my jobs and status)
+=======
+- **DONE** Customer profile page — the Profile tab reads and updates `/api/v1/users/me`.
+- **DONE** Provider profile page — the Profile tab reads and updates provider details and service categories.
+- **DONE** Provider approval status view — Profile displays the approval status returned by the user API.
+- **DONE** Service request form (description, location, urgency) — [mobile/src/features/requests/screens/CreateRequestScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/requests/screens/CreateRequestScreen.tsx) is reachable from `CustomerHomeScreen`/`CustomerTabs` and uses the real request API gateway by default.
+- **DONE** My requests list — [mobile/src/features/requests/screens/MyRequestsScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/requests/screens/MyRequestsScreen.tsx) is registered as the customer Jobs tab and calls `useGetMyRequestsQuery`.
+- **DONE** Request detail and status page — the customer Jobs screen opens the shared job-detail screen, where a customer can inspect and cancel an open request.
+- **DONE** Provider job discovery page — provider Jobs switches between discovery and the provider's own jobs, using the authenticated provider APIs.
+- **DONE** Provider job dashboard (my jobs and status) — provider Home/Jobs show current work and support start/complete actions.
+>>>>>>> origin/develop
 - **DONE** Loading, empty and error states — `CustomerHomeScreen`, `MyRequestsScreen`, `CreateRequestScreen`, and matching screens contain explicit loading, empty, retry, and error UI components.
 - **MISSING** Responsive layout
 
@@ -164,7 +225,11 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Weighted total score
 - **DONE** Handle missing data (no rating, no price, no location) — matching assigns neutral defaults for absent rating, distance, response time, and price values.
 - **DONE** Only approved providers in the matching category — `MatchingService.match` filters approval status, active account, and the request category before scoring.
+<<<<<<< HEAD
 - **DONE** Matching pipeline (request, category, providers, ranked list)
+=======
+- **DONE** Matching pipeline (request, category, approved active providers, ranked list) — provider statistics are fetched in grouped queries so query count does not grow per candidate.
+>>>>>>> origin/develop
 - **DONE** Ranking API returns score and per-factor breakdown
 - **DONE** Price-only baseline for comparison — matching now returns `priceOnlyProviderIds` alongside the weighted ranking.
 - **DONE** Track provider response time — response time is calculated from quotation/request timestamps and persisted on the provider record.
@@ -188,12 +253,20 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** LLM fallback (JSON prompt, category list from database, validation, timeout, one retry)
 - **DONE** Cache and rate limit for LLM calls — [backend/app/services/classification_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/classification_service.py) caches classifications for five minutes and limits each customer to 60 classifications per hour.
 - **DONE** Remove phone numbers and addresses before the LLM call
+<<<<<<< HEAD
 - **DONE** "User picks a category" last fallback — [backend/app/ai/pipeline.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/pipeline.py) returns the `user` layer and the AI result screen routes to manual category selection.
+=======
+- **DONE** Manual category fallback and explicit unlisted-service path — customers may let AI choose, select an active category, or submit without one for review. Manual-review submissions bypass automatic category assignment and are saved as unmatched requests.
+>>>>>>> origin/develop
 - **DONE** AI result screen with "Not right? Change" button — [mobile/src/features/requests/screens/AIResultScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/requests/screens/AIResultScreen.tsx) is registered in `CustomerNavigator` and uses classification/category/matching API queries.
 - **DONE** Low-confidence screen and "service not available yet" screen — `AIResultScreen` renders both states from the real classification response and provides manual category recovery.
 - **DONE** `classification_log` table and logging every request
 - **DONE** Staging table `llm_labeled_requests` with approval rules
+<<<<<<< HEAD
 - **DONE** Admin page to review staged groups
+=======
+- **DONE** Admin review page — reviews uncertain model labels and unmatched customer requests; admins can assign an active category or close a request, and the customer is notified. Admin-assigned labels are exported for later manual retraining; registration/review does not retrain the live model.
+>>>>>>> origin/develop
 - **DONE** `category_proposals` table and provider proposal form — [backend/app/models/ai_review.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/models/ai_review.py), the registered `/api/v1/admin/ai/category-proposals` routes, and the provider proposal UI in `ProfileScreen` provide the flow.
 - **PARTIAL** Manual `retrain.py` with versioning and rollback
 - **DONE** Unit tests for the classifier, LLM wrapper and fallbacks — [backend/tests/unit/test_ai_classification.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_ai_classification.py), [backend/tests/unit/test_groq_fallback.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_groq_fallback.py), and [backend/tests/unit/test_ai_resilience.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_ai_resilience.py) cover model, keyword, LLM validation/retry, PII scrubbing, fallback, and resilience behavior.
@@ -208,6 +281,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 ### Database
 - **DONE** `equipment`
 - **DONE** `equipment_reservations`
+<<<<<<< HEAD
 - **MISSING** Status field (Available, Reserved, Returned)
 
 ### Backend
@@ -221,11 +295,27 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **MISSING** Reserved to Returned
 - **DONE** Block invalid status changes
 - **MISSING** Rental history per provider
+=======
+- **DONE** Status field — equipment and reservations have explicit lifecycle status enums, including available, reserved, in-rent, return-pending, returned, and cancelled.
+
+### Backend
+- **DONE** Add equipment — listing details (image, delivery fee/radius, tags, pickup and return locations) persist; public browsing hides listings until their provider is approved and active.
+- **DONE** Edit and delete equipment
+- **DONE** List and search equipment (name, description, category, tags, availability, and price; public results require an approved active provider)
+- **DONE** Reserve equipment with dates
+- **DONE** Date conflict and double-booking check
+- **PARTIAL** Database transaction for every status change — writes are committed, but reservation overlap checks and status transitions are not protected by a concurrency-safe transaction/locking strategy.
+- **DONE** Available to Reserved — reservation creation marks equipment reserved and creates the reservation.
+- **PARTIAL** Reserved to Returned — pickup, return-pending, and returned states are implemented, but the service accepts any allowed status from any prior state rather than enforcing a transition graph.
+- **PARTIAL** Block invalid status changes — unknown status values are rejected, but out-of-order transitions among valid statuses are not.
+- **DONE** Rental history per provider — `/api/v1/reservations/fleet` returns reservations for the authenticated provider's equipment.
+>>>>>>> origin/develop
 - **DONE** Link a reservation to a service job
 - **MISSING** Late-return rule (notification or penalty, decide)
 - **MISSING** Notification on reservation and return
 
 ### Frontend
+<<<<<<< HEAD
 - **MISSING** Equipment listing form
 - **MISSING** My equipment page
 - **MISSING** Browse and search page
@@ -240,6 +330,22 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **MISSING** Status lifecycle unit tests
 - **MISSING** Two providers booking the same item (concurrency)
 - **MISSING** Availability accuracy check
+=======
+- **DONE** Equipment listing form — provider fleet links to a create/edit form using the HTTP API and captures listing images, tags, delivery terms, and pickup/return locations.
+- **DONE** My equipment page — the provider Equipment tab loads and searches the owner's fleet.
+- **DONE** Browse and search page — the customer equipment catalog searches listing names, categories, descriptions, and tags, and displays delivery and pickup/return terms.
+- **DONE** Equipment detail page — details and current status are displayed before booking.
+- **DONE** Reservation form — customers select dates and submit a reservation through the API.
+- **DONE** My reservations with status — customer reservations and provider fleet reservations show lifecycle states.
+- **DONE** Return confirmation — providers explicitly confirm inspected returns before the equipment becomes available.
+- **DONE** Rental history view — the reservations screen separates active reservations from returned/cancelled history.
+- **DONE** Loading, empty and error states — these screens use shared remote loading/error/empty UI.
+
+### Tests
+- **DONE** Status lifecycle unit tests — tests cover reserved → in-rent → return-pending → returned and owner authorization.
+- **MISSING** Two providers booking the same item (concurrency)
+- **PARTIAL** Availability accuracy check — overlapping reservations are rejected in unit tests; boundary/concurrency accuracy is not established.
+>>>>>>> origin/develop
 - **MISSING** End-to-end rental test
 
 ---
@@ -258,19 +364,33 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Send and fetch message APIs
 - **DONE** Real-time delivery (WebSocket or polling)
 - **DONE** Hide personal contact details — chat responses expose message/request/user IDs and text only; phone/email fields are not serialized.
+<<<<<<< HEAD
 - **MISSING** Chat UI
+=======
+- **DONE** Chat UI — the registered job conversation screen fetches and sends messages and refreshes by polling.
+>>>>>>> origin/develop
 - **MISSING** Access control tests
 
 ### Notifications
 - **PARTIAL** Notification engine with event hooks
+<<<<<<< HEAD
 - **MISSING** In-app: new quotation
 - **MISSING** In-app: provider selected
 - **MISSING** In-app: job status change
+=======
+- **DONE** In-app: new quotation — quotation submission creates a customer notification.
+- **DONE** In-app: provider selected — selecting a quotation notifies the selected provider.
+- **PARTIAL** In-app: job status change — job start, completion, and request cancellation create notifications; event coverage is not complete for all status transitions.
+>>>>>>> origin/develop
 - **MISSING** In-app: equipment reservation
 - **MISSING** Email (SMTP) for the same events
 - **MISSING** SMTP account and credentials in `.env`
 - **MISSING** Email templates
+<<<<<<< HEAD
 - **PARTIAL** Notification center with unread count
+=======
+- **DONE** Notification center with unread count — the registered screen lists notifications and computes unread count from loaded records.
+>>>>>>> origin/develop
 - **DONE** Mark as read — `POST /api/v1/notifications/{notification_id}/read` is scoped to the authenticated notification owner.
 - **MISSING** App keeps working if SMTP fails
 
@@ -279,7 +399,11 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Provider reviews customer after completion — the same endpoint resolves the customer target for the selected provider.
 - **DONE** One review per job per side — the unique `(request_id, reviewer_id)` constraint and route-level duplicate check enforce one review per participant.
 - **DONE** Review APIs
+<<<<<<< HEAD
 - **MISSING** Review form and review list
+=======
+- **DONE** Review form and review list — the registered screen lists reviews and supports submitting one after job completion.
+>>>>>>> origin/develop
 - **DONE** Average rating feeds into ranking
 
 ### Admin
@@ -296,6 +420,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 ## 6. Integration
 
+<<<<<<< HEAD
 - **PARTIAL** [ALL] Frontend, backend and MySQL connected
 - **MISSING** [ALL] Customer flow works: request, category, providers, quotations, select, chat, complete, review
 - **MISSING** [ALL] Provider flow works: register, approval, find jobs, quote, chat, complete, review
@@ -305,6 +430,17 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **MISSING** [ALL] Admin approval gates provider activity
 - **MISSING** [ALL] Feature-complete integration
 - **MISSING** [ALL] Whole app works when the LLM is unavailable
+=======
+- **PARTIAL** [ALL] Frontend, backend and database connected — mobile/admin clients call the FastAPI API; runtime uses PostgreSQL/Neon, not the proposal's MySQL.
+- **PARTIAL** [ALL] Customer flow works: request, category, providers, quotations, select, chat, complete, review — the individual API/UI paths are present, but no end-to-end journey evidence was found and customer completion is provider-driven.
+- **PARTIAL** [ALL] Provider flow works: register, approval, find jobs, quote, chat, complete, review — these paths are represented in code, but no end-to-end journey evidence was found.
+- **PARTIAL** [ALL] Equipment rental linked to a job — the reservation model supports an optional related request, but the mobile reservation flow does not submit that link.
+- **DONE** [ALL] Reviews update ranking scores — matching reads current review data when calculating provider ratings.
+- **PARTIAL** [ALL] Notifications fire from every module — quotation, selection, start/completion, and cancellation events are wired; equipment reservation/return and email are not.
+- **PARTIAL** [ALL] Admin approval gates provider activity — matching and quotation submission require approved providers; broader provider endpoints need a complete gate audit.
+- **PARTIAL** [ALL] Feature-complete integration — substantial module paths are connected, but end-to-end tests, email/push, and other listed gaps remain.
+- **PARTIAL** [ALL] Whole app works when the LLM is unavailable — classification has model/keyword/manual fallback and request creation survives classification failure; a whole-app outage test is absent.
+>>>>>>> origin/develop
 - **MISSING** [ALL] Shared seed script with demo data
 
 ---
@@ -326,15 +462,25 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 - **DONE** [ALL] Passwords hashed, never logged
 - **MISSING** [ALL] Secrets only in environment variables
+<<<<<<< HEAD
 - **MISSING** [ALL] RBAC on every protected endpoint
 - **MISSING** [ALL] Input validation on every field
 - **MISSING** [ALL] SQL injection and XSS protection
+=======
+- **PARTIAL** [ALL] RBAC on every protected endpoint — authenticated role/ownership guards exist across the main routes; a complete endpoint-by-endpoint authorization test is absent.
+- **PARTIAL** [ALL] Input validation on every field — Pydantic request schemas validate many API inputs, but universal validation coverage is not demonstrated.
+- **PARTIAL** [ALL] SQL injection and XSS protection — ORM queries and React text rendering are used; no dedicated injection/XSS verification is recorded.
+>>>>>>> origin/develop
 - **MISSING** [ALL] CSRF check
 - **DONE** [ALL] CORS limited to the frontend
 - **MISSING** [ALL] Rate limiting on login and request endpoints
 - **MISSING** [ALL] HTTPS in production
 - **MISSING** [ALL] No personal data in logs
+<<<<<<< HEAD
 - **MISSING** [ALL] Contact details hidden between users
+=======
+- **PARTIAL** [ALL] Contact details hidden between users — chat responses do not serialize contact fields, but a full cross-feature exposure audit is not recorded.
+>>>>>>> origin/develop
 - **MISSING** [ALL] Account deletion and data export, or a note that it is out of scope
 - **MISSING** [ALL] AI ethics notes (fair ranking, explainability, human review)
 - **MISSING** [ALL] Terms and consent text
@@ -344,10 +490,17 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 ## 9. Testing
 
 ### Unit tests
+<<<<<<< HEAD
 - **MISSING** [M1] Auth, profile and request tests
 - **PARTIAL** [M2] Ranking, quotation and classifier tests
 - **PARTIAL** [M3] Equipment tests
 - **MISSING** [M4] Chat, notification, review and admin tests
+=======
+- **PARTIAL** [M1] Auth, profile and request tests — auth, request, provider job, and dashboard tests exist; profile CRUD coverage is incomplete.
+- **PARTIAL** [M2] Ranking, quotation and classifier tests
+- **PARTIAL** [M3] Equipment tests
+- **MISSING** [M4] Chat, notification, review and admin tests — no focused tests for these new routes were found.
+>>>>>>> origin/develop
 - **PARTIAL** [ALL] API tests (PyTest and Postman collection)
 - **MISSING** [ALL] Frontend component tests
 
@@ -461,6 +614,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - Backend base: [backend/app/main.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/main.py) registers `api_v1_router` and creates the FastAPI app; [backend/app/api/v1/__init__.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/__init__.py) registers the implemented routers.
 - Authentication: [backend/app/routes/auth_routes.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/routes/auth_routes.py) implements `register`, `login`, and `get_me`; [backend/app/core/dependencies.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/core/dependencies.py) implements `get_current_user` and `require_role`.
 - Equipment/rental: [backend/app/api/v1/equipment.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/equipment.py) and [backend/app/api/v1/reservations.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/reservations.py) expose routes; [backend/app/services/reservation_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/reservation_service.py) contains conflict and lifecycle logic; unit tests are in [backend/tests/unit/test_equipment_and_reservations.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/tests/unit/test_equipment_and_reservations.py).
+<<<<<<< HEAD
 - AI: [backend/app/ai/pipeline.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/pipeline.py) loads `tfidf-logistic-v1`, applies `threshold.json` confidence/margin/similarity gates, and returns category, confidence, status, and layer. [backend/app/schemas/classification.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/schemas/classification.py) exposes `layer`.
 - AI resilience: [backend/app/services/classification_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/classification_service.py) performs five-minute result caching, a 60-per-customer hourly limit, and logs fallback outcomes; [backend/app/ai/groq_classifier.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/groq_classifier.py) performs PII scrubbing, JSON validation, timeout handling, and one retry.
 - AI evaluation evidence: `ml/src/evaluate.py` completed source-holdout evaluation and refreshed [ml/reports/leave_one_source_out.csv](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/reports/leave_one_source_out.csv) with accuracies Claude 0.7624, Gemini 0.8141, and GPT 0.8588; [ml/reports/worst_predictions.csv](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/reports/worst_predictions.csv) was refreshed for error review. `ml/src/compare_baselines.py` ran successfully: word TF-IDF + LogisticRegression 0.8615, word TF-IDF + LinearSVC 0.9060, char TF-IDF + LogisticRegression 0.8496, char TF-IDF + LinearSVC 0.9043. These are development/source-holdout results, not the required human/out-of-scope acceptance evaluation.
@@ -484,19 +638,51 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 10. Add comprehensive RBAC, malformed-input, rate-limit, PII, and HTTPS tests.
 11. Establish CI/CD, deployment, smoke, monitoring, and backup evidence.
 12. Complete documentation, signed journal, mentor, acceptance, and proposal-alignment evidence.
+=======
+- AI: [backend/app/ai/pipeline.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/pipeline.py) loads the model from the repository's `ml/models` directory, applies confidence/margin/similarity gates, and restricts LLM selections to active category names above the configured confidence. [backend/app/ai/scope.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/scope.py) rejects several clear non-marketplace intents before model/LLM calls. [backend/app/schemas/classification.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/schemas/classification.py) exposes `layer`.
+- AI resilience: [backend/app/services/classification_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/classification_service.py) performs five-minute result caching, a 60-per-customer hourly limit, and logs fallback outcomes; [backend/app/ai/groq_classifier.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/ai/groq_classifier.py) performs PII scrubbing, JSON validation, timeout handling, and one retry.
+- AI evaluation evidence: `ml/src/evaluate.py` completed source-holdout evaluation and refreshed [ml/reports/leave_one_source_out.csv](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/reports/leave_one_source_out.csv) with accuracies Claude 0.7624, Gemini 0.8141, and GPT 0.8588; [ml/reports/worst_predictions.csv](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/reports/worst_predictions.csv) was refreshed for error review. `ml/src/compare_baselines.py` ran successfully: word TF-IDF + LogisticRegression 0.8615, word TF-IDF + LinearSVC 0.9060, char TF-IDF + LogisticRegression 0.8496, char TF-IDF + LinearSVC 0.9043. New authored synthetic regression fixtures are documented in [ml/data/evaluation/synthetic/manifest.json](D:/SUSL/SE%20SEM%2005/WadaLinik/ml/data/evaluation/synthetic/manifest.json); the combined fixture result was 1.0 in-scope accuracy and 0.0 out-of-scope false acceptance. These small fixtures are regression evidence only—not independent human evaluation or a production accuracy claim. The ranking smoke report also records that weighted and price-only ranking tied on its two synthetic scenarios.
+- Matching: [backend/app/services/matching_service.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/services/matching_service.py) implements `MatchingService.match`; [backend/app/api/v1/matching.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/matching.py) exposes matching routes.
+- Frontend: [mobile/src/navigation/RootNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/RootNavigator.tsx) routes customer/provider states; [mobile/src/config/env.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/config/env.ts) selects HTTP unless `EXPO_PUBLIC_USE_MOCK=true`; [admin/src/App.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/admin/src/App.tsx) calls the admin API. The mobile example env intentionally enables mock mode, so local setup must override it for backend integration.
+- Auth/landing UI: [mobile/src/navigation/AuthNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/AuthNavigator.tsx) reaches `Landing`, `Login`, `RoleSelection`, and `Register`; [mobile/src/features/auth/screens/LandingScreen.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/features/auth/screens/LandingScreen.tsx) provides the landing UI. Auth uses the real API by default because `EXPO_PUBLIC_USE_MOCK` must explicitly equal `true` to select mock mode.
+- Additional UI audit: [mobile/src/navigation/CustomerTabs.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/CustomerTabs.tsx), [mobile/src/navigation/ProviderTabs.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/ProviderTabs.tsx), and [mobile/src/navigation/RootNavigator.tsx](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/navigation/RootNavigator.tsx) reach customer requests, provider jobs, equipment, chat, notifications, quotations, and reviews. The latest mobile TypeScript check passes. Reservation screens use direct HTTP calls; the older [mobile/src/services/api/reservations.ts](D:/SUSL/SE%20SEM%2005/WadaLinik/mobile/src/services/api/reservations.ts) still targets legacy `/equipment-reservations` endpoints and is not the path used by the current screen.
+- Database: models are under [backend/app/models/](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/models/) and migrations under [backend/alembic/versions/](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/alembic/versions/). Runtime configuration in [backend/app/core/config.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/core/config.py) and [docker-compose.yml](D:/SUSL/SE%20SEM%2005/WadaLinik/docker-compose.yml) uses PostgreSQL/Neon, which differs from the original MySQL proposal.
+
+## Highest-priority remaining gaps
+
+1. Enforce an explicit reservation status-transition graph and protect overlapping bookings against concurrent requests.
+2. Add authorization and integration tests for profile, chat, notification, review, and admin routes.
+3. Add reservation/return notification events and exercise the notification flows.
+4. Connect reservation creation to an optional service request in the mobile flow, if that remains in scope.
+5. Add complete customer/provider/admin end-to-end tests; backend unit/API tests do not establish device journeys.
+6. Collect independent human and out-of-scope AI evaluation data; synthetic fixtures are regression-only.
+7. Complete the endpoint-by-endpoint RBAC, input validation, privacy, and rate-limit verification.
+8. Resolve the project's PostgreSQL/Neon runtime versus MySQL proposal/schema decision.
+9. Add frontend component tests and check the admin lint issue reported in the previous audit.
+10. Establish CI/CD, deployment, smoke, monitoring, and backup evidence.
+11. Complete documentation, signed journal, mentor, acceptance, and proposal-alignment evidence.
+>>>>>>> origin/develop
 
 ## Code/checklist or proposal disagreements
 
 - Repository folder is WadaLink, while code/README use WedaLink and the checklist alternates ServiceLink/WedaLink.
 - The checklist says web-only, but the repository includes an Expo React Native mobile application.
+<<<<<<< HEAD
 - The checklist requires MySQL, while backend config and docker-compose use PostgreSQL/Neon; `database/schema.sql` is MySQL.
 - Mobile defaults to mock mode and leaves request paths on mocks, conflicting with the real-API frontend rule.
 - Required classifier output is category/confidence/layer; `ClassificationResponse` exposes no `layer`.
 - Quotations/chat/notifications/reviews/providers route files exist, but are omitted from the registered router in [backend/app/api/v1/__init__.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/__init__.py); only auth, equipment, reservation, classification, matching, request, and AI-admin routers are included.
+=======
+- The checklist requires MySQL, while backend config and docker-compose use PostgreSQL/Neon.
+- Mobile supports mock and HTTP gateways. HTTP is selected unless `EXPO_PUBLIC_USE_MOCK=true`; the sample env file sets mock mode, so deployment/setup values matter.
+- `ClassificationResponse` now exposes `layer`; the earlier finding that it did not is obsolete.
+- Quotations, users, providers, chat, notifications, reviews, and admin routers are now included in [backend/app/api/v1/__init__.py](D:/SUSL/SE%20SEM%2005/WadaLinik/backend/app/api/v1/__init__.py); the earlier route-registration finding is obsolete.
+>>>>>>> origin/develop
 - Admin is a single AI review page, not the complete customer/provider web shell described by the checklist.
 
 ## Test run results
 
+<<<<<<< HEAD
 | Target | Command | Result | Passed | Failed | Skipped | Notes |
 |---|---|---|---:|---:|---:|---|
 | Backend full suite | `ml\.venv\Scripts\python.exe -m pytest -q` | PARTIAL | 18 | 0 | 0 | 1 setup error in `backend/tests/unit/test_ai_resilience.py::test_rollback_preserves_previous_model`; pytest could not access the host temp directory (`WinError 5`). |
@@ -516,5 +702,21 @@ Live deployment, production database, branch protection, Jira/GitHub boards, spr
 ## Post-audit database remediation
 
 The legacy MySQL `database/schema.sql` was removed. The initial Alembic migration was converted to PostgreSQL-native types, and `alembic upgrade head` was applied successfully to the configured Neon database; `alembic current` verified revision `6f7a8b9c0123`.
+=======
+| Target | Command (run 2026-11-27) | Result | Passed | Failed | Skipped | Notes |
+|---|---|---|---:|---:|---:|---|
+| Backend full suite | `cd backend; ..\\ml\\.venv\\Scripts\\python.exe -m pytest -p no:cacheprovider -q` | PASS | 95 | 0 | 0 | All backend tests passed; one Starlette/httpx deprecation warning remains. |
+| Mobile | `cd mobile; npm run typecheck` | PASS | N/A | 0 | N/A | `tsc --noEmit` exited 0. |
+
+Admin build/lint, mobile lint, live LLM verification, and end-to-end device flows were not rerun as part of this refresh; results from the 2026-11-22 audit should not be read as current validation.
+
+## CANNOT VERIFY items
+
+Live deployment, production database, branch protection, Jira/GitHub boards, sprint and meeting records, signed journal/approvals, real-user studies, surveys, browser/device matrix, performance/concurrency/ZAP scans, production smoke/backup/monitoring, and viva/contribution claims cannot be verified from this repository. They are counted separately as CANNOT VERIFY and contribute zero to completion; external evidence is still required.
+
+## Post-audit database remediation
+
+Historical note from the 2026-11-22 audit: the legacy MySQL `database/schema.sql` was removed. The initial Alembic migration was converted to PostgreSQL-native types, and `alembic upgrade head` was applied successfully to the configured Neon database; `alembic current` verified revision `6f7a8b9c0123`. These remote database operations were not repeated during this refresh.
+>>>>>>> origin/develop
 
 The equipment reservation renter relationship was subsequently corrected: `renter_provider_id` was migrated to `renter_customer_id`, with a foreign key to `customers.customer_id`. Reservation creation and `/my` now use the authenticated customer identity, and reservation status updates require the authenticated provider to own the equipment. Alembic now reports head revision `7g8h9i0j1k2l`, and live Neon inspection verified `renter_customer_id -> customers.customer_id`.

@@ -35,6 +35,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
+<<<<<<< HEAD
     color: '#92400E',
+=======
+    color: colors.warningText,
+>>>>>>> origin/develop
   },
 });
