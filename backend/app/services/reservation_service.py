@@ -1,4 +1,3 @@
-import math
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -9,6 +8,8 @@ from app.models.equipment import Equipment, EquipmentStatus
 from app.models.equipment_reservation import EquipmentReservation, ReservationStatus
 from app.models.customer import Customer
 from app.models.notification import Notification
+from app.models.provider import Provider
+from app.models.user import User
 from app.schemas.equipment_reservation import ReservationCreate, ReservationResponse, ReservationStatusUpdate
 
 
@@ -69,10 +70,14 @@ class ReservationService:
             EquipmentStatus.SUSPENDED,
         }:
             raise HTTPException(status_code=409, detail="Equipment is not available for reservation")
+        if reservation_in.handover_method == "delivery" and (
+            equipment.delivery_radius is None or equipment.delivery_radius <= 0
+        ):
+            raise HTTPException(status_code=409, detail="Delivery is not available for this listing")
         conflict = cls.check_conflict(db, equipment.equipment_id, reservation_in.start_date, reservation_in.end_date)
         if conflict:
             raise HTTPException(status_code=409, detail="Equipment is already reserved for the selected dates")
-        days = max(1, math.ceil((reservation_in.end_date - reservation_in.start_date).total_seconds() / 86400))
+        days = max(1, (reservation_in.end_date.date() - reservation_in.start_date.date()).days)
         item = EquipmentReservation(
             equipment_id=equipment.equipment_id,
             renter_customer_id=renter_id,
@@ -80,6 +85,13 @@ class ReservationService:
             end_datetime=reservation_in.end_date,
             daily_rate_snapshot=equipment.daily_rate,
             total_cost=days * equipment.daily_rate,
+            handover_method=reservation_in.handover_method,
+            handover_location=(
+                reservation_in.handover_location.strip()
+                if reservation_in.handover_method == "delivery"
+                else equipment.pickup_location
+            ),
+            customer_note=(reservation_in.customer_note.strip() or None) if reservation_in.customer_note else None,
             status=ReservationStatus.PENDING,
         )
         db.add(item)
@@ -243,7 +255,10 @@ class ReservationService:
         equipment = equipment or db.query(Equipment).filter(Equipment.equipment_id == row.equipment_id).first()
         renter = db.query(Customer).filter(Customer.customer_id == row.renter_customer_id).first()
         renter_name = renter.user.full_name if renter and renter.user else None
-        days = max(1, math.ceil((row.end_datetime - row.start_datetime).total_seconds() / 86400))
+        renter_user = db.get(User, row.renter_customer_id)
+        owner_user = db.get(User, equipment.owner_provider_id) if equipment else None
+        owner_provider = db.get(Provider, equipment.owner_provider_id) if equipment else None
+        days = max(1, (row.end_datetime.date() - row.start_datetime.date()).days)
         return ReservationResponse(
             id=row.reservation_id,
             equipment_id=row.equipment_id,
@@ -256,10 +271,23 @@ class ReservationService:
             daily_price=float(row.daily_rate_snapshot),
             total_price=float(row.total_cost),
             hold_amount=float(equipment.deposit_amount if equipment else 0),
-            delivery_fee=0,
+            delivery_fee=(
+                float(equipment.delivery_fee or 0)
+                if equipment and row.handover_method == "delivery"
+                else 0
+            ),
+            handover_method=row.handover_method,
+            handover_location=row.handover_location,
+            customer_note=row.customer_note,
+            owner_name=owner_user.full_name if owner_user else None,
+            owner_business_name=owner_provider.business_name if owner_provider else None,
+            owner_phone=owner_user.phone if owner_user else None,
+            renter_phone=renter_user.phone if renter_user else None,
             status=row.status.value,
-            payment_cleared=row.status == ReservationStatus.RETURNED,
+            payment_cleared=False,
             created_at=row.created_at,
             updated_at=None,
             notes=row.decision_note,
+            pickup_location=equipment.pickup_location if equipment else None,
+            return_location=equipment.return_location if equipment else None,
         )

@@ -59,14 +59,33 @@ class ProviderProfileUpdate(ProfileUpdate):
 
 
 class ProviderCategoriesUpdate(BaseModel):
-    categoryIds: list[int] = Field(max_length=50)
+    categoryIds: list[int] = Field(min_length=1, max_length=50)
 
     @field_validator("categoryIds")
     @classmethod
     def ids_must_be_positive(cls, value: list[int]) -> list[int]:
         if any(i <= 0 for i in value):
             raise ValueError("Category ids must be positive integers")
+        if len(set(value)) != len(value):
+            raise ValueError("Category ids must be unique")
         return value
+
+
+class ProviderScopeChangeRequest(BaseModel):
+    categoryIds: list[int] = Field(min_length=1, max_length=50)
+
+    @field_validator("categoryIds")
+    @classmethod
+    def ids_must_be_positive_and_unique(cls, value: list[int]) -> list[int]:
+        if any(category_id <= 0 for category_id in value):
+            raise ValueError("Category ids must be positive integers")
+        if len(set(value)) != len(value):
+            raise ValueError("Category ids must be unique")
+        return value
+
+
+class ProviderScopeReview(BaseModel):
+    note: str | None = Field(default=None, max_length=1000)
 
 
 class PasswordChange(BaseModel):

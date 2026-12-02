@@ -8,6 +8,7 @@ from app.models.notification import DeliveryStatus, Notification, NotificationCh
 from app.models.quotation import Quotation, QuotationStatus
 from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest, UrgencyLevel
+from app.models.service_appointment import AppointmentStatus, ServiceAppointment
 from app.models.user import User
 from app.schemas.request_api import RequestUpdate, request_response
 
@@ -128,6 +129,15 @@ def cancel_request(db: Session, user: User, request_id: int, reason: str | None 
         recipients.add(request.selected_provider_id)
 
     request.status = RequestStatus.CANCELLED
+    appointment = (
+        db.query(ServiceAppointment)
+        .filter(ServiceAppointment.request_id == request.request_id)
+        .with_for_update()
+        .first()
+    )
+    if appointment is not None:
+        appointment.status = AppointmentStatus.CANCELLED
+        appointment.cancellation_reason = reason
 
     message = "The customer cancelled this request."
     if reason:

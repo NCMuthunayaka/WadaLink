@@ -14,6 +14,7 @@ export interface RegisterInput {
   password: string;
   phone?: string;
   role: AuthRole;
+  serviceCategoryIds?: number[];
 }
 
 export interface AuthSession {

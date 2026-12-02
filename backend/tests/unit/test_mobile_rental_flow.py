@@ -11,20 +11,34 @@ def test_mobile_rental_request_approval_return_and_cancellation(client, session_
     listing = client.post(f"{API}/equipment/", headers=owner, json={
         "name": "Cordless drill", "category": "Power tools", "price_per_day": 1200,
         "deposit": 2000, "description": "Drill with charger", "pickup_location": "Nugegoda",
+        "delivery_fee": 450, "delivery_radius": 20,
     })
     assert listing.status_code == 201, listing.text
     equipment_id = listing.json()["id"]
     catalog = client.get(f"{API}/equipment/", params={"search": "drill", "status": "available", "limit": 50})
     assert [item["id"] for item in catalog.json()] == [equipment_id]
-    start = (datetime.now() + timedelta(days=2)).replace(hour=9, minute=0, second=0, microsecond=0)
-    dates = {"equipment_id": equipment_id, "start_date": start.isoformat(), "end_date": (start + timedelta(days=2)).isoformat()}
+    start = (datetime.now() + timedelta(days=2)).replace(hour=9, minute=30, second=0, microsecond=0)
+    end = (start + timedelta(days=2)).replace(hour=16)
+    dates = {"equipment_id": equipment_id, "start_date": start.isoformat(), "end_date": end.isoformat()}
     assert client.get(f"{API}/reservations/check-availability", params=dates).json()["available"] is True
-    response = client.post(f"{API}/reservations/", headers=renter, json=dates)
+    booking_details = {
+        **dates,
+        "handover_method": "delivery",
+        "handover_location": "14 Lake Road, Colombo",
+        "customer_note": "Call when outside.",
+    }
+    response = client.post(f"{API}/reservations/", headers=renter, json=booking_details)
     assert response.status_code == 201, response.text
     booking = response.json()
     assert booking["status"] == "pending"
     assert booking["total_price"] == 2400
     assert booking["hold_amount"] == 2000
+    assert booking["handover_method"] == "delivery"
+    assert booking["handover_location"] == "14 Lake Road, Colombo"
+    assert booking["customer_note"] == "Call when outside."
+    assert booking["delivery_fee"] == 450
+    assert booking["payment_cleared"] is False
+    assert booking["owner_name"] == "Alice Perera"
     reservation_id = booking["id"]
     conflict = client.get(f"{API}/reservations/check-availability", params=dates)
     assert conflict.status_code == 200, conflict.text
@@ -53,3 +67,26 @@ def test_availability_rejects_missing_equipment(client):
         "equipment_id": 9999, "start_date": start.isoformat(), "end_date": (start + timedelta(days=1)).isoformat(),
     })
     assert response.status_code == 404
+
+
+def test_delivery_requires_address_and_listing_delivery_support(client, session_factory):
+    owner_token, _ = provider_setup(client, session_factory, [], email="pickup-only@example.com")
+    customer_token = register(client, "delivery-customer@example.com").json()["access_token"]
+    owner, customer = bearer(owner_token), bearer(customer_token)
+    listing = client.post(f"{API}/equipment/", headers=owner, json={
+        "name": "Hand saw", "category": "Tools", "price_per_day": 300,
+        "pickup_location": "Kandy",
+    })
+    assert listing.status_code == 201
+    start = datetime.now() + timedelta(days=2)
+    payload = {
+        "equipment_id": listing.json()["id"],
+        "start_date": start.isoformat(),
+        "end_date": (start + timedelta(days=1)).isoformat(),
+        "handover_method": "delivery",
+        "handover_location": "No. 2, Kandy",
+    }
+    response = client.post(f"{API}/reservations/", headers=customer, json=payload)
+    assert response.status_code == 409
+    del payload["handover_location"]
+    assert client.post(f"{API}/reservations/", headers=customer, json=payload).status_code == 422

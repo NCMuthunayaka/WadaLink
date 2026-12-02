@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
@@ -13,6 +13,7 @@ import { colors, spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/useRemote';
 import type { RootStackParamList } from '@/navigation/types';
 import { formatCurrency } from '@/utils/format';
+import { resolveMediaUrl, type UploadedMedia } from '@/services/api/media';
 
 interface PublicProviderProfile {
   providerId: number;
@@ -24,7 +25,10 @@ interface PublicProviderProfile {
   serviceRadiusKm: number;
   categories: { id: string; name: string; description?: string | null }[];
   rating: number | null;
+  averageRating: number | null;
   reviewCount: number;
+  ratingDistribution: Record<string, number>;
+  reviews: { rating: number; comment: string; createdAt: string }[];
 }
 
 export default function PublicProviderProfileScreen({
@@ -33,6 +37,7 @@ export default function PublicProviderProfileScreen({
 }: NativeStackScreenProps<RootStackParamList, 'PublicProviderProfile'>) {
   const { providerId, requestId } = route.params;
   const profile = useRemote<PublicProviderProfile>(`/users/providers/${providerId}`);
+  const gallery = useRemote<UploadedMedia[]>(`/media/providers/${providerId}`);
   const item = profile.data;
 
   return (
@@ -62,6 +67,29 @@ export default function PublicProviderProfileScreen({
             </View>
           </Card>
 
+          {item.reviewCount > 0 ? (
+            <Card style={s.card}>
+              <Text variant="headlineSm">Customer feedback</Text>
+              <Text color={colors.textSecondary}>
+                {item.averageRating?.toFixed(2)} average from {item.reviewCount} reviews
+              </Text>
+              {[5, 4, 3, 2, 1].map((stars) => (
+                <Text key={stars} variant="bodySm" color={colors.textSecondary}>
+                  {stars} stars · {item.ratingDistribution[String(stars)] ?? 0}
+                </Text>
+              ))}
+              {item.reviews.map((review, index) => (
+                <View key={`${review.createdAt}-${index}`} style={styles.review}>
+                  <Text variant="labelMd">{review.rating} / 5 stars</Text>
+                  <Text color={colors.textSecondary}>{review.comment}</Text>
+                  <Text variant="bodySm" color={colors.textMuted}>
+                    {new Date(review.createdAt).toLocaleDateString()}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
           <Card style={s.card}>
             <Text variant="headlineSm">About this provider</Text>
             <Text color={colors.textSecondary}>
@@ -89,6 +117,22 @@ export default function PublicProviderProfileScreen({
             )}
           </Card>
 
+          {gallery.data?.length ? (
+            <Card style={s.card}>
+              <Text variant="headlineSm">Recent work</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
+                {gallery.data.map((photo) => (
+                  <Image
+                    key={photo.id}
+                    source={{ uri: resolveMediaUrl(photo.url) }}
+                    style={styles.galleryImage}
+                    accessibilityLabel="Provider service photo"
+                  />
+                ))}
+              </ScrollView>
+            </Card>
+          ) : null}
+
           {requestId ? (
             <Button
               size="lg"
@@ -108,4 +152,7 @@ const styles = {
   identityText: { flex: 1, gap: spacing.xs },
   facts: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderStrong },
   categories: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm },
+  gallery: { gap: spacing.sm },
+  galleryImage: { width: 176, height: 144, borderRadius: 12, backgroundColor: colors.surfaceLow },
+  review: { gap: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
 };

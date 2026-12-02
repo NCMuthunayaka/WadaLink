@@ -16,6 +16,8 @@
 
 Completion uses `(DONE + 0.5 × PARTIAL) / total`. `[x]` means implemented in code, `[~]` means partially implemented or dependent on missing integration, `[ ]` means no sufficient implementation evidence, and `CANNOT VERIFY` is reserved for external evidence.
 
+The summary table above is the original prototype-comparison baseline. Verified implementation changes since that audit are recorded in the dated update below.
+
 ## Audit basis
 
 Audited 2026-11-29 against the mobile source, navigation, API clients, backend routers, schemas, models, and migrations. The supplied prototype screenshots are the target experience. `WadaLink_UI_Design_Guide.md` is the visual source of truth for colors, typography, spacing, imagery, accessibility, and reusable components.
@@ -39,50 +41,50 @@ Audited 2026-11-29 against the mobile source, navigation, API clients, backend r
 
 - **[x]** Description, category, address, urgency, validation, and AI routing work.
 - **[x]** Preferred date/time is persisted through the API, database model, migration, and mobile guided selector.
-- **[~]** Location selection is still text-based; no map picker is connected.
-- **[~]** Request media, voice input, and site-photo attachments are missing.
+- **[x]** A map pin picker and foreground GPS selection are available for service locations.
+- **[~]** Request photo attachments upload and display; voice input remains unavailable.
 - **[~]** Customer home has branded content, categories, requests, and the corrected equipment shortcut; live job tracking and provider recommendations remain incomplete.
 
 ### 3. AI, matching and quotations
 
 - **[x]** AI classification is connected to the production API.
 - **[~]** AI result needs input media, expandable diagnostics, safety, duration/cost, and specialist cards.
-- **[~]** Matching has filters and ranking explanation, and now opens the backend-backed provider profile; availability, photos/gallery, and direct booking remain incomplete.
+- **[~]** Matching has filters and ranking explanation, opens the backend-backed provider profile, and uses smoothed review ratings; availability and direct booking remain incomplete.
 - **[~]** Quotation comparison now includes line-item breakdowns when supplied; benchmark, profile/chat actions, and richer comparison remain incomplete.
 - **[~]** Quotation selection now opens booking confirmation; payment, escrow, pre-authorization, and cancellation remain unavailable.
 
 ### 4. Jobs, tracking and chat
 
 - **[~]** Job detail has a visual timeline and grouped actions; site media, safety checklist, arrival controls, and richer cards remain incomplete.
-- **[~]** Provider active-job workspace is implemented and reachable for assigned/in-progress jobs; arrival workflow, customer/gate-code details, and live telemetry remain incomplete.
-- **[ ]** Production GPS, map, route, ETA, and vehicle telemetry.
+- **[~]** Provider active-job workspace supports explicit location sharing and participant-only map tracking; background telemetry and automated arrival workflow remain incomplete.
+- **[~]** Service-location maps, latest provider location, and dispatch timeline are implemented; route calculation and automated ETA remain unavailable.
 - **[~]** Core chat works; participant identity, attachments, date grouping, quick actions, and call/track controls remain incomplete.
 
 ### 5. Equipment rental
 
 - **[x]** Customer equipment shortcut opens the equipment catalog.
-- **[~]** Catalog search, API data, images, and details work; marketplace filters, delivery, lockbox, and instant-reservation presentation remain incomplete.
-- **[~]** Equipment detail supports guided dates and reservation submission; gallery, owner profile, time selection, and payment breakdown remain incomplete.
-- **[~]** Equipment form has three guided steps; real image upload, gallery, condition controls, and drafts remain incomplete.
-- **[~]** Fleet and reservation APIs exist; the richer fleet dashboard and approval/PIN screen remain incomplete.
+- **[~]** Catalog search, API data, images, and details work; marketplace filters, lockbox, and instant-reservation presentation remain incomplete.
+- **[~]** Equipment detail supports guided dates, pickup/delivery selection, handover details, and reservation submission; rental payment collection is out of scope.
+- **[~]** Equipment form has three guided steps and real image upload; gallery, condition controls, and drafts remain incomplete.
+- **[~]** Fleet and reservation APIs support lifecycle/return handling; the richer fleet dashboard and lockbox/PIN screen remain incomplete.
 
 ### 6. Profiles, reviews and notifications
 
-- **[~]** Profile editing is split into shorter sections and a basic public provider profile is available; trust details, gallery, and richer pricing remain incomplete.
-- **[~]** Reviews support rating/comment submission; visual stars, tags, proof photos, and summary remain incomplete.
+- **[~]** Profile editing supports photo uploads and the public provider profile includes a work gallery; license/trust details and richer pricing remain incomplete.
+- **[x]** Mutual reviews are available after completed jobs and returned rentals, with one review per participant, public anonymized comments, rating distributions, and Bayesian-smoothed scores.
 - **[~]** Notifications support records/read state, category filters, mark-all-read, and reservation lifecycle event creation; swipe behavior and contextual actions remain incomplete.
 - **[~]** Loading/empty/error states exist; full skeleton, accessibility, and small-screen validation remain incomplete.
 
 ### 7. Backend and integrations
 
 - **[ ]** Payment, deposits, refunds, and escrow accounting.
-- **[ ]** GPS, maps, routes, ETA, and live provider location.
-- **[ ]** Image/video upload and persistent media storage.
-- **[~]** A minimal public provider profile API exists; provider photos and gallery data are not available.
+- **[~]** Maps and opt-in provider location updates are implemented; routing, background tracking, and automated ETA are not.
+- **[~]** Authenticated image upload and local persistent media storage are implemented; video upload is not.
+- **[x]** The public provider profile API returns aggregate ratings and anonymized review text alongside provider photos/gallery data.
 - **[ ]** Password-reset token flow.
-- **[~]** Quotation selection assigns the request and shows confirmation; a separate appointment entity is still missing.
+- **[x]** Quotation selection assigns the request and creates a service appointment entity.
 - **[ ]** Smart-lockbox PIN and hardware integration.
-- **[ ]** Timestamped provider dispatch events.
+- **[x]** Timestamped provider dispatch events and latest opt-in location are available to job participants.
 
 ## Implementation progress — 2026-11-29
 
@@ -110,12 +112,21 @@ Audited 2026-11-29 against the mobile source, navigation, API clients, backend r
 
 ## Highest-priority remaining gaps
 
-1. Real media upload for requests, equipment, jobs, and reviews.
-2. Booking/payment decision and backend integration.
-3. Map/location selection and job tracking.
-4. Complete provider active-job dispatch and reservation approval.
-5. Provider photos, verified-work gallery, trust information, and booking actions.
-6. Notification, chat, review, loading, accessibility, and small-screen polish.
+1. Admin UI for approving/rejecting provider scope-change requests.
+2. Payment/deposit/escrow processing remains explicitly out of scope.
+3. Automated routes and ETA, background tracking, and lockbox integration.
+4. Voice input, richer provider trust/license data, and direct booking actions.
+5. Notification, chat attachment, loading, accessibility, and small-screen polish.
+
+## Verified implementation update
+
+- Added two-way feedback for completed service jobs and returned equipment rentals. Database constraints enforce one review per participant per interaction.
+- Public provider profiles include anonymized review text, raw averages, rating distributions, and statistically smoothed ratings. Matching and provider dashboard summaries use Bayesian-smoothed ratings.
+- Providers can explicitly share current location during active jobs; participants can view tracking maps and dispatch events. No continuous/background location tracking is used.
+- Added photo upload for service requests, equipment, and provider profiles, plus a map pin/GPS picker for requests.
+- Provider scope changes are submitted as pending requests and have admin approval/rejection APIs. The admin decision UI remains deferred.
+- Rental fulfillment now includes pickup/delivery and handover details. Rental payment collection remains out of scope.
+- Validation: backend full suite **122 passed**; mobile `npm run typecheck` passed; `git diff --check` passed. No live device or PostgreSQL migration journey was run.
 
 ## Evidence notes
 

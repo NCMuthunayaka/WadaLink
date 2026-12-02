@@ -10,6 +10,7 @@ from app.schemas.profile_schema import (
     ProfileUpdate,
     ProviderCategoriesUpdate,
     ProviderProfileUpdate,
+    ProviderScopeChangeRequest,
 )
 from app.services import profile_service
 
@@ -39,6 +40,23 @@ def get_my_categories(db: Session = Depends(get_db), user: User = Depends(requir
 @router.put('/me/provider/categories')
 def set_my_categories(payload: ProviderCategoriesUpdate, db: Session = Depends(get_db), user: User = Depends(require_role('provider'))):
     return profile_service.set_provider_categories(db, user, payload.categoryIds)
+
+
+@router.post('/me/provider/scope-changes', status_code=201)
+def request_provider_scope_change(
+    payload: ProviderScopeChangeRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role('provider')),
+):
+    return profile_service.request_provider_scope_change(db, user, payload.categoryIds)
+
+
+@router.get('/me/provider/scope-changes')
+def get_provider_scope_changes(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role('provider')),
+):
+    return profile_service.get_provider_scope_changes(db, user)
 
 
 @router.post('/me/password', status_code=204)

@@ -14,7 +14,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/sessionSlice';
 import type { RootStackParamList } from '@/navigation/types';
 
-export interface Job { id: string; title: string; description: string; status: string; urgency: string; address: string; selectedProviderId?: string; canQuote?: boolean; budgetMax?: number; categoryName?: string; }
+export interface Job { id: string; title: string; description: string; status: string; urgency: string; address: string; latitude?: number | null; longitude?: number | null; selectedProviderId?: string; canQuote?: boolean; budgetMax?: number; categoryName?: string; }
 interface ProviderDashboard { activeJobs?: number; completedJobs?: number; pendingQuotations?: number; responseRate?: number; earnings?: number; available?: boolean; }
 
 const statusTone = (status: string) => {
