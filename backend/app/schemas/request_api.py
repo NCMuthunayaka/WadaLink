@@ -30,8 +30,6 @@ class RequestCreate(BaseModel):
     @model_validator(mode="after")
     def budget_range_is_valid(self):
         _check_budget_order(self.budgetMin, self.budgetMax)
-        if self.manualReview and self.categoryId is not None:
-            raise ValueError("manualReview requires categoryId to be null")
         return self
 
 

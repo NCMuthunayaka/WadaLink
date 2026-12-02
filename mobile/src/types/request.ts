@@ -8,6 +8,11 @@ export interface ServiceCategory {
   parentId?: ID;
 }
 
+export interface PopularServiceCategory extends ServiceCategory {
+  requestCount: number;
+  sharePercent: number;
+}
+
 // Mirrors service_requests.urgency. The design offers three of these:
 // Standard = medium, Urgent = high, Emergency = emergency.
 export const URGENCY_LEVELS = ['low', 'medium', 'high', 'emergency'] as const;
