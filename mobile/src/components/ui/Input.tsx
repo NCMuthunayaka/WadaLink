@@ -83,7 +83,7 @@ const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(f
         />
 
         {rightIcon ? (
-          <Pressable onPress={onRightIconPress} disabled={!onRightIconPress} hitSlop={8} accessibilityRole="button">
+          <Pressable onPress={onRightIconPress} disabled={!onRightIconPress} style={styles.iconAction} accessibilityRole="button" accessibilityLabel={rightIcon === 'visibility' ? 'Show password' : rightIcon === 'visibility-off' ? 'Hide password' : rightIcon === 'close' ? 'Clear input' : 'Search'}>
             <Icon name={rightIcon} size={20} color={colors.textMuted} />
           </Pressable>
         ) : null}
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
   fieldMultiline: { alignItems: 'flex-start', paddingVertical: spacing.sm },
   fieldDisabled: { backgroundColor: colors.surfaceLow, opacity: 0.7 },
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
   prefix: { marginRight: spacing.xs, fontWeight: '600' },
   input: {
     flex: 1,
+    minWidth: 0,
     ...typography.bodyLg,
     color: colors.textPrimary,
     paddingVertical: spacing.sm,
@@ -132,4 +133,5 @@ const styles = StyleSheet.create({
   messageRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs },
   messageText: { marginLeft: spacing.xs },
   helper: { marginTop: spacing.xs },
+  iconAction: { minWidth: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
 });

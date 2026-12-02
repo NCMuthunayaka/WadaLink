@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, ImageBackground, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import ErrorState from '@/components/common/ErrorState';
 import LoadingState from '@/components/common/LoadingState';
@@ -66,19 +66,6 @@ export default function MatchingProvidersScreen({
           request and location
         </Text>
       </View>
-
-      <ImageBackground
-        source={require('../../../../assets/provider-matching.png')}
-        resizeMode="cover"
-        imageStyle={styles.matchImage}
-        style={styles.matchHero}
-        accessibilityLabel="Two trusted home-service providers ready to help"
-      >
-        <View style={styles.matchHeroOverlay}>
-          <Text variant="headlineSm" color={colors.textInverse}>People you can trust</Text>
-          <Text variant="bodySm" color={colors.borderStrong}>Compare experience, price and availability before you choose.</Text>
-        </View>
-      </ImageBackground>
 
       <Card variant="ai">
         <View style={styles.formula}>
