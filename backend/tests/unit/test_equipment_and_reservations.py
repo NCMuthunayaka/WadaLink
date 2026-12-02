@@ -128,7 +128,7 @@ def test_reservation_conflict_validation(db_session):
     reservation = ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=start, end_date=end), renter_id=2)
     assert reservation.id is not None
     assert reservation.total_days == 3
-    assert reservation.status == "reserved"
+    assert reservation.status == "pending"
     with pytest.raises(HTTPException) as exc:
         ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=start + timedelta(days=1), end_date=end + timedelta(days=1)), renter_id=2)
     assert exc.value.status_code == 409
@@ -138,6 +138,7 @@ def test_status_lifecycle_handling(db_session):
     equipment = EquipmentService.create_equipment(db_session, make_equipment("CAT Excavator", 185.0), owner_id=1)
     now = datetime.now()
     reservation = ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=now + timedelta(days=1), end_date=now + timedelta(days=3)), renter_id=2)
+    ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="reserved"), user_id=1)
     ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="in_rent"), user_id=1)
     db_session.refresh(equipment)
     assert equipment.status == EquipmentStatus.IN_RENT
@@ -179,8 +180,9 @@ def test_reservation_status_rejects_skipped_steps_and_notifies_participants(db_s
     assert exc.value.status_code == 409
     assert ReservationService.get_reservation_by_id(
         db_session, reservation.id, user_id=2, user_role="customer"
-    ).status == "reserved"
+    ).status == "pending"
 
+    ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="reserved"), user_id=1)
     ReservationService.update_reservation_status(
         db_session,
         reservation.id,
@@ -214,7 +216,7 @@ def test_equipment_remains_reserved_while_another_booking_is_active(db_session):
         renter_id=2,
     )
 
-    for next_status in ("in_rent", "return_pending", "returned"):
+    for next_status in ("reserved", "in_rent", "return_pending", "returned"):
         ReservationService.update_reservation_status(
             db_session,
             first.id,
@@ -225,7 +227,7 @@ def test_equipment_remains_reserved_while_another_booking_is_active(db_session):
     assert equipment.status == EquipmentStatus.RESERVED
     assert ReservationService.get_reservation_by_id(
         db_session, second.id, user_id=2, user_role="customer"
-    ).status == "reserved"
+    ).status == "pending"
 
 
 def test_conflict_check_rejects_invalid_date_range(db_session):

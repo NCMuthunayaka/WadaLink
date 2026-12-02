@@ -1,5 +1,5 @@
 import math
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -13,6 +13,7 @@ from app.schemas.equipment_reservation import ReservationCreate, ReservationResp
 
 
 class ReservationService:
+    PENDING_HOLD_HOURS = 24
     ALLOWED_TRANSITIONS = {
         ReservationStatus.PENDING: {ReservationStatus.RESERVED, ReservationStatus.CANCELLED},
         ReservationStatus.RESERVED: {ReservationStatus.IN_RENT, ReservationStatus.CANCELLED},
@@ -38,6 +39,11 @@ class ReservationService:
             EquipmentReservation.status.in_(ReservationService.ACTIVE_STATUSES),
             EquipmentReservation.start_datetime < end_date,
             EquipmentReservation.end_datetime > start_date,
+        )
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=ReservationService.PENDING_HOLD_HOURS)
+        query = query.filter(
+            (EquipmentReservation.status != ReservationStatus.PENDING)
+            | (EquipmentReservation.created_at >= cutoff)
         )
         if exclude_reservation_id is not None:
             query = query.filter(EquipmentReservation.reservation_id != exclude_reservation_id)
@@ -74,7 +80,7 @@ class ReservationService:
             end_datetime=reservation_in.end_date,
             daily_rate_snapshot=equipment.daily_rate,
             total_cost=days * equipment.daily_rate,
-            status=ReservationStatus.RESERVED,
+            status=ReservationStatus.PENDING,
         )
         db.add(item)
         db.flush()
@@ -84,8 +90,8 @@ class ReservationService:
                 Notification(
                     user_id=renter_id,
                     event_type="reservation_confirmed",
-                    title="Equipment reservation confirmed",
-                    message=f"Your reservation for {equipment.equipment_name} is confirmed.",
+                    title="Equipment request sent",
+                    message=f"Your request for {equipment.equipment_name} was sent to the provider for approval.",
                 ),
                 Notification(
                     user_id=equipment.owner_provider_id,
@@ -133,13 +139,22 @@ class ReservationService:
                 detail=f"Cannot change reservation from '{reservation.status.value}' to '{new_status}'",
             )
         reservation.status = target_status
+        if status_in.notes:
+            reservation.decision_note = status_in.notes.strip()[:2000]
+        if target_status == ReservationStatus.RESERVED:
+            reservation.reserved_at = datetime.utcnow()
+        if target_status == ReservationStatus.RETURNED:
+            reservation.returned_at = datetime.utcnow()
         cls._sync_equipment_status(db, equipment)
         db.add(
             Notification(
                 user_id=reservation.renter_customer_id,
                 event_type="reservation_status_updated",
                 title="Equipment reservation updated",
-                message=f"Your reservation for {equipment.equipment_name} is now {target_status.value.replace('_', ' ')}.",
+                message=(
+                    f"Your equipment request for {equipment.equipment_name} is now {target_status.value.replace('_', ' ')}."
+                    + (f" Note: {reservation.decision_note}" if reservation.decision_note else "")
+                ),
             )
         )
         db.commit()
@@ -147,7 +162,35 @@ class ReservationService:
         return cls._to_response(db, reservation, equipment)
 
     @classmethod
+    def cancel_by_customer(cls, db: Session, reservation_id: int, customer_id: int, note: Optional[str] = None):
+        reservation = db.query(EquipmentReservation).filter(
+            EquipmentReservation.reservation_id == reservation_id,
+            EquipmentReservation.renter_customer_id == customer_id,
+        ).first()
+        if not reservation:
+            raise HTTPException(status_code=404, detail="Reservation not found")
+        if reservation.status not in {ReservationStatus.PENDING, ReservationStatus.RESERVED}:
+            raise HTTPException(status_code=409, detail="This reservation can no longer be cancelled")
+        equipment = db.query(Equipment).filter(Equipment.equipment_id == reservation.equipment_id).with_for_update().first()
+        reservation.status = ReservationStatus.CANCELLED
+        if note:
+            reservation.decision_note = note.strip()[:2000]
+        cls._sync_equipment_status(db, equipment)
+        db.add(Notification(
+            user_id=equipment.owner_provider_id,
+            event_type="reservation_cancelled",
+            title="Equipment request cancelled",
+            message=f"The customer cancelled the request for {equipment.equipment_name}.",
+        ))
+        db.commit()
+        db.refresh(reservation)
+        return cls._to_response(db, reservation, equipment)
+
+    @classmethod
     def _sync_equipment_status(cls, db: Session, equipment: Equipment) -> None:
+        # Production sessions disable autoflush. Persist the new reservation
+        # status before querying, otherwise inventory stays one transition behind.
+        db.flush()
         if equipment.status in {
             EquipmentStatus.MAINTENANCE,
             EquipmentStatus.UNAVAILABLE,
@@ -218,4 +261,5 @@ class ReservationService:
             payment_cleared=row.status == ReservationStatus.RETURNED,
             created_at=row.created_at,
             updated_at=None,
+            notes=row.decision_note,
         )
