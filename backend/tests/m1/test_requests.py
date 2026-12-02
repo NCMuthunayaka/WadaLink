@@ -4,7 +4,7 @@ from app.models.notification import Notification
 from app.models.quotation import Quotation, QuotationStatus
 from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest
-from tests.m1.helpers import API, bearer, register
+from tests.m1.helpers import API, bearer, register, register_provider
 
 
 @pytest.fixture(autouse=True)
@@ -181,8 +181,8 @@ def test_patch_rejected_when_not_open_or_not_owner(client, token, session_factor
 
 def test_cancel_open_request_notifies_providers_with_pending_quotes(client, token, session_factory):
     created = create_request(client, token).json()
-    quoting = register(client, "p1@example.com", "provider").json()["user"]["user_id"]
-    bystander = register(client, "p2@example.com", "provider").json()["user"]["user_id"]
+    quoting = register_provider(client, session_factory, "p1@example.com")["user"]["user_id"]
+    bystander = register_provider(client, session_factory, "p2@example.com")["user"]["user_id"]
     add_quotation(session_factory, created["id"], quoting)
 
     res = client.post(
@@ -208,7 +208,7 @@ def test_cancel_works_without_a_body(client, token):
 
 def test_cancel_assigned_request_notifies_selected_provider_once(client, token, session_factory):
     created = create_request(client, token).json()
-    provider = register(client, "p1@example.com", "provider").json()["user"]["user_id"]
+    provider = register_provider(client, session_factory, "p1@example.com")["user"]["user_id"]
     add_quotation(session_factory, created["id"], provider, QuotationStatus.ACCEPTED)
     set_row(
         session_factory,
@@ -233,11 +233,11 @@ def test_cancel_rejected_for_other_statuses(client, token, session_factory, bloc
     assert res.status_code == 409
 
 
-def test_cancel_is_owner_and_customer_only(client, token):
+def test_cancel_is_owner_and_customer_only(client, token, session_factory):
     created = create_request(client, token).json()
     url = f"{API}/requests/{created['id']}/cancel"
     other = register(client, "other@example.com").json()["access_token"]
-    provider = register(client, "p1@example.com", "provider").json()["access_token"]
+    provider = register_provider(client, session_factory, "p1@example.com")["access_token"]
     assert client.post(url, headers=bearer(other)).status_code == 404
     assert client.post(url, headers=bearer(provider)).status_code == 403
 

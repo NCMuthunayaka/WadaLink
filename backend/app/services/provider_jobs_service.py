@@ -191,6 +191,9 @@ def get_job(db: Session, user: User, request_id: int) -> dict:
 
     item = _job_item(request, provider, names, quote, quote_count, distance)
     item["status"] = request.status.value
+    if is_selected:
+        item["latitude"] = float(request.latitude) if request.latitude is not None else None
+        item["longitude"] = float(request.longitude) if request.longitude is not None else None
     item["myQuotation"] = (
         {
             "id": quote.quotation_id,

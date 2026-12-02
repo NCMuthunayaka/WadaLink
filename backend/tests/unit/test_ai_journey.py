@@ -10,16 +10,21 @@ def test_request_classification_manual_correction_and_matching(client, session_f
     ClassificationService._cache.clear()
     ClassificationService._rate.clear()
     customer = register(client).json()
-    provider = register(client, 'provider@example.com', 'provider').json()
     with session_factory() as db:
         plumbing = ServiceCategory(category_name='Plumbing', is_active=True)
         electrical = ServiceCategory(category_name='Electrical', is_active=True)
         db.add_all([plumbing, electrical])
-        db.flush()
+        db.commit()
         category_id = electrical.category_id
+    provider = register(
+        client,
+        'provider@example.com',
+        'provider',
+        service_category_ids=[category_id],
+    ).json()
+    with session_factory() as db:
         row = db.get(Provider, provider['user']['user_id'])
         row.approval_status = ApprovalStatus.APPROVED
-        row.service_categories = [electrical]
         db.commit()
     headers = bearer(customer['access_token'])
     response = client.post('/api/v1/requests', headers=headers, json={
@@ -36,7 +41,7 @@ def test_request_classification_manual_correction_and_matching(client, session_f
     matches = result.json()['providers']
     assert len(matches) == 1
     assert str(matches[0]['providerId']) == str(provider['user']['user_id'])
-    assert matches[0]['score']['rating'] == .5
+    assert matches[0]['score']['rating'] == .6
 
 
 def test_request_and_manual_correction_survive_ai_outage(client, session_factory, monkeypatch):

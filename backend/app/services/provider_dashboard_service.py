@@ -3,11 +3,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.notification import DeliveryStatus, Notification, NotificationChannel
+from app.models.job_dispatch_event import JobDispatchEvent
 from app.models.provider import ApprovalStatus, Provider
 from app.models.quotation import Quotation, QuotationStatus
-from app.models.review import Review
+from app.services.review_service import rating_summary
 from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest
+from app.models.service_appointment import AppointmentStatus, ServiceAppointment
 from app.models.user import User
 
 QUOTATION_FILTERS = ("submitted", "accepted", "rejected", "withdrawn", "cancelled")
@@ -183,11 +185,7 @@ def dashboard(db: Session, user: User) -> dict:
     provider = _provider(db, user)
     pid = provider.provider_id
 
-    rating, review_count = (
-        db.query(func.avg(Review.rating), func.count(Review.review_id))
-        .filter(Review.reviewee_id == pid)
-        .one()
-    )
+    reviews = rating_summary(db, pid)
 
     quotations = {key: 0 for key in QUOTATION_FILTERS}
     rows = (
@@ -241,8 +239,7 @@ def dashboard(db: Session, user: User) -> dict:
         "approvalStatus": provider.approval_status.value,
         "canQuote": provider.approval_status == ApprovalStatus.APPROVED,
         "categoryCount": len(category_ids),
-        "rating": round(float(rating), 2) if rating is not None else None,
-        "reviewCount": review_count,
+        **reviews,
         "responseTimeMinutes": provider.response_time_minutes,
         "openJobsAvailable": open_available,
         "quotations": quotations,
@@ -274,6 +271,36 @@ def _transition(
         raise HTTPException(status_code=409, detail=error)
 
     request.status = new
+    dispatch_event_type = {
+        RequestStatus.IN_PROGRESS: "work_started",
+        RequestStatus.COMPLETED: "work_completed",
+    }.get(new)
+    if dispatch_event_type:
+        db.add(
+            JobDispatchEvent(
+                request_id=request.request_id,
+                provider_id=user.user_id,
+                event_type=dispatch_event_type,
+                message=(
+                    "Provider started work."
+                    if new == RequestStatus.IN_PROGRESS
+                    else "Provider marked the job complete."
+                ),
+            )
+        )
+    appointment_status = {
+        RequestStatus.IN_PROGRESS: AppointmentStatus.IN_PROGRESS,
+        RequestStatus.COMPLETED: AppointmentStatus.COMPLETED,
+    }.get(new)
+    if appointment_status is not None:
+        appointment = (
+            db.query(ServiceAppointment)
+            .filter(ServiceAppointment.request_id == request.request_id)
+            .with_for_update()
+            .first()
+        )
+        if appointment is not None:
+            appointment.status = appointment_status
     db.add(
         Notification(
             user_id=request.customer_id,

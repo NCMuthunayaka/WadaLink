@@ -4,15 +4,18 @@ import secrets
 
 from fastapi import HTTPException, status
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
+from app.models.admin_log import AdminLog
 from app.models.customer import Customer
 from app.models.equipment import Equipment, EquipmentStatus
 from app.models.equipment_reservation import EquipmentReservation, ReservationStatus
 from app.models.provider import ApprovalStatus, Provider
+from app.models.provider_scope_change import ProviderScopeChange, ProviderScopeStatus
 from app.models.quotation import Quotation, QuotationStatus
-from app.models.review import Review
+from app.services.review_service import public_provider_reviews, rating_summary
 from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest
 from app.models.user import AccountStatus, User, UserRole
@@ -155,14 +158,153 @@ def get_provider_categories(db: Session, user: User) -> list[dict]:
 
 
 def set_provider_categories(db: Session, user: User, category_ids: list[int]) -> list[dict]:
-    """Replace the provider's service categories with the given set."""
-    provider = db.get(Provider, user.user_id)
+    """Compatibility endpoint: category changes are now requests, not direct updates."""
+    return request_provider_scope_change(db, user, category_ids)
+
+
+def _scope_change_response(db: Session, change: ProviderScopeChange) -> dict:
+    categories = (
+        db.query(ServiceCategory)
+        .filter(ServiceCategory.category_id.in_(change.requested_category_ids))
+        .all()
+        if change.requested_category_ids
+        else []
+    )
+    categories_by_id = {category.category_id: category for category in categories}
+    return {
+        "id": change.scope_change_id,
+        "categoryIds": change.requested_category_ids,
+        "categories": [
+            _category_item(categories_by_id[category_id])
+            for category_id in change.requested_category_ids
+            if category_id in categories_by_id
+        ],
+        "status": change.status,
+        "reviewedAt": change.reviewed_at,
+        "reviewNote": change.review_note,
+        "createdAt": change.created_at,
+    }
+
+
+def request_provider_scope_change(
+    db: Session,
+    user: User,
+    category_ids: list[int],
+) -> dict:
+    provider = db.query(Provider).filter(Provider.provider_id == user.user_id).with_for_update().first()
     if provider is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Provider profile required")
 
+    pending = (
+        db.query(ProviderScopeChange)
+        .filter(
+            ProviderScopeChange.provider_id == provider.provider_id,
+            ProviderScopeChange.status == ProviderScopeStatus.PENDING.value,
+        )
+        .first()
+    )
+    if pending:
+        raise HTTPException(status.HTTP_409_CONFLICT, "A service scope request is already pending")
+
     wanted = set(category_ids)
-    categories = []
-    if wanted:
+    categories = (
+        db.query(ServiceCategory)
+        .filter(
+            ServiceCategory.category_id.in_(sorted(wanted)),
+            ServiceCategory.is_active.is_(True),
+        )
+        .all()
+    )
+    if wanted != {category.category_id for category in categories}:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "One or more selected service categories are invalid or inactive",
+        )
+    current_ids = {category.category_id for category in provider.service_categories}
+    if wanted == current_ids:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The selected service scope is unchanged")
+
+    change = ProviderScopeChange(
+        provider_id=provider.provider_id,
+        requested_category_ids=sorted(wanted),
+        status=ProviderScopeStatus.PENDING.value,
+    )
+    db.add(change)
+    try:
+        db.commit()
+        db.refresh(change)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "A service scope request is already pending") from None
+    return _scope_change_response(db, change)
+
+
+def get_provider_scope_changes(db: Session, user: User) -> list[dict]:
+    provider = db.get(Provider, user.user_id)
+    if provider is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Provider profile required")
+    changes = (
+        db.query(ProviderScopeChange)
+        .filter(ProviderScopeChange.provider_id == provider.provider_id)
+        .order_by(ProviderScopeChange.created_at.desc())
+        .limit(20)
+        .all()
+    )
+    return [_scope_change_response(db, change) for change in changes]
+
+
+def get_pending_provider_scope_changes(db: Session) -> list[dict]:
+    rows = (
+        db.query(ProviderScopeChange, Provider, User)
+        .join(Provider, Provider.provider_id == ProviderScopeChange.provider_id)
+        .join(User, User.user_id == Provider.provider_id)
+        .filter(ProviderScopeChange.status == ProviderScopeStatus.PENDING.value)
+        .order_by(ProviderScopeChange.created_at.asc())
+        .all()
+    )
+    result = []
+    for change, provider, user in rows:
+        item = _scope_change_response(db, change)
+        item.update(
+            {
+                "providerId": provider.provider_id,
+                "providerName": user.full_name,
+                "providerEmail": user.email,
+                "currentCategories": [
+                    _category_item(category)
+                    for category in sorted(provider.service_categories, key=lambda category: category.category_name)
+                ],
+            }
+        )
+        result.append(item)
+    return result
+
+
+def decide_provider_scope_change(
+    db: Session,
+    scope_change_id: int,
+    decision: str,
+    admin: User,
+    note: str | None = None,
+) -> dict:
+    if decision not in {"approve", "reject"}:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Decision must be approve or reject")
+    change = (
+        db.query(ProviderScopeChange)
+        .filter(ProviderScopeChange.scope_change_id == scope_change_id)
+        .with_for_update()
+        .first()
+    )
+    if change is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Service scope request not found")
+    if change.status != ProviderScopeStatus.PENDING.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Service scope request has already been reviewed")
+
+    provider = db.get(Provider, change.provider_id)
+    if provider is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Provider not found")
+    if decision == "approve":
+        wanted = set(change.requested_category_ids)
         categories = (
             db.query(ServiceCategory)
             .filter(
@@ -171,17 +313,31 @@ def set_provider_categories(db: Session, user: User, category_ids: list[int]) ->
             )
             .all()
         )
-    missing = wanted - {c.category_id for c in categories}
-    if missing:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            f"Invalid or inactive category ids: {sorted(missing)}",
+        if wanted != {category.category_id for category in categories}:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "The request includes a category that is no longer active",
+            )
+        provider.service_categories = categories
+        change.status = ProviderScopeStatus.APPROVED.value
+    else:
+        change.status = ProviderScopeStatus.REJECTED.value
+    change.reviewed_by = admin.user_id
+    change.reviewed_at = func.now()
+    change.review_note = note.strip() if note and note.strip() else None
+    db.add(
+        AdminLog(
+            admin_id=admin.user_id,
+            target_user_id=provider.provider_id,
+            action_type=f"provider_scope_{decision}",
+            target_type="provider_scope_change",
+            target_id=change.scope_change_id,
+            reason=change.review_note,
         )
-
-    provider.service_categories = categories
+    )
     db.commit()
-    db.refresh(provider)
-    return [_category_item(c) for c in sorted(categories, key=lambda c: c.category_name)]
+    db.refresh(change)
+    return _scope_change_response(db, change)
 
 
 # ---------- public provider view ----------
@@ -202,11 +358,7 @@ def get_public_provider(db: Session, provider_id: int) -> dict:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Provider not found")
     provider, user = row
 
-    rating, count = (
-        db.query(func.avg(Review.rating), func.count(Review.review_id))
-        .filter(Review.reviewee_id == provider_id)
-        .one()
-    )
+    reviews = rating_summary(db, provider_id)
     return {
         "providerId": provider.provider_id,
         "name": user.full_name,
@@ -219,8 +371,8 @@ def get_public_provider(db: Session, provider_id: int) -> dict:
             _category_item(c)
             for c in sorted(provider.service_categories, key=lambda c: c.category_name)
         ],
-        "rating": round(float(rating), 2) if rating is not None else None,
-        "reviewCount": count,
+        **reviews,
+        "reviews": public_provider_reviews(db, provider_id),
     }
 
 

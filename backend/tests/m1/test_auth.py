@@ -48,11 +48,24 @@ def test_register_customer_returns_token_and_active_user(client):
     assert "password_hash" not in data["user"]
 
 
-def test_register_provider_starts_pending(client):
-    token = register(client, "bob@example.com", "provider").json()["access_token"]
+def test_register_provider_starts_pending(client, make_category):
+    category_id = make_category("Plumbing")
+    token = register(
+        client,
+        "bob@example.com",
+        "provider",
+        service_category_ids=[category_id],
+    ).json()["access_token"]
     me = client.get(f"{API}/users/me", headers=bearer(token)).json()
     assert me["role"] == "provider"
     assert me["approvalStatus"] == "pending"
+    categories = client.get(f"{API}/users/me/provider/categories", headers=bearer(token)).json()
+    assert [int(category["id"]) for category in categories] == [category_id]
+
+
+def test_register_provider_requires_a_service_category(client):
+    response = register(client, "bob@example.com", "provider")
+    assert response.status_code == 422
 
 
 def test_register_duplicate_email_is_rejected_regardless_of_case(client):
