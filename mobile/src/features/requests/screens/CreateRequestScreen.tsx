@@ -43,6 +43,7 @@ export default function CreateRequestScreen({
   const [updateRequest] = useUpdateRequestMutation();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [manualReview, setManualReview] = useState(false);
+  const [searchMode, setSearchMode] = useState<'exact' | 'ai'>(route.params?.mode ?? 'exact');
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
@@ -89,10 +90,16 @@ export default function CreateRequestScreen({
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
+    if (!isEditing && searchMode === 'exact' && !values.categoryId) {
+      setSubmitError('Choose the service you need, or switch to Search with AI.');
+      setCategoryPickerVisible(true);
+      return;
+    }
     const categoryName = categories.data?.find((c) => c.id === values.categoryId)?.name ?? 'Service';
     const input: NewRequestInput = {
       categoryId: values.categoryId || undefined,
-      manualReview: requestId ? undefined : manualReview,
+      // Exact mode keeps the user's category. AI mode classifies from the description.
+      manualReview: requestId ? undefined : searchMode === 'exact' ? true : manualReview,
       title: deriveTitle(categoryName, values.description),
       description: values.description,
       urgency: values.urgency,
@@ -138,17 +145,48 @@ export default function CreateRequestScreen({
           <FlowProgress step={1} label="Request details" />
 
           <View style={styles.intro}>
-            <Text variant="headlineMd">What needs fixing?</Text>
+            <Text variant="headlineMd">What service do you need?</Text>
             <Text variant="bodyMd" color={colors.textSecondary}>
-              Tell us what happened in your own words. We’ll guide you to the right help.
+              Choose a service, or describe your task for an AI suggestion.
             </Text>
           </View>
+
+          {!isEditing ? (
+            <Card variant={searchMode === 'ai' ? 'ai' : undefined} style={styles.modeCard}>
+              <View style={styles.modeHeader}>
+                <View style={styles.modeIcon}>
+                  <Icon name={searchMode === 'ai' ? 'auto-awesome' : 'build'} size={20} color={colors.primary} />
+                </View>
+                <View style={styles.categoryHeadingText}>
+                  <Text variant="labelLg">Find the right provider</Text>
+                  <Text variant="bodySm" color={colors.textMuted}>
+                    {searchMode === 'exact' ? 'Select the service you already know you need.' : 'Describe the problem and AI will suggest a service.'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.modeButtons}>
+                <Button
+                  label="Choose service"
+                  size="sm"
+                  variant={searchMode === 'exact' ? 'primary' : 'outline'}
+                  onPress={() => { setSearchMode('exact'); setManualReview(false); }}
+                />
+                <Button
+                  label="Search with AI"
+                  size="sm"
+                  icon="auto-awesome"
+                  variant={searchMode === 'ai' ? 'ai' : 'outline'}
+                  onPress={() => { setSearchMode('ai'); setManualReview(false); }}
+                />
+              </View>
+            </Card>
+          ) : null}
 
           <FormInput
             control={control}
             name="description"
-            label="Describe the problem"
-            placeholder="Describe symptoms, strange noises, when it happens..."
+            label={searchMode === 'exact' ? 'Tell the provider what you need' : 'Describe the problem for AI'}
+            placeholder={searchMode === 'exact' ? 'e.g. I need a plumber to repair a leaking kitchen tap' : 'Describe symptoms, strange noises, when it happens...'}
             helper={`${descriptionLength}/2000`}
             multiline
             maxLength={2000}
@@ -171,7 +209,7 @@ export default function CreateRequestScreen({
                     </View>
                     <View style={styles.categoryHeadingText}>
                       <Text variant="labelLg">Service category</Text>
-                      <Text variant="bodySm" color={colors.textMuted}>Optional</Text>
+                      <Text variant="bodySm" color={colors.textMuted}>{searchMode === 'exact' ? 'Required' : 'Optional'}</Text>
                     </View>
                     <Button
                       label={categoryPickerVisible ? 'Close' : 'Change'}
@@ -314,6 +352,10 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.base, paddingBottom: spacing.xxxl, gap: spacing.xl },
   intro: { gap: spacing.xs },
+  modeCard: { gap: spacing.md },
+  modeHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  modeIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
+  modeButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   field: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   categoryCard: { gap: spacing.md },

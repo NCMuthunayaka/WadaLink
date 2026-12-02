@@ -13,10 +13,12 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("service_requests", sa.Column("preferred_date", sa.Date(), nullable=True))
-    op.add_column("service_requests", sa.Column("preferred_time_slot", sa.String(length=50), nullable=True))
+    # Keep this migration safe for databases that were partially provisioned
+    # before the migration version was recorded.
+    op.execute("ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS preferred_date DATE")
+    op.execute("ALTER TABLE service_requests ADD COLUMN IF NOT EXISTS preferred_time_slot VARCHAR(50)")
 
 
 def downgrade() -> None:
-    op.drop_column("service_requests", "preferred_time_slot")
-    op.drop_column("service_requests", "preferred_date")
+    op.execute("ALTER TABLE service_requests DROP COLUMN IF EXISTS preferred_time_slot")
+    op.execute("ALTER TABLE service_requests DROP COLUMN IF EXISTS preferred_date")

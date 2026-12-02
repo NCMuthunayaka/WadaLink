@@ -6,6 +6,7 @@ import type { MatchResult } from '@/types/provider';
 import type {
   AIClassification,
   NewRequestInput,
+  PopularServiceCategory,
   ServiceCategory,
   ServiceRequest,
 } from '@/types/request';
@@ -65,6 +66,10 @@ export const requestsApi = api.injectEndpoints({
       queryFn: () => toResult(() => gateway.listCategories()),
     }),
 
+    getPopularCategories: build.query<PopularServiceCategory[], number | void>({
+      queryFn: (limit = 10) => toResult(async () => (await http.get<PopularServiceCategory[]>(`/requests/popular-categories?limit=${limit}`)).data),
+    }),
+
     getMyRequests: build.query<ServiceRequest[], void>({
       queryFn: () => toResult(() => gateway.listMyRequests()),
       providesTags: (result) => [
@@ -106,6 +111,7 @@ export const requestsApi = api.injectEndpoints({
 
 export const {
   useGetCategoriesQuery,
+  useGetPopularCategoriesQuery,
   useGetMyRequestsQuery,
   useGetRequestQuery,
   useCreateRequestMutation,
