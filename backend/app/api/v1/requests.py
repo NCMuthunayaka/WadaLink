@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -11,6 +12,53 @@ from app.services.classification_service import ClassificationService
 from app.models.user import User
 
 router = APIRouter(prefix="/requests", tags=["Service Requests"])
+
+
+@router.get("/popular-categories")
+def popular_categories(
+    limit: int = Query(default=5, ge=1, le=20),
+    db: Session = Depends(get_db),
+):
+    """Return live popularity statistics from non-cancelled service requests."""
+    total = int(
+        db.query(func.count(ServiceRequest.request_id))
+        .filter(
+            ServiceRequest.category_id.is_not(None),
+            ServiceRequest.status != RequestStatus.CANCELLED,
+        )
+        .scalar()
+        or 0
+    )
+    if total == 0:
+        return []
+
+    rows = (
+        db.query(
+            ServiceCategory,
+            func.count(ServiceRequest.request_id).label("request_count"),
+        )
+        .outerjoin(
+            ServiceRequest,
+            and_(
+                ServiceRequest.category_id == ServiceCategory.category_id,
+                ServiceRequest.status != RequestStatus.CANCELLED,
+            ),
+        )
+        .filter(ServiceCategory.is_active.is_(True))
+        .group_by(ServiceCategory.category_id)
+        .order_by(func.count(ServiceRequest.request_id).desc(), ServiceCategory.category_name.asc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": str(category.category_id),
+            "name": category.category_name,
+            "requestCount": int(count),
+            "sharePercent": round((int(count) / total) * 100, 1) if total else 0.0,
+        }
+        for category, count in rows
+    ]
 
 
 @router.get("/categories")

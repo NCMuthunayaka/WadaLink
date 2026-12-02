@@ -182,41 +182,62 @@ admin/src/index.css
 
 Use the mobile theme or admin CSS variables before adding a new one-off color.
 
-## Image generation and usage guide
+## Current image generation guide
 
-Use realistic, polished 3D-rendered scenes with natural people, practical tools, believable materials, soft daylight, and the WedaLink blue/teal/orange accent balance. The reference image for this visual language is `mobile/assets/wedalink-hero.png`. The reference guides realism, lighting, warmth, and composition; new images must not duplicate its characters or exact composition.
+This is the current source of truth for WedaLink visual assets. The attached UI examples are inspiration only. Do not copy, trace, reuse, or upload the example images, people, logos, screenshots, or watermarks. Generate original commercial photography-style images that support the task and work well behind a mobile interface.
 
-### Generation brief
+### Master image prompt
+
+Use this prompt as the base for every new WedaLink image:
 
 ```text
-Use case: photorealistic-natural
-Asset type: [screen or component]
-Primary request: [specific scenario]
-Input images: mobile/assets/wedalink-hero.png as a style reference
-Scene/backdrop: [real location]
-Subject: [people, service, or equipment]
-Style/medium: realistic polished commercial 3D render
-Composition/framing: [wide, portrait, or close crop and copy-safe space]
-Lighting/mood: soft natural daylight, trustworthy and welcoming
-Color palette: #004AC6, #006A63, #06B6D4, warm orange accents
-Constraints: no text, no logos, no watermark, distinct composition
+Create an original, high-end commercial lifestyle photograph for the WedaLink mobile rental marketplace. Show a believable home-service or equipment-rental moment with natural people, authentic tools, realistic materials, and a clean contemporary home or workshop. The mood is trustworthy, calm, helpful, and modern. Use soft daylight, subtle blue and teal accents with restrained warm highlights, realistic skin and hands, accurate tools, and premium editorial composition. Design for a 9:16 mobile screen: keep the main subject clear, leave intentional copy-safe negative space, use a strong focal point, and make the crop work in both cover and card layouts. No text, no UI, no app screens, no logos, no brand marks, no watermark, no copied composition, no distorted hands, no extra fingers, no unsafe behavior, no exaggerated glamour, no cartoon style, no artificial plastic surfaces.
 ```
 
-### Screen mapping
+### Required image prompts
 
-| Screen | Image direction | Asset |
-|---|---|---|
-| Landing | Technician helping a homeowner in a real home, wide crop with copy-safe space | `service-visit.png` |
-| Customer dashboard | Homeowner and technician connection at a home entrance | `wedalink-hero.png` |
-| Equipment management | Realistic rental tools arranged on a workbench | `rental-equipment.png` |
-| Provider matching | Trusted service professionals outside a home | `provider-matching.png` |
+Use the master prompt plus one of these scene directions. Generate each asset as a separate original image.
 
-### Implementation rules
+**Landing / service connection — `mobile/assets/generated-service-hero.png`**
 
-- Do not reuse the same image across unrelated screens.
-- Use images only when they explain the task or build trust; avoid decorative images on dense forms.
-- Keep important copy and controls outside the image focal point.
+```text
+Show a friendly uniformed technician meeting a homeowner at a bright contemporary home entrance, with a compact tool case visible but not dominant. Portrait 9:16 composition, subject placed slightly to the lower-right, clean negative space in the upper-left for the WedaLink logo and short headline, natural eye contact, warm trustworthy interaction, realistic commercial photography.
+```
+
+**Service discovery — `mobile/assets/generated-cleaning-service.png`**
+
+```text
+Show a professional home-service worker carefully completing a helpful household task in a tidy modern room, with the homeowner nearby or represented through the lived-in environment. Portrait 9:16 composition, clear service action, copy-safe space near the top, realistic tools and surfaces, welcoming natural daylight, premium marketplace photography.
+```
+
+**Equipment rental — `mobile/assets/generated-rental-tools.png`**
+
+```text
+Show a clean rental-store workbench with well-maintained drills, pressure washers, ladders, safety gear, and hand tools arranged in a realistic, organized way. Include one provider handover moment only if it improves the story. Portrait 9:16 composition, visible equipment variety, clear availability-friendly layout, neutral workshop background, realistic materials and soft daylight.
+```
+
+**Login and registration background — `mobile/assets/generated-login-technician.png`**
+
+```text
+Show a skilled home-repair technician kneeling beside an open tool case in a real residential interior, photographed from a respectful medium distance. Portrait 9:16 full-screen background, keep the center and upper-middle calm enough for a translucent glass login or registration panel, subject positioned toward the lower-right or side, darker edge contrast for readable white controls, realistic commercial photography, no text or logos.
+```
+
+### Custom icon prompt
+
+Icons must be original vector-style UI symbols, not emoji and not copied brand icons:
+
+```text
+Design a cohesive custom icon family for the WedaLink mobile rental marketplace: service request, AI search, verified provider, equipment rental, calendar booking, secure payment, location, chat, quote, repair tools, return equipment, and account. Use a simple rounded geometric line style with 2px strokes, consistent optical weight, rounded joins, and compact silhouettes that remain clear at 20–24px. Primary color #004AC6, trusted state #006A63, AI state #06B6D4, warning #F59E0B, error #DC2626. Provide monochrome and accent variants on transparent background. No emoji, no text, no gradients inside icons, no shadows, no watermark, no platform-specific glyphs.
+```
+
+### Image and icon implementation rules
+
+- Use generated assets from `mobile/assets/` and never use the supplied example screenshots as production assets.
+- Keep login and registration controls above the image using translucent glass surfaces, readable contrast, and no opaque white card blocking the background.
+- Use images to explain a service, build trust, or identify equipment; do not decorate dense forms.
+- Keep key copy and controls out of the image focal point and apply a subtle gradient overlay when needed.
 - Use `accessibilityLabel` for meaningful images and mark decorative images appropriately.
-- Use a purposeful crop, readable contrast overlay, and a fallback asset when remote media is unavailable.
-- Store generated assets in `mobile/assets/` with descriptive names such as `service-visit.png`.
-- Never include generated text, logos, watermarks, unsafe service behavior, or unverified claims inside an image.
+- Provide loading, error, and local fallback states for remote images.
+- Use custom vector icons consistently; never use emoji as interface icons.
+- Never generate text, logos, watermarks, false certifications, unsafe service behavior, or unverified claims inside images.
+- Review every generated image for hands, tools, cropping, contrast, accessibility, and cultural appropriateness before adding it to a screen.

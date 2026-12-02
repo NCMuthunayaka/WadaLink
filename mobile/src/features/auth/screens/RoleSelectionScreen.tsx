@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
@@ -17,51 +16,44 @@ interface RoleOption {
   subtitle: string;
   description: string;
   features: { icon: IconName; label: string }[];
-  cta: string;
 }
 
 const OPTIONS: RoleOption[] = [
   {
     role: 'customer',
     icon: 'home-repair-service',
-    title: 'Need a Service',
-    subtitle: 'Homeowners & Businesses',
-    description: 'Request on-demand repairs, get instant AI diagnostics, compare quotes, and hire vetted pros.',
+    title: 'Rent or find help',
+    subtitle: 'Homeowners & businesses',
+    description: 'Rent equipment or compare service quotes.',
     features: [
-      { icon: 'auto-awesome', label: 'AI diagnostic matching' },
-      { icon: 'near-me', label: 'Real-time tracking' },
+      { icon: 'auto-awesome', label: 'Smart matching' },
+      { icon: 'event', label: 'Booking updates' },
     ],
-    cta: 'Continue as Service Needer',
   },
   {
     role: 'provider',
     icon: 'engineering',
-    title: 'Service Provider',
-    subtitle: 'Tradespeople & Equipment Owners',
-    description: 'Receive customer requests, quote on local jobs, and rent out your tools and equipment.',
+    title: 'Offer equipment or services',
+    subtitle: 'Tradespeople & equipment owners',
+    description: 'Get local jobs and rent out your equipment.',
     features: [
-      { icon: 'work', label: 'Quote on local jobs' },
-      { icon: 'handyman', label: 'Equipment rental access' },
+      { icon: 'work', label: 'Local job quotes' },
+      { icon: 'handyman', label: 'Equipment rentals' },
     ],
-    cta: 'Continue as Service Provider',
   },
 ];
 
 export default function RoleSelectionScreen({
   navigation,
 }: NativeStackScreenProps<AuthStackParamList, 'RoleSelection'>) {
-  const [selected, setSelected] = useState<AuthRole>('customer');
-  const current = OPTIONS.find((o) => o.role === selected) ?? OPTIONS[0];
-
   return (
-    <AuthLayout title="Choose Your Role" subtitle="Select how you want to use WedaLink.">
+    <AuthLayout title="How can we help?" subtitle="Choose how you want to use WadaLink." photographic={false}>
       {OPTIONS.map((option) => {
-        const active = option.role === selected;
         return (
-          <Card key={option.role} selected={active} onPress={() => setSelected(option.role)}>
+          <Card key={option.role} style={styles.roleCard} onPress={() => navigation.navigate('Register', { role: option.role })}>
             <View style={styles.cardHeader}>
               <View style={styles.iconWrap}>
-                <Icon name={option.icon} size={26} color={active ? colors.secondary : colors.primary} />
+                <Icon name={option.icon} size={26} color={colors.primary} />
               </View>
               <View style={styles.headerText}>
                 <Text variant="headlineSm">{option.title}</Text>
@@ -69,7 +61,7 @@ export default function RoleSelectionScreen({
                   {option.subtitle}
                 </Text>
               </View>
-              {active ? <Icon name="check-circle" size={24} color={colors.secondary} /> : null}
+              <Icon name="arrow-forward" size={22} color={colors.primary} />
             </View>
             <Text variant="bodyMd" color={colors.textSecondary} style={styles.description}>
               {option.description}
@@ -86,23 +78,17 @@ export default function RoleSelectionScreen({
         );
       })}
 
-      <Button
-        label={current.cta}
-        size="lg"
-        fullWidth
-        trailingIcon="arrow-forward"
-        onPress={() => navigation.navigate('Register', { role: selected })}
-      />
       <AuthFooter
         text="Already have an account?"
         action="Sign In"
-        onPress={() => navigation.navigate('Login', { role: selected })}
+        onPress={() => navigation.navigate('Login', { role: 'customer' })}
       />
     </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  roleCard: { borderWidth: 0, backgroundColor: 'rgba(255,255,255,0.3)', shadowOpacity: 0, elevation: 0 },
   cardHeader: { flexDirection: 'row', alignItems: 'center' },
   iconWrap: {
     width: 48,
