@@ -24,7 +24,7 @@ def book_equipment(
 ):
     """
     Book equipment with double-booking / conflict validation and ACID transaction.
-    State transition: available -> reserved.
+    Creates a pending request; the owner must approve before handover.
     """
     return ReservationService.create_reservation(
         db=db,
@@ -43,6 +43,10 @@ def check_availability(
     """
     Verify if specific dates are available without creating a booking.
     """
+    from app.models.equipment import Equipment, EquipmentStatus
+    equipment = db.query(Equipment).filter(Equipment.equipment_id == equipment_id).first()
+    if equipment is None:
+        raise HTTPException(status_code=404, detail="Equipment not found")
     conflict = ReservationService.check_conflict(
         db=db,
         equipment_id=equipment_id,
@@ -52,10 +56,12 @@ def check_availability(
     if conflict:
         return {
             "available": False,
-            "conflict_start": conflict.start_date,
-            "conflict_end": conflict.end_date,
+            "conflict_start": conflict.start_datetime,
+            "conflict_end": conflict.end_datetime,
             "message": "Equipment is already booked for the selected date range.",
         }
+    if equipment.status in {EquipmentStatus.MAINTENANCE, EquipmentStatus.UNAVAILABLE, EquipmentStatus.SUSPENDED}:
+        return {"available": False, "message": "Equipment is not accepting reservations."}
     return {
         "available": True,
         "message": "Selected dates are available for reservation.",
@@ -123,4 +129,20 @@ def update_reservation_lifecycle_status(
         reservation_id=reservation_id,
         status_in=status_in,
         user_id=current_user.user_id,
+    )
+
+
+@router.post("/{reservation_id}/cancel", response_model=ReservationResponse)
+def cancel_reservation(
+    reservation_id: int,
+    status_in: ReservationStatusUpdate | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("customer")),
+):
+    """Allow a customer to cancel only before equipment handover."""
+    return ReservationService.cancel_by_customer(
+        db=db,
+        reservation_id=reservation_id,
+        customer_id=current_user.user_id,
+        note=status_in.notes if status_in else None,
     )

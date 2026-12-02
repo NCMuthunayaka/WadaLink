@@ -21,7 +21,7 @@ class ReservationCreate(BaseModel):
 class ReservationStatusUpdate(BaseModel):
     status: str = Field(
         ...,
-        description="Allowed statuses: 'reserved', 'in_rent', 'return_pending', 'returned', 'cancelled'"
+        description="Allowed statuses: 'reserved' (provider accepts), 'in_rent', 'return_pending', 'returned', 'cancelled'"
     )
     notes: Optional[str] = None
 

@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, db_enum
@@ -66,6 +66,7 @@ class EquipmentReservation(Base):
     reserved_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     returned_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+    decision_note: Mapped[Optional[str]] = mapped_column(Text)
 
     equipment: Mapped["Equipment"] = relationship(back_populates="reservations")
     renter: Mapped["Customer"] = relationship(back_populates="equipment_reservations")
