@@ -30,7 +30,7 @@ export default function CategoryTile({ category, onPress }: CategoryTileProps) {
 }
 
 const styles = StyleSheet.create({
-  tile: { width: '23%', alignItems: 'center' },
+  tile: { width: '31%', alignItems: 'center' },
   pressed: { opacity: 0.8 },
   iconBox: {
     width: 56,

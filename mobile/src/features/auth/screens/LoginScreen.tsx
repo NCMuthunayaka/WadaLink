@@ -14,12 +14,12 @@ import { loginSchema, type LoginForm } from '../schemas';
 
 const COPY = {
   customer: {
-    title: 'Welcome Back!',
-    subtitle: 'Sign in to book technicians, request quotes, and manage repairs.',
+    title: 'Welcome back',
+    subtitle: 'Your rentals and local services, in one place.',
   },
   provider: {
-    title: 'Welcome Back, Partner!',
-    subtitle: 'Sign in to see customer requests, manage your quotes and track your jobs.',
+    title: 'Welcome back',
+    subtitle: 'Manage your equipment, quotes and jobs.',
   },
 } as const;
 
@@ -52,7 +52,10 @@ export default function LoginScreen({
   });
 
   return (
-    <AuthLayout title={COPY[role].title} subtitle={COPY[role].subtitle}>
+    <AuthLayout
+      title={COPY[role].title}
+      subtitle={COPY[role].subtitle}
+    >
       <FormInput
         control={control}
         name="email"
@@ -82,16 +85,15 @@ export default function LoginScreen({
       <FormError message={submitError} />
 
       <Button
-        label="Sign In"
+        label="Log in"
         size="lg"
         fullWidth
-        trailingIcon="arrow-forward"
         loading={isSubmitting}
         onPress={onSubmit}
       />
       <AuthFooter
         text="Don't have an account?"
-        action="Sign Up"
+        action="Register"
         onPress={() => navigation.navigate('Register', { role })}
       />
     </AuthLayout>

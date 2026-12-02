@@ -13,7 +13,7 @@ export default function AuthActions({ onLogin, onRegister }: AuthActionsProps) {
   return (
     <View style={styles.row}>
       <Pressable style={styles.button} accessibilityRole="button" accessibilityLabel="Log in" onPress={onLogin}>
-        <Text variant="labelSm" color={colors.primary}>Log in</Text>
+        <Text variant="labelSm" color={colors.onPrimary}>Log in</Text>
       </Pressable>
       <Pressable style={[styles.button, styles.register]} accessibilityRole="button" accessibilityLabel="Register" onPress={onRegister}>
         <Text variant="labelSm" color={colors.onPrimary}>Register</Text>
@@ -26,13 +26,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   button: {
     width: 72,
-    height: 38,
-    borderRadius: 19,
+    height: 48,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderColor: 'rgba(255,255,255,0.72)',
+    backgroundColor: 'rgba(255,255,255,0.28)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  register: { borderWidth: 0, backgroundColor: colors.primary, ...shadow.sm },
+  register: { backgroundColor: 'rgba(0,74,198,0.46)', borderColor: 'rgba(255,255,255,0.5)', ...shadow.sm },
 });

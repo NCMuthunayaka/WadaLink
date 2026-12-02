@@ -2,7 +2,7 @@
 
 export function formatCurrency(amount: number): string {
   const rounded = Math.round(amount * 100) / 100;
-  return `$${Number.isInteger(rounded) ? rounded : rounded.toFixed(2)}`;
+  return `LKR ${rounded.toLocaleString('en-LK', { maximumFractionDigits: 2 })}`;
 }
 
 export function formatCurrencyRange(min: number, max: number): string {
