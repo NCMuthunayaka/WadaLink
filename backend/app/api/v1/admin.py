@@ -8,6 +8,8 @@ from app.models.equipment import Equipment
 from app.models.provider import ApprovalStatus, Provider
 from app.models.service_request import RequestStatus, ServiceRequest
 from app.models.user import User
+from app.schemas.profile_schema import ProviderScopeReview
+from app.services import profile_service
 
 router = APIRouter(prefix='/admin', tags=['Administration'])
 
@@ -29,6 +31,26 @@ def decide_provider(provider_id: int, decision: str, db: Session = Depends(get_d
     db.add(AdminLog(admin_id=admin.user_id, action_type=f'provider_{decision}', target_type='provider', target_id=provider_id))
     db.commit()
     return {'providerId': provider_id, 'approvalStatus': provider.approval_status}
+
+@router.get('/provider-scope-changes')
+def pending_provider_scope_changes(db: Session = Depends(get_db), _: User = Depends(require_role('admin'))):
+    return profile_service.get_pending_provider_scope_changes(db)
+
+@router.post('/provider-scope-changes/{scope_change_id}/{decision}')
+def decide_provider_scope_change(
+    scope_change_id: int,
+    decision: str,
+    payload: ProviderScopeReview | None = None,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role('admin')),
+):
+    return profile_service.decide_provider_scope_change(
+        db,
+        scope_change_id,
+        decision,
+        admin,
+        payload.note if payload else None,
+    )
 
 @router.get('/listings')
 def listings(db: Session = Depends(get_db), _: User = Depends(require_role('admin'))):

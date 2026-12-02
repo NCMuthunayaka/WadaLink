@@ -8,6 +8,7 @@ from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest, UrgencyLevel
 from app.schemas.request_api import RequestCancel, RequestCreate, RequestUpdate, request_response
 from app.services import request_service
+from app.services import job_tracking_service
 from app.services.classification_service import ClassificationService
 from app.models.user import User
 
@@ -124,6 +125,15 @@ def get_request(request_id: int, db: Session = Depends(get_db), user: User = Dep
     if request is None or request.customer_id != user.user_id:
         raise HTTPException(status_code=404, detail="Service request not found")
     return request_response(request)
+
+
+@router.get("/{request_id}/tracking")
+def get_request_tracking(
+    request_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("customer")),
+):
+    return job_tracking_service.get_job_tracking(db, user, request_id)
 
 
 @router.patch('/{request_id}')

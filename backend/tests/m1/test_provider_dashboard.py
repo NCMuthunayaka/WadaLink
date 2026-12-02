@@ -39,14 +39,14 @@ def notification_events(session_factory, user_id):
 
 # ---------- dashboard ----------
 
-def test_dashboard_for_a_new_provider_is_empty(client, session_factory):
+def test_dashboard_for_a_new_provider_shows_their_initial_service_scope(client, session_factory):
     token, _ = provider_setup(client, session_factory, [], approved=False)
     res = get(client, token, "/dashboard")
     assert res.status_code == 200
     body = res.json()
     assert body["approvalStatus"] == "pending"
     assert body["canQuote"] is False
-    assert body["categoryCount"] == 0
+    assert body["categoryCount"] == 1
     assert body["rating"] is None
     assert body["openJobsAvailable"] == 0
     assert body["quotations"] == {

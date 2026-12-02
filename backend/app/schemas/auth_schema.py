@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class RegisterRequest(BaseModel):
@@ -11,6 +11,26 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     phone: str | None = Field(default=None, max_length=20)
     role: Literal["customer", "provider"] = "customer"
+    service_category_ids: list[int] | None = Field(default=None, max_length=50)
+
+    @field_validator("service_category_ids")
+    @classmethod
+    def validate_service_category_ids(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if not value or any(category_id <= 0 for category_id in value):
+            raise ValueError("Select at least one valid service category")
+        if len(set(value)) != len(value):
+            raise ValueError("Service categories must be unique")
+        return value
+
+    @model_validator(mode="after")
+    def provider_must_select_services(self):
+        if self.role == "provider" and not self.service_category_ids:
+            raise ValueError("Providers must select at least one service category")
+        if self.role == "customer" and self.service_category_ids is not None:
+            raise ValueError("Customers cannot register provider service categories")
+        return self
 
     @field_validator("full_name")
     @classmethod
