@@ -2,13 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import FeaturePage, { Notice, s } from '@/components/common/FeaturePage';
+import ImageAttachmentsPicker from '@/components/common/ImageAttachmentsPicker';
 import Card from '@/components/ui/Card';
 import Text from '@/components/ui/Text';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import { colors } from '@/constants/theme';
+import type { ImagePickerAsset } from 'expo-image-picker';
 import { http } from '@/services/api/client';
 import { toApiError } from '@/services/api/helpers';
+import { resolveMediaUrl, uploadImage } from '@/services/api/media';
 import type { RootStackParamList } from '@/navigation/types';
 import { EquipmentPhoto, type Equipment } from './EquipmentFlowScreens';
 
@@ -64,6 +67,8 @@ export default function EquipmentFormScreen({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [step, setStep] = useState(0);
+  const [images, setImages] = useState<ImagePickerAsset[]>([]);
+  const [savedEquipmentId, setSavedEquipmentId] = useState<number>();
 
   const steps = [
     { title: 'Basics', keys: ['name', 'category', 'description', 'image_url'] as (keyof EquipmentFormValues)[], hint: 'Help renters understand what this item is.' },
@@ -111,8 +116,22 @@ export default function EquipmentFormScreen({
     };
 
     try {
-      if (id) await http.patch(`/equipment/${id}`, payload);
-      else await http.post('/equipment/', payload);
+      let equipmentId = id ?? (savedEquipmentId ? String(savedEquipmentId) : undefined);
+      if (equipmentId) {
+        await http.patch(`/equipment/${equipmentId}`, payload);
+      } else {
+        const created = await http.post<Equipment>('/equipment/', payload);
+        equipmentId = String(created.data.id);
+        setSavedEquipmentId(created.data.id);
+      }
+
+      for (const asset of images) {
+        const uploaded = await uploadImage('equipment', equipmentId, asset);
+        const imageUrl = resolveMediaUrl(uploaded.url);
+        await http.patch(`/equipment/${equipmentId}`, { image_url: imageUrl });
+        setForm((current) => ({ ...current, image_url: imageUrl }));
+        setImages((current) => current.filter((item) => item.uri !== asset.uri));
+      }
       navigation.goBack();
     } catch (error) {
       setMessage(toApiError(error).message);
@@ -145,6 +164,7 @@ export default function EquipmentFormScreen({
             onChangeText={(value) => setForm((current) => ({ ...current, [key]: value }))}
           />
         ))}
+        {step === 0 ? <ImageAttachmentsPicker assets={images} onChange={setImages} disabled={busy} /> : null}
         {step > 0 ? <Button label="Back" variant="ghost" onPress={() => setStep((value) => value - 1)} /> : null}
         {step < steps.length - 1 ? <Button label="Continue" size="lg" onPress={() => setStep((value) => value + 1)} /> : <Button
           size="lg"

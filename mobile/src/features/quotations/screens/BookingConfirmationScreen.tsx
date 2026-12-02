@@ -8,6 +8,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { useGetAppointmentForRequestQuery } from '@/services/api/appointments';
 import { useGetQuotationsQuery } from '@/services/api/quotations';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'BookingConfirmation'>;
@@ -15,7 +16,11 @@ type Props = NativeStackScreenProps<CustomerStackParamList, 'BookingConfirmation
 export default function BookingConfirmationScreen({ navigation, route }: Props) {
   const { requestId, quotationId } = route.params;
   const quotes = useGetQuotationsQuery(requestId);
+  const appointment = useGetAppointmentForRequestQuery(requestId);
   const quote = quotes.data?.find((item) => item.id === quotationId);
+  const appointmentTime = appointment.data?.scheduledAt
+    ? new Date(appointment.data.scheduledAt).toLocaleString()
+    : null;
 
   return (
     <View style={styles.root}>
@@ -31,9 +36,18 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
 
         <Card style={styles.card}>
           <Text variant="labelSm" color={colors.secondary}>BOOKING SUMMARY</Text>
+          {appointment.isLoading ? <Text color={colors.textSecondary}>Loading the saved booking details…</Text> : null}
+          {appointment.isError ? <View style={styles.appointmentError}>
+            <Text color={colors.danger}>Booking details could not be loaded.</Text>
+            <Button label="Retry" size="sm" variant="outline" onPress={() => void appointment.refetch()} />
+          </View> : null}
+          {appointment.data ? <View style={styles.row}><Text color={colors.textSecondary}>Booking reference</Text><Text variant="labelLg">#{appointment.data.id}</Text></View> : null}
+          {appointment.data ? <View style={styles.row}><Text color={colors.textSecondary}>Status</Text><Text variant="labelLg">{appointment.data.status.replaceAll('_', ' ')}</Text></View> : null}
           <View style={styles.row}><Text color={colors.textSecondary}>Provider</Text><Text variant="labelLg">{quote?.providerName ?? 'Selected provider'}</Text></View>
           <View style={styles.row}><Text color={colors.textSecondary}>Agreed price</Text><Text variant="headlineSm" color={colors.primary}>{quote ? `$${quote.amount.toFixed(2)}` : 'Confirmed'}</Text></View>
           <View style={styles.row}><Text color={colors.textSecondary}>Estimated duration</Text><Text variant="labelLg">{quote ? `${quote.estimatedDurationMinutes} minutes` : 'Provider will confirm'}</Text></View>
+          {appointmentTime ? <View style={styles.row}><Text color={colors.textSecondary}>Provider availability</Text><Text variant="labelLg">{appointmentTime}</Text></View> : null}
+          {appointment.data?.preferredDate ? <View style={styles.row}><Text color={colors.textSecondary}>Requested date</Text><Text variant="labelLg">{appointment.data.preferredDate}{appointment.data.preferredTimeSlot ? ` · ${appointment.data.preferredTimeSlot}` : ''}</Text></View> : null}
           {quote?.notes ? <Text color={colors.textSecondary}>{quote.notes}</Text> : null}
         </Card>
 
@@ -60,6 +74,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   card: { gap: spacing.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  appointmentError: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   notice: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   noticeText: { flex: 1, lineHeight: 21 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },

@@ -15,6 +15,7 @@ import { register } from '@/store/sessionSlice';
 import AuthLayout, { AuthFooter } from '../components/AuthLayout';
 import { authErrorMessage } from '../authErrors';
 import { registerSchema, type RegisterForm } from '../schemas';
+import { useGetCategoriesQuery } from '@/services/api/requests';
 
 export default function RegisterScreen({
   navigation,
@@ -23,6 +24,8 @@ export default function RegisterScreen({
   const role = route.params?.role ?? 'customer';
   const dispatch = useAppDispatch();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const serviceCategories = useGetCategoriesQuery(undefined, { skip: role !== 'provider' });
 
   const {
     control,
@@ -47,6 +50,10 @@ export default function RegisterScreen({
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
+    if (role === 'provider' && selectedServices.length === 0) {
+      setSubmitError('Choose at least one service you provide.');
+      return;
+    }
     try {
       await dispatch(
         register({
@@ -55,6 +62,7 @@ export default function RegisterScreen({
           password: values.password,
           phone: values.phone ? `+94${values.phone}` : undefined,
           role,
+          serviceCategoryIds: role === 'provider' ? selectedServices.map(Number) : undefined,
         }),
       ).unwrap();
     } catch (e) {
@@ -99,6 +107,39 @@ export default function RegisterScreen({
         <Icon name="info-outline" size={16} color={colors.secondary} />
         <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
       </View>
+      {role === 'provider' ? (
+        <View style={styles.services}>
+          <Text variant="headlineSm">What services do you provide?</Text>
+          <Text variant="bodySm" color={colors.textSecondary}>
+            Choose at least one. These services define your initial provider scope.
+          </Text>
+          {serviceCategories.isLoading ? <Text color={colors.textSecondary}>Loading services…</Text> : null}
+          {serviceCategories.isError ? (
+            <View style={styles.servicesError}>
+              <Text variant="bodySm" color={colors.danger}>Services could not be loaded.</Text>
+              <Button label="Retry" size="sm" variant="outline" onPress={() => void serviceCategories.refetch()} />
+            </View>
+          ) : null}
+          <View style={styles.serviceOptions}>
+            {serviceCategories.data?.map((category) => {
+              const id = String(category.id);
+              const selected = selectedServices.includes(id);
+              return (
+                <Button
+                  key={id}
+                  label={`${selected ? '✓ ' : ''}${category.name}`}
+                  size="sm"
+                  variant={selected ? 'secondary' : 'outline'}
+                  disabled={isSubmitting}
+                  onPress={() => setSelectedServices((current) =>
+                    selected ? current.filter((value) => value !== id) : [...current, id],
+                  )}
+                />
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
       <FormInput
         control={control}
         name="password"
@@ -157,4 +198,7 @@ const styles = StyleSheet.create({
   mismatch: { marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
   phoneHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
   phoneHintText: { flex: 1 },
+  services: { gap: spacing.sm, marginBottom: spacing.md },
+  serviceOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  servicesError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
 });

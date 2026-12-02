@@ -29,6 +29,7 @@ const httpAuthGateway: AuthGateway = {
       password: input.password,
       phone: input.phone ?? null,
       role: input.role,
+      ...(input.role === 'provider' ? { service_category_ids: input.serviceCategoryIds ?? [] } : {}),
     });
     return mapAuthResponse(data);
   },
