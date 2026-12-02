@@ -18,6 +18,7 @@ interface ProviderMatchCardProps {
   weights: Record<MatchComponent, number>;
   badges?: string[];
   onSelect?: () => void;
+  onViewProfile?: () => void;
 }
 
 function Metric({ icon, label, value }: { icon: IconName; label: string; value: string }) {
@@ -35,7 +36,13 @@ function Metric({ icon, label, value }: { icon: IconName; label: string; value: 
   );
 }
 
-export default function ProviderMatchCard({ provider, weights, badges = [], onSelect }: ProviderMatchCardProps) {
+export default function ProviderMatchCard({
+  provider,
+  weights,
+  badges = [],
+  onSelect,
+  onViewProfile,
+}: ProviderMatchCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -114,6 +121,9 @@ export default function ProviderMatchCard({ provider, weights, badges = [], onSe
             />
           ))}
         </View>
+      ) : null}
+      {onViewProfile ? (
+        <Button label="View provider profile" variant="outline" fullWidth onPress={onViewProfile} />
       ) : null}
       {onSelect ? <Button label="Compare quotations" variant="secondary" fullWidth onPress={onSelect} /> : null}
     </Card>

@@ -11,7 +11,11 @@ from app.models.customer import Customer
 from app.models.provider import Provider
 =======
 from app.models.provider import ApprovalStatus, Provider
+<<<<<<< HEAD
 >>>>>>> origin/develop
+=======
+from app.models.notification import Notification
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 from app.models.user import AccountStatus, User, UserRole
 from app.models.equipment import EquipmentStatus
 from app.schemas.equipment import EquipmentCreate, EquipmentUpdate
@@ -146,7 +150,7 @@ def test_reservation_conflict_validation(db_session):
     reservation = ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=start, end_date=end), renter_id=2)
     assert reservation.id is not None
     assert reservation.total_days == 3
-    assert reservation.status == "reserved"
+    assert reservation.status == "pending"
     with pytest.raises(HTTPException) as exc:
         ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=start + timedelta(days=1), end_date=end + timedelta(days=1)), renter_id=2)
     assert exc.value.status_code == 409
@@ -156,6 +160,7 @@ def test_status_lifecycle_handling(db_session):
     equipment = EquipmentService.create_equipment(db_session, make_equipment("CAT Excavator", 185.0), owner_id=1)
     now = datetime.now()
     reservation = ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=now + timedelta(days=1), end_date=now + timedelta(days=3)), renter_id=2)
+    ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="reserved"), user_id=1)
     ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="in_rent"), user_id=1)
     db_session.refresh(equipment)
     assert equipment.status == EquipmentStatus.IN_RENT
@@ -170,3 +175,108 @@ def test_status_lifecycle_handling(db_session):
     with pytest.raises(HTTPException) as exc:
         ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="in_rent"), user_id=2)
     assert exc.value.status_code == 403
+
+
+def test_reservation_status_rejects_skipped_steps_and_notifies_participants(db_session):
+    equipment = EquipmentService.create_equipment(db_session, make_equipment("Laser Level"), owner_id=1)
+    start = datetime.now() + timedelta(days=1)
+    reservation = ReservationService.create_reservation(
+        db_session,
+        ReservationCreate(equipment_id=equipment.equipment_id, start_date=start, end_date=start + timedelta(days=1)),
+        renter_id=2,
+    )
+
+    notifications = db_session.query(Notification).order_by(Notification.notification_id).all()
+    assert [(item.user_id, item.event_type) for item in notifications] == [
+        (2, "reservation_confirmed"),
+        (1, "reservation_received"),
+    ]
+
+    with pytest.raises(HTTPException) as exc:
+        ReservationService.update_reservation_status(
+            db_session,
+            reservation.id,
+            ReservationStatusUpdate(status="returned"),
+            user_id=1,
+        )
+    assert exc.value.status_code == 409
+    assert ReservationService.get_reservation_by_id(
+        db_session, reservation.id, user_id=2, user_role="customer"
+    ).status == "pending"
+
+    ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="reserved"), user_id=1)
+    ReservationService.update_reservation_status(
+        db_session,
+        reservation.id,
+        ReservationStatusUpdate(status="in_rent"),
+        user_id=1,
+    )
+    latest = db_session.query(Notification).order_by(Notification.notification_id.desc()).first()
+    assert latest.user_id == 2
+    assert latest.event_type == "reservation_status_updated"
+
+
+def test_equipment_remains_reserved_while_another_booking_is_active(db_session):
+    equipment = EquipmentService.create_equipment(db_session, make_equipment("Air Compressor"), owner_id=1)
+    first_start = datetime.now() + timedelta(days=1)
+    first = ReservationService.create_reservation(
+        db_session,
+        ReservationCreate(
+            equipment_id=equipment.equipment_id,
+            start_date=first_start,
+            end_date=first_start + timedelta(days=1),
+        ),
+        renter_id=2,
+    )
+    second = ReservationService.create_reservation(
+        db_session,
+        ReservationCreate(
+            equipment_id=equipment.equipment_id,
+            start_date=first_start + timedelta(days=1),
+            end_date=first_start + timedelta(days=2),
+        ),
+        renter_id=2,
+    )
+
+    for next_status in ("reserved", "in_rent", "return_pending", "returned"):
+        ReservationService.update_reservation_status(
+            db_session,
+            first.id,
+            ReservationStatusUpdate(status=next_status),
+            user_id=1,
+        )
+    db_session.refresh(equipment)
+    assert equipment.status == EquipmentStatus.RESERVED
+    assert ReservationService.get_reservation_by_id(
+        db_session, second.id, user_id=2, user_role="customer"
+    ).status == "pending"
+
+
+def test_conflict_check_rejects_invalid_date_range(db_session):
+    with pytest.raises(HTTPException) as exc:
+        ReservationService.check_conflict(
+            db_session,
+            equipment_id=1,
+            start_date=datetime.now(),
+            end_date=datetime.now() - timedelta(days=1),
+        )
+    assert exc.value.status_code == 422
+
+
+def test_unavailable_equipment_cannot_be_reserved(db_session):
+    equipment = EquipmentService.create_equipment(db_session, make_equipment("Suspended Lift"), owner_id=1)
+    equipment.status = EquipmentStatus.SUSPENDED
+    db_session.commit()
+    start = datetime.now() + timedelta(days=1)
+
+    with pytest.raises(HTTPException) as exc:
+        ReservationService.create_reservation(
+            db_session,
+            ReservationCreate(
+                equipment_id=equipment.equipment_id,
+                start_date=start,
+                end_date=start + timedelta(days=1),
+            ),
+            renter_id=2,
+        )
+    assert exc.value.status_code == 409

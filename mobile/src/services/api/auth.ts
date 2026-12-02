@@ -11,7 +11,7 @@ export interface AuthGateway {
   me(): Promise<User>;
 }
 
-// Real backend: POST /api/auth/login, POST /api/auth/register, GET /api/auth/me.
+// Real backend: POST /api/v1/auth/login, POST /api/v1/auth/register, GET /api/v1/auth/me.
 // Login and register both return { access_token, token_type, user }.
 const httpAuthGateway: AuthGateway = {
   async login(input) {
@@ -29,6 +29,7 @@ const httpAuthGateway: AuthGateway = {
       password: input.password,
       phone: input.phone ?? null,
       role: input.role,
+      ...(input.role === 'provider' ? { service_category_ids: input.serviceCategoryIds ?? [] } : {}),
     });
     return mapAuthResponse(data);
   },

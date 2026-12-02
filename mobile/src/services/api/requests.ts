@@ -9,6 +9,7 @@ import type { MatchResult } from '@/types/provider';
 import type {
   AIClassification,
   NewRequestInput,
+  PopularServiceCategory,
   ServiceCategory,
   ServiceRequest,
 } from '@/types/request';
@@ -64,14 +65,17 @@ const httpRequestsGateway: RequestsGateway = {
   },
 };
 
-// Request creation remains on the mock until the request CRUD API is added;
-// AI reads use the production backend whenever mock mode is disabled.
+// The mock gateway is opt-in; otherwise requests use the production API.
 const gateway: RequestsGateway = env.useMock ? mockRequestsGateway : httpRequestsGateway;
 
 export const requestsApi = api.injectEndpoints({
   endpoints: (build) => ({
     getCategories: build.query<ServiceCategory[], void>({
       queryFn: () => toResult(() => gateway.listCategories()),
+    }),
+
+    getPopularCategories: build.query<PopularServiceCategory[], number | void>({
+      queryFn: (limit = 10) => toResult(async () => (await http.get<PopularServiceCategory[]>(`/requests/popular-categories?limit=${limit}`)).data),
     }),
 
     getMyRequests: build.query<ServiceRequest[], void>({
@@ -115,6 +119,7 @@ export const requestsApi = api.injectEndpoints({
 
 export const {
   useGetCategoriesQuery,
+  useGetPopularCategoriesQuery,
   useGetMyRequestsQuery,
   useGetRequestQuery,
   useCreateRequestMutation,

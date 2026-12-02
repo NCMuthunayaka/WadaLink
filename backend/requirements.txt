@@ -10,5 +10,6 @@ pwdlib[argon2]
 httpx
 pytest
 python-dotenv
+python-multipart
 joblib
 scikit-learn

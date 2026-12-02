@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from app.models.provider import ApprovalStatus, Provider
+from app.models.service_category import ServiceCategory
 from app.models.quotation import Quotation, QuotationStatus
 from app.models.service_request import RequestStatus, ServiceRequest
 from tests.m1.helpers import API, bearer, register
@@ -42,14 +43,19 @@ def add_quotation(session_factory, request_id, provider_id):
 
 
 def provider_setup(client, session_factory, category_ids, email="prov@example.com", approved=True, **fields):
-    data = register(client, email, "provider").json()
+    if not category_ids:
+        with session_factory() as db:
+            category = ServiceCategory(category_name=f"Test service {email}", is_active=True)
+            db.add(category)
+            db.commit()
+            category_ids = [category.category_id]
+    data = register(
+        client,
+        email,
+        "provider",
+        service_category_ids=category_ids,
+    ).json()
     token, provider_id = data["access_token"], data["user"]["user_id"]
-    res = client.put(
-        f"{API}/users/me/provider/categories",
-        json={"categoryIds": category_ids},
-        headers=bearer(token),
-    )
-    assert res.status_code == 200
     status = ApprovalStatus.APPROVED if approved else ApprovalStatus.PENDING
     set_provider(session_factory, provider_id, approval_status=status, **fields)
     return token, provider_id

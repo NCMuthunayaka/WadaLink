@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, db_enum
@@ -56,6 +56,9 @@ class EquipmentReservation(Base):
     end_datetime: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     daily_rate_snapshot: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     total_cost: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    handover_method: Mapped[str] = mapped_column(String(20), nullable=False, default="pickup", server_default="pickup")
+    handover_location: Mapped[Optional[str]] = mapped_column(Text)
+    customer_note: Mapped[Optional[str]] = mapped_column(Text)
     status: Mapped[ReservationStatus] = mapped_column(
         db_enum(ReservationStatus, "reservation_status"),
         nullable=False,
@@ -66,6 +69,7 @@ class EquipmentReservation(Base):
     reserved_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     returned_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+    decision_note: Mapped[Optional[str]] = mapped_column(Text)
 
     equipment: Mapped["Equipment"] = relationship(back_populates="reservations")
     renter: Mapped["Customer"] = relationship(back_populates="equipment_reservations")

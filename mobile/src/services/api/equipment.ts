@@ -7,8 +7,124 @@ import type {
   EquipmentStatus,
   NewEquipmentInput,
 } from '@/types/equipment';
+import { toNumber } from './mappers';
 import { http } from './client';
 import { toResult } from './helpers';
+
+interface EquipmentDto {
+  id: number;
+  name: string;
+  category: string;
+  description?: string | null;
+  image_url?: string | null;
+  price_per_day: number | string;
+  deposit: number | string;
+  delivery_fee: number | string;
+  delivery_radius: number;
+  tags?: string[] | null;
+  status: string;
+  pickup_location?: string | null;
+  return_location?: string | null;
+  active_rental?: {
+    id: string;
+    renter_name: string;
+    renter_phone?: string | null;
+    due_time: string;
+    hold_amount?: number | string;
+    pickup_location?: string | null;
+    return_location?: string | null;
+    eta?: string | null;
+    payment_cleared?: boolean;
+  } | null;
+}
+
+interface EquipmentStatsDto {
+  total_items: number;
+  in_rent: number;
+  mtd_revenue: number | string;
+  revenue_change: number | string;
+}
+
+function requiredNumber(value: number | string, field: string): number {
+  const parsed = toNumber(value);
+  if (parsed === undefined) throw new Error(`Invalid ${field} returned by the equipment API.`);
+  return parsed;
+}
+
+function parseEquipmentStatus(status: string): EquipmentStatus {
+  switch (status) {
+    case 'available':
+    case 'reserved':
+    case 'in_rent':
+    case 'return_pending':
+    case 'maintenance':
+    case 'unavailable':
+    case 'suspended':
+    case 'inspection':
+      return status;
+    default:
+      throw new Error(`Unexpected equipment status "${status}" returned by the API.`);
+  }
+}
+
+function mapEquipment(dto: EquipmentDto): Equipment {
+  const rental = dto.active_rental;
+  return {
+    id: String(dto.id),
+    name: dto.name,
+    category: dto.category,
+    description: dto.description ?? undefined,
+    imageUrl: dto.image_url ?? undefined,
+    pricePerDay: requiredNumber(dto.price_per_day, 'price_per_day'),
+    deposit: requiredNumber(dto.deposit, 'deposit'),
+    deliveryFee: requiredNumber(dto.delivery_fee, 'delivery_fee'),
+    deliveryRadius: dto.delivery_radius,
+    tags: dto.tags ?? [],
+    status: parseEquipmentStatus(dto.status),
+    pickupLocation: dto.pickup_location ?? undefined,
+    returnLocation: dto.return_location ?? undefined,
+    activeRental: rental
+      ? {
+          id: rental.id,
+          renterName: rental.renter_name,
+          renterPhone: rental.renter_phone ?? undefined,
+          dueTime: rental.due_time,
+          holdAmount: rental.hold_amount === undefined
+            ? undefined
+            : requiredNumber(rental.hold_amount, 'active_rental.hold_amount'),
+          pickupLocation: rental.pickup_location ?? undefined,
+          returnLocation: rental.return_location ?? undefined,
+          eta: rental.eta ?? undefined,
+          paymentCleared: rental.payment_cleared,
+        }
+      : undefined,
+  };
+}
+
+function mapEquipmentStats(dto: EquipmentStatsDto): EquipmentStats {
+  return {
+    totalItems: dto.total_items,
+    inRent: dto.in_rent,
+    mtdRevenue: requiredNumber(dto.mtd_revenue, 'mtd_revenue'),
+    revenueChange: requiredNumber(dto.revenue_change, 'revenue_change'),
+  };
+}
+
+function equipmentPayload(input: NewEquipmentInput) {
+  return {
+    name: input.name,
+    category: input.category,
+    description: input.description ?? null,
+    image_url: input.imageUrl ?? null,
+    price_per_day: input.pricePerDay,
+    deposit: input.deposit ?? 0,
+    delivery_fee: input.deliveryFee ?? 0,
+    delivery_radius: input.deliveryRadius ?? 0,
+    tags: input.tags ?? [],
+    pickup_location: input.pickupLocation ?? null,
+    return_location: input.returnLocation ?? null,
+  };
+}
 
 // One contract, two implementations (mock and HTTP).
 export interface EquipmentGateway {
@@ -20,11 +136,15 @@ export interface EquipmentGateway {
 }
 
 const httpEquipmentGateway: EquipmentGateway = {
-  list: async () => (await http.get<Equipment[]>('/equipment')).data,
-  stats: async () => (await http.get<EquipmentStats>('/equipment/stats')).data,
+  list: async () => {
+    const { data } = await http.get<EquipmentDto[]>('/equipment/fleet');
+    return data.map(mapEquipment);
+  },
+  stats: async () => mapEquipmentStats((await http.get<EquipmentStatsDto>('/equipment/stats')).data),
   updateStatus: async (id, status) =>
-    (await http.patch<Equipment>(`/equipment/${id}/status`, { status })).data,
-  create: async (input) => (await http.post<Equipment>('/equipment', input)).data,
+    mapEquipment((await http.patch<EquipmentDto>(`/equipment/${id}`, { status })).data),
+  create: async (input) =>
+    mapEquipment((await http.post<EquipmentDto>('/equipment/', equipmentPayload(input))).data),
   remove: async (id) => {
     await http.delete(`/equipment/${id}`);
   },

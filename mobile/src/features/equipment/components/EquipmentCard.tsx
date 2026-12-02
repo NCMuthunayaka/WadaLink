@@ -1,19 +1,19 @@
 import React from 'react';
 import {
   View,
-  Image,
   StyleSheet,
-  TouchableOpacity,
 } from 'react-native';
 import {
   colors,
   fontSize,
   fontWeight,
   radius,
-  shadow,
   spacing,
 } from '../../../constants/theme';
 import Text from '@/components/ui/Text';
+import Icon from '@/components/ui/Icon';
+import EquipmentPhoto from './EquipmentPhoto';
+import { formatCurrency } from '@/utils/format';
 import StatusBadge from '../../../components/ui/StatusBadge';
 import Button from '../../../components/ui/Button';
 import type { Equipment } from '../../../types/equipment';
@@ -29,6 +29,7 @@ interface EquipmentCardProps {
 }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // Fallback placeholder image (data URI for a grey box)
 const PLACEHOLDER =
   'https://via.placeholder.com/80x80/E5E7EB/9CA3AF?text=IMG';
@@ -36,6 +37,8 @@ const PLACEHOLDER =
 // A purposeful local fallback keeps equipment cards useful when a listing has no photo.
 const PLACEHOLDER = require('../../../../assets/rental-equipment.png');
 >>>>>>> origin/develop
+=======
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 
 export default function EquipmentCard({
   item,
@@ -47,7 +50,6 @@ export default function EquipmentCard({
   onCheckIn,
 }: EquipmentCardProps) {
   const { id, name, category, pricePerDay, deposit, deliveryFee, deliveryRadius, status, tags, description, activeRental } = item;
-  const imageUri = item.imageUrl ?? PLACEHOLDER;
 
   return (
     <View style={styles.card}>
@@ -55,14 +57,19 @@ export default function EquipmentCard({
       <View style={styles.topRow}>
         {/* Equipment image */}
         <View style={styles.imageWrapper}>
+<<<<<<< HEAD
           <Image
 <<<<<<< HEAD
             source={{ uri: imageUri }}
 =======
             source={typeof imageUri === 'string' ? { uri: imageUri } : imageUri}
 >>>>>>> origin/develop
+=======
+          <EquipmentPhoto
+            url={item.imageUrl}
+            name={name}
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
             style={styles.image}
-            resizeMode="cover"
           />
           {/* Tags on image */}
           {tags && tags.length > 0 && (
@@ -102,10 +109,10 @@ export default function EquipmentCard({
 
           {/* Price */}
           <View style={styles.priceRow}>
-            <Text style={styles.price}>${pricePerDay}</Text>
+            <Text style={styles.price}>{formatCurrency(pricePerDay)}</Text>
             <Text style={styles.perDay}>/day</Text>
             {deposit != null && (
-              <Text style={styles.deposit}> ${deposit} hold</Text>
+              <Text style={styles.deposit}>{formatCurrency(deposit)} deposit</Text>
             )}
           </View>
         </View>
@@ -118,12 +125,13 @@ export default function EquipmentCard({
       {!!activeRental?.renterName && (
 >>>>>>> origin/develop
         <View style={styles.contextRow}>
-          <Text style={styles.contextIcon}>👤</Text>
+          <Icon name="person-outline" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
             Rented by{' '}
             <Text style={styles.contextBold}>{activeRental.renterName}</Text>
             {activeRental.dueTime ? ` · Active until ${activeRental.dueTime} today` : ''}
           </Text>
+<<<<<<< HEAD
 <<<<<<< HEAD
           {activeRental.renterPhone && (
 =======
@@ -133,6 +141,8 @@ export default function EquipmentCard({
               <Text style={styles.callIcon}>📞</Text>
             </TouchableOpacity>
           )}
+=======
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
         </View>
       )}
 
@@ -142,7 +152,7 @@ export default function EquipmentCard({
       {!!activeRental?.pickupLocation && status === 'reserved' && (
 >>>>>>> origin/develop
         <View style={styles.contextRow}>
-          <Text style={styles.contextIcon}>📍</Text>
+          <Icon name="location-on" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
             Pickup {activeRental.pickupLocation} · Same-day return
           </Text>
@@ -155,7 +165,7 @@ export default function EquipmentCard({
       {status === 'return_pending' && !!activeRental?.returnLocation && (
 >>>>>>> origin/develop
         <View style={styles.contextRow}>
-          <Text style={styles.contextIcon}>📦</Text>
+          <Icon name="assignment-return" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
             Renter in transit to Drop-off Location{'\n'}
             <Text style={styles.contextBold}>
@@ -179,9 +189,9 @@ export default function EquipmentCard({
 
       {deliveryFee != null && deliveryRadius != null && (
         <View style={styles.contextRow}>
-          <Text style={styles.contextIcon}>🚛</Text>
+          <Icon name="local-shipping" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
-            Trailer delivery available within {deliveryRadius} miles (${deliveryFee})  ✅
+            Delivery within {deliveryRadius} km · {formatCurrency(deliveryFee)}
           </Text>
         </View>
       )}
@@ -274,7 +284,8 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.base,
     marginBottom: spacing.md,
     padding: spacing.base,
-    ...shadow.md,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   topRow: {
     flexDirection: 'row',
@@ -338,6 +349,7 @@ const styles = StyleSheet.create({
   },
   priceRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     marginTop: spacing.xs,
   },
@@ -356,7 +368,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     color: colors.textMuted,
     marginLeft: spacing.sm,
-    textDecorationLine: 'line-through',
   },
   contextRow: {
     flexDirection: 'row',

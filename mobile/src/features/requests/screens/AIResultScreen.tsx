@@ -51,7 +51,9 @@ export default function AIResultScreen({ navigation, route }: CustomerStackScree
   const classification = useGetClassificationQuery(requestId, { refetchOnMountOrArgChange: true });
 >>>>>>> origin/develop
   const categories = useGetCategoriesQuery();
-  const resolved = classification.data?.status === 'success' && !!classification.data?.categoryId;
+  // A manually selected exact service is also resolved, even though its
+  // classification status is fallback/user rather than AI success.
+  const resolved = !!classification.data?.categoryId;
   const matches = useGetMatchesQuery(requestId, { skip: !resolved });
 
   const header = <ScreenHeader title="Review your service" onBack={() => navigation.goBack()} />;
@@ -139,8 +141,12 @@ export default function AIResultScreen({ navigation, route }: CustomerStackScree
             <View style={styles.heroText}>
               <Text variant="headlineMd">{resolved ? c.categoryName : manualReview ? 'Request saved for review' : unavailable ? 'Service not available yet' : 'Let’s choose a category'}</Text>
               {resolved ? <Text variant="labelLg" color={colors.secondary}>
+<<<<<<< HEAD
                 {adminReviewed ? 'Assigned by our review team' : manual ? 'Selected by you' : `${Math.round(c.confidence * 100)}% classification confidence`}
 >>>>>>> origin/develop
+=======
+                {adminReviewed ? 'Assigned by our review team' : manual ? 'Selected by you' : 'Suggested from your description'}
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
               </Text> : null}
             </View>
           </View>

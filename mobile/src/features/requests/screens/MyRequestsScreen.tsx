@@ -32,11 +32,15 @@ export default function MyRequestsScreen({ navigation }: CustomerTabScreenProps<
   return (
     <View style={styles.root}>
       <ScreenHeader
-        title="My Requests"
+        title="Bookings & requests"
         right={
           <Button label="New" size="sm" icon="add" onPress={() => navigation.navigate('CreateRequest')} />
         }
       />
+
+      <View style={{ paddingHorizontal: spacing.base, paddingVertical: spacing.sm }}>
+        <Button label="Equipment reservations" icon="handyman" variant="secondary" onPress={() => rootNavigation.navigate('Reservations')} />
+      </View>
 
       {isLoading ? (
         <LoadingState label="Loading your requests…" />

@@ -1,13 +1,17 @@
-import React from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Button from '@/components/ui/Button';
-import Icon, { type IconName } from '@/components/ui/Icon';
+import Icon from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
-import { colors, radius, shadow, spacing } from '@/constants/theme';
+import { colors, radius, spacing } from '@/constants/theme';
 import type { AuthStackParamList } from '@/navigation/types';
 import AuthActions from '../components/AuthActions';
 
+<<<<<<< HEAD
 const benefits: { icon: IconName; title: string; color: string }[] = [
 <<<<<<< HEAD
   { icon: 'auto-awesome', title: 'Smart matching', color: '#00A9B7' },
@@ -20,16 +24,26 @@ const benefits: { icon: IconName; title: string; color: string }[] = [
 >>>>>>> origin/develop
 ];
 
+=======
+const slides = [
+  { image: require('../../../../assets/generated-service-connection.jpg'), title: 'Good help.\nCloser to home.', detail: 'Find local services and the right tools for your next task.', label: 'LOCAL SERVICES' },
+  { image: require('../../../../assets/generated-rental-tools.png'), title: 'The right tools.\nJust when you need.', detail: 'Find equipment, choose your dates and request a rental.', label: 'EQUIPMENT RENTALS' },
+  { image: require('../../../../assets/generated-cleaning-service.png'), title: 'A little help.\nA lot less hassle.', detail: 'Describe the work and compare quotes from local providers.', label: 'SIMPLE REQUESTS' },
+] as const;
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 export default function LandingScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Landing'>) {
-  return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <View style={styles.brandRow}>
-          <View style={styles.logo}><Icon name="handyman" size={19} color={colors.onPrimary} /></View>
-          <Text variant="headlineSm" color={colors.primary}>WedaLink</Text>
-        </View>
+  const insets = useSafeAreaInsets();
+  const [slide, setSlide] = useState(0);
+  const current = slides[slide];
+  return <ImageBackground source={current.image} style={styles.screen} resizeMode="cover" accessibilityLabel="Local home services and equipment rentals">
+    <StatusBar style="light" />
+    <LinearGradient colors={['rgba(15,23,42,0.82)', 'rgba(15,23,42,0.08)', 'rgba(15,23,42,0.92)']} locations={[0, 0.46, 1]} style={StyleSheet.absoluteFill} />
+    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.base, paddingBottom: insets.bottom + spacing.xl }]}>
+      <View style={styles.topBar}>
+        <View style={styles.brand}><View style={styles.logo}><Icon name="handyman" size={20} color={colors.onPrimary} /></View><Text variant="headlineSm" color={colors.onPrimary}>WadaLink</Text></View>
         <AuthActions onLogin={() => navigation.navigate('Login')} onRegister={() => navigation.navigate('RoleSelection')} />
       </View>
+<<<<<<< HEAD
 
       <View style={styles.heroCopy}>
         <View style={styles.eyebrow}><View style={styles.eyebrowDot} /><Text variant="labelSm" color={colors.secondary}>SERVICES, CONNECTED</Text></View>
@@ -58,16 +72,22 @@ export default function LandingScreen({ navigation }: NativeStackScreenProps<Aut
         <View style={styles.entryRow}>
           <Button label="I need a service" icon="search" size="lg" variant="secondary" onPress={() => navigation.navigate('Login', { role: 'customer' })} />
           <Button label="I provide services" icon="handyman" size="lg" variant="outline" onPress={() => navigation.navigate('Login', { role: 'provider' })} />
+=======
+      <View style={styles.heading}><Text variant="labelMd" color={colors.onPrimary}>{current.label}</Text><Text variant="displayLgMobile" color={colors.onPrimary}>{current.title}</Text></View>
+      <View style={styles.bottom}>
+        <Text variant="bodyLg" color={colors.onPrimary}>{current.detail}</Text>
+        <Button label="Get started" size="lg" fullWidth onPress={() => navigation.navigate('RoleSelection')} />
+        <View style={styles.dots} accessibilityLabel="Explore WadaLink">
+          {slides.map((item, index) => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: index === slide }} onPress={() => setSlide(index)} style={styles.dotTarget}><View style={[styles.dot, index === slide && styles.activeDot]} /></Pressable>)}
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
         </View>
 >>>>>>> origin/develop
       </View>
-
-      <Text variant="bodySm" color={colors.textMuted} style={styles.footerText}>Choose whether you need a service or provide one after entering the app.</Text>
     </ScrollView>
-  );
+  </ImageBackground>;
 }
-
 const styles = StyleSheet.create({
+<<<<<<< HEAD
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxxl },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xxl },
@@ -105,4 +125,17 @@ const styles = StyleSheet.create({
   entryRow: { gap: spacing.sm },
 >>>>>>> origin/develop
   footerText: { textAlign: 'center', lineHeight: 17, marginTop: spacing.lg, paddingHorizontal: spacing.md },
+=======
+  screen: { flex: 1, backgroundColor: colors.dark },
+  content: { flexGrow: 1, paddingHorizontal: spacing.base, minHeight: 620 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  logo: { width: 34, height: 34, borderRadius: radius.md, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
+  heading: { paddingTop: spacing.xxl, gap: spacing.sm, maxWidth: 440 },
+  bottom: { marginTop: 'auto', paddingTop: 200, gap: spacing.base, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center' },
+  dotTarget: { width: 48, height: 44, justifyContent: 'center', alignItems: 'center' },
+  dot: { width: 20, height: 4, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.45)' },
+  activeDot: { width: 34, backgroundColor: colors.onPrimary },
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 });

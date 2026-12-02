@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React from 'react';
 <<<<<<< HEAD
 import {
@@ -16,20 +17,28 @@ import {
   StyleSheet,
 >>>>>>> origin/develop
 } from 'react-native';
+=======
+import React, { useState } from 'react';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { FlatList, StyleSheet, View } from 'react-native';
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { setFilter } from '@/store/equipmentSlice';
-import { useAppDispatch } from '@/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { selectUser } from '@/store/sessionSlice';
 import { useUpdateEquipmentStatusMutation } from '@/services/api/equipment';
 import { useEquipmentFleet } from '@/features/equipment/hooks/useEquipmentFleet';
 import ErrorState from '@/components/common/ErrorState';
 import LoadingState from '@/components/common/LoadingState';
+import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
-import { colors, fontSize, fontWeight, radius, spacing, shadow } from '../../../constants/theme';
+import Icon from '@/components/ui/Icon';
+import Button from '@/components/ui/Button';
+import { colors, spacing } from '@/constants/theme';
 import StatsRow from '../components/StatsRow';
 import FilterTabs from '../components/FilterTabs';
-import DemandBanner from '../components/DemandBanner';
 import EquipmentCard from '../components/EquipmentCard';
+<<<<<<< HEAD
 import SmartLockboxStrip from '../components/SmartLockboxStrip';
 import Button from '../../../components/ui/Button';
 import type { Equipment, FilterTab } from '../../../types/equipment';
@@ -214,55 +223,39 @@ export default function EquipmentManagementScreen() {
   );
 
   if (status === 'loading') return <LoadingState label="Loading your fleet…" />;
+=======
+import type { RootStackParamList } from '@/navigation/types';
+
+export default function EquipmentManagementScreen() {
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const user = useAppSelector(selectUser);
+  const [feedback, setFeedback] = useState('');
+  const dispatch = useAppDispatch();
+  const { items, stats, filterCounts, activeFilter, status, isRefreshing, refetch } = useEquipmentFleet();
+  const [updateStatus] = useUpdateEquipmentStatusMutation();
+  async function pause(id: string) {
+    try { await updateStatus({ id, status: 'maintenance' }).unwrap(); setFeedback('Listing paused.'); }
+    catch { setFeedback('Could not pause this listing. Please try again.'); }
+  }
+  if (status === 'loading') return <LoadingState label="Loading your equipment…" />;
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
   if (status === 'error') return <ErrorState onRetry={refetch} />;
-
-  return (
-    
-    <SafeAreaView style={styles.safeArea}>
-      
-      <StatusBar style="dark" />
-
-      {/* ── App Header ─────────────────────────── */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Equipment Management</Text>
-        <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.iconBtn}>
-            <Text style={styles.iconBtnText}>🔔</Text>
-            <View style={styles.notifDot} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.avatarBtn}>
-            <Text style={styles.avatarInitials}>MR</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* ── Equipment List ─────────────────────── */}
-      <FlatList
-        data={equipment}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        ListHeaderComponent={ListHeader}
-        ListFooterComponent={ListFooter}
-        contentContainerStyle={styles.listContent}
-        refreshing={isRefreshing}
-        onRefresh={refetch}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>📦</Text>
-            <Text style={styles.emptyTitle}>No equipment found</Text>
-            <Text style={styles.emptySubtitle}>
-              No items match the selected filter.
-            </Text>
-          </View>
-        }
-      />
-      
-    </SafeAreaView>
-  );
+  return <SafeAreaView style={styles.root} edges={['left', 'right']}>
+    <ScreenHeader title="Your equipment" right={<Button label="Alerts" variant="ghost" icon="notifications-none" onPress={() => navigation.navigate('Notifications')} />} />
+    <FlatList data={items} keyExtractor={item => item.id} refreshing={isRefreshing} onRefresh={refetch} contentContainerStyle={styles.list}
+      ListHeaderComponent={<>
+        <View style={styles.intro}><Text variant="headlineLg">Hello, {user?.name.split(' ')[0] ?? 'there'}</Text><Text color={colors.textSecondary}>Keep your equipment ready for the next rental.</Text>{!!feedback && <Text accessibilityLiveRegion="polite" color={colors.primary}>{feedback}</Text>}</View>
+        <StatsRow stats={stats} />
+        <View style={styles.actions}><Button label="Add equipment" icon="add" onPress={() => navigation.navigate('EquipmentForm')} /><Button label="Manage reservations" variant="outline" icon="event" onPress={() => navigation.navigate('Reservations')} /></View>
+        <FilterTabs tabs={filterCounts} active={activeFilter} onSelect={filter => dispatch(setFilter(filter))} />
+      </>}
+      renderItem={({ item }) => <EquipmentCard item={item} onManageRental={() => navigation.navigate('Reservations')} onViewContract={id => navigation.navigate('EquipmentDetail', { equipmentId: id })} onEditListing={id => navigation.navigate('EquipmentForm', { equipmentId: id })} onPauseListing={id => void pause(id)} onBookings={() => navigation.navigate('Reservations')} onCheckIn={() => navigation.navigate('Reservations')} />}
+      ListEmptyComponent={<View style={styles.empty}><Icon name="handyman" size={32} color={colors.textMuted} /><Text variant="headlineSm">No equipment here yet</Text><Text color={colors.textSecondary}>Add a listing or choose another filter.</Text></View>}
+    />
+  </SafeAreaView>;
 }
-
 const styles = StyleSheet.create({
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
   feedback: {
@@ -433,4 +426,11 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
+=======
+  root: { flex: 1, backgroundColor: colors.bg },
+  list: { paddingBottom: spacing.xxl },
+  intro: { padding: spacing.base, gap: spacing.sm },
+  actions: { paddingHorizontal: spacing.base, paddingBottom: spacing.base, gap: spacing.sm },
+  empty: { padding: spacing.xxl, alignItems: 'center', gap: spacing.md },
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 });

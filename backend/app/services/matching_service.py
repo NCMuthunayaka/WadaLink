@@ -14,6 +14,7 @@ from app.models.review import Review
 from app.models.service_request import ServiceRequest
 from app.models.user import User
 from app.models.quotation import Quotation
+from app.services.review_service import bayesian_rating, global_rating_prior
 
 WEIGHTS = json.loads((Path(__file__).parents[1] / 'ranking' / 'weights.json').read_text())
 if set(WEIGHTS) != {'rating', 'proximity', 'response', 'price', 'experience'} or any(v < 0 for v in WEIGHTS.values()) or abs(sum(WEIGHTS.values()) - 1) > 1e-9:
@@ -77,6 +78,7 @@ class MatchingService:
                 Review.reviewee_id, func.avg(Review.rating), func.count(Review.review_id)
             ).filter(Review.reviewee_id.in_(provider_ids)).group_by(Review.reviewee_id).all()
         }
+        rating_prior = global_rating_prior(db)
         completed_jobs = {
             provider_id: int(count)
             for provider_id, count in db.query(
@@ -119,6 +121,7 @@ class MatchingService:
         results = []
         for provider, user in rows:
             rating, count = review_stats.get(provider.provider_id, (0.0, 0))
+            ranked_rating = bayesian_rating(rating, count, rating_prior)
             completed_count = completed_jobs.get(provider.provider_id, 0)
             if provider.provider_id in response_stats:
                 provider.response_time_minutes = response_stats[provider.provider_id]
@@ -128,6 +131,7 @@ class MatchingService:
                 continue
             components = {
 <<<<<<< HEAD
+<<<<<<< HEAD
                 "rating": rating / 5,
                 "proximity": 0.5 if distance is None else max(0, 1 - distance / max(float(provider.service_radius_km), 1)),
                 "response": 0.5 if provider.response_time_minutes is None else max(0, min(1, 1 - provider.response_time_minutes / 240)),
@@ -135,6 +139,9 @@ class MatchingService:
                 "experience": (min(1, (provider.experience_years or 0) / 20) + min(1, completed_jobs / 100)) / 2,
 =======
                 "rating": rating / 5 if count else 0.5,
+=======
+                "rating": ranked_rating / 5,
+>>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
                 "proximity": 0.5 if distance is None else max(0, 1 - distance / max(float(provider.service_radius_km), 1)),
                 "response": 0.5 if provider.response_time_minutes is None else max(0, min(1, 1 - provider.response_time_minutes / 240)),
                 "price": 0.5 if provider.hourly_rate is None or not request.budget_max else max(0, 1 - float(provider.hourly_rate) / float(request.budget_max)),
@@ -163,7 +170,7 @@ class MatchingService:
             score.total_score, score.rank_position = total, rank
             score.score_explanation = {"weights": WEIGHTS, "distanceKm": distance, "components": components}
             db.add(score)
-            response.append({"providerId": provider.provider_id, "name": user.full_name, "businessName": provider.business_name, "experienceYears": provider.experience_years, "rating": rating, "reviewCount": count, "verified": provider.approval_status == ApprovalStatus.APPROVED, "distanceKm": distance, "responseMinutes": provider.response_time_minutes, "hourlyRate": float(provider.hourly_rate) if provider.hourly_rate else None, "rank": rank, "score": {"total": total, **{k: v for k, v in components.items()}}})
+            response.append({"providerId": provider.provider_id, "name": user.full_name, "businessName": provider.business_name, "experienceYears": provider.experience_years, "rating": round(ranked_rating, 2), "averageRating": round(rating, 2) if count else None, "reviewCount": count, "verified": provider.approval_status == ApprovalStatus.APPROVED, "distanceKm": distance, "responseMinutes": provider.response_time_minutes, "hourlyRate": float(provider.hourly_rate) if provider.hourly_rate else None, "rank": rank, "score": {"total": total, **{k: v for k, v in components.items()}}})
         db.commit()
         return {"requestId": request.request_id, "weights": WEIGHTS, "priceOnlyProviderIds": price_baseline, "providers": response}
 

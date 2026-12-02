@@ -12,6 +12,7 @@ export type AuthStackParamList = {
 
 export type CustomerTabParamList = {
   Home: undefined;
+  Rentals: undefined;
   Jobs: undefined;
   Messages: undefined;
   Profile: undefined;
@@ -20,23 +21,26 @@ export type CustomerTabParamList = {
 // The customer area is a stack so the request flow can cover the tab bar.
 export type CustomerStackParamList = {
   CustomerTabs: NavigatorScreenParams<CustomerTabParamList> | undefined;
-  CreateRequest: { requestId?: string; categoryId?: string } | undefined;
+  CreateRequest: { requestId?: string; categoryId?: string; mode?: 'exact' | 'ai' } | undefined;
   AIResult: { requestId: string };
   MatchingProviders: { requestId: string };
   QuotationComparison: { requestId: string };
+  BookingConfirmation: { requestId: string; quotationId: string };
 };
 
 export type RootStackParamList = {
 <<<<<<< HEAD
 =======
   MatchingProviders: { requestId: string };
+  PublicProviderProfile: { providerId: string; requestId?: string };
   QuotationComparison: { requestId: string };
   JobDetail: { requestId: string };
+  ActiveJob: { requestId: string };
   QuotationSubmission: { requestId: string };
   Chat: { requestId: string };
-  Reviews: { requestId: string };
+  Reviews: { requestId?: string; reservationId?: string };
   Notifications: undefined;
-  EquipmentCatalog: undefined;
+  EquipmentCatalog: { query?: string } | undefined;
   EquipmentDetail: { equipmentId: string };
   EquipmentForm: { equipmentId?: string } | undefined;
   Reservations: undefined;

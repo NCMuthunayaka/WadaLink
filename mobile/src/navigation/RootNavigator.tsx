@@ -6,6 +6,8 @@ import NotificationsScreen from '@/features/notifications/screens/NotificationCe
 import ReviewsScreen from '@/features/reviews/screens/ReviewsScreen';
 import ChatScreen from '@/features/chat/screens/ChatScreen';
 import JobDetailScreen from '@/features/jobs/screens/JobDetailScreen';
+import ActiveJobScreen from '@/features/jobs/screens/ActiveJobScreen';
+import PublicProviderProfileScreen from '@/features/profile/screens/PublicProviderProfileScreen';
 import React, { useEffect } from 'react';
 import MatchingProvidersScreen from '@/features/matching/screens/MatchingProvidersScreen';
 import QuotationComparisonScreen from '@/features/quotations/screens/QuotationComparisonScreen';
@@ -59,8 +61,10 @@ export default function RootNavigator() {
 =======
       {access !== null && !showGate && <Stack.Group>
         <Stack.Screen name="MatchingProviders" component={MatchingProvidersScreen} />
+        <Stack.Screen name="PublicProviderProfile" component={PublicProviderProfileScreen} />
         <Stack.Screen name="QuotationComparison" component={QuotationComparisonScreen} />
         <Stack.Screen name="JobDetail" component={JobDetailScreen} />
+        <Stack.Screen name="ActiveJob" component={ActiveJobScreen} />
         <Stack.Screen name="Chat" component={ChatScreen} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />

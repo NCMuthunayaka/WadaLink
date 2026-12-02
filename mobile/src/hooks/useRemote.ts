@@ -1,20 +1,22 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { http } from '@/services/api/client';
 import { toApiError } from '@/services/api/helpers';
-export function useRemote<T>(url: string) {
+export function useRemote<T>(url: string | null) {
     const [data, setData] = useState<T>();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const reload = useCallback(async () => { setLoading(true); setError(''); try {
-        setData((await http.get<T>(url)).data);
+    const requestVersion = useRef(0);
+    const reload = useCallback(async () => { const version = ++requestVersion.current; if (!url) { setLoading(false); return; } setLoading(true); setError(''); try {
+        const response = await http.get<T>(url);
+        if (version === requestVersion.current) setData(response.data);
     }
     catch (e) {
-        setError(toApiError(e).message);
+        if (version === requestVersion.current) setError(toApiError(e).message);
     }
     finally {
-        setLoading(false);
+        if (version === requestVersion.current) setLoading(false);
     } }, [url]);
-    useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+    useFocusEffect(useCallback(() => { void reload(); return () => { requestVersion.current += 1; }; }, [reload]));
     return { data, loading, error, reload };
 }

@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -7,10 +8,58 @@ from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest, UrgencyLevel
 from app.schemas.request_api import RequestCancel, RequestCreate, RequestUpdate, request_response
 from app.services import request_service
+from app.services import job_tracking_service
 from app.services.classification_service import ClassificationService
 from app.models.user import User
 
 router = APIRouter(prefix="/requests", tags=["Service Requests"])
+
+
+@router.get("/popular-categories")
+def popular_categories(
+    limit: int = Query(default=5, ge=1, le=20),
+    db: Session = Depends(get_db),
+):
+    """Return live popularity statistics from non-cancelled service requests."""
+    total = int(
+        db.query(func.count(ServiceRequest.request_id))
+        .filter(
+            ServiceRequest.category_id.is_not(None),
+            ServiceRequest.status != RequestStatus.CANCELLED,
+        )
+        .scalar()
+        or 0
+    )
+    if total == 0:
+        return []
+
+    rows = (
+        db.query(
+            ServiceCategory,
+            func.count(ServiceRequest.request_id).label("request_count"),
+        )
+        .outerjoin(
+            ServiceRequest,
+            and_(
+                ServiceRequest.category_id == ServiceCategory.category_id,
+                ServiceRequest.status != RequestStatus.CANCELLED,
+            ),
+        )
+        .filter(ServiceCategory.is_active.is_(True))
+        .group_by(ServiceCategory.category_id)
+        .order_by(func.count(ServiceRequest.request_id).desc(), ServiceCategory.category_name.asc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": str(category.category_id),
+            "name": category.category_name,
+            "requestCount": int(count),
+            "sharePercent": round((int(count) / total) * 100, 1) if total else 0.0,
+        }
+        for category, count in rows
+    ]
 
 
 @router.get("/categories")
@@ -37,6 +86,8 @@ def create_request(
         description=payload.description,
         urgency=UrgencyLevel(payload.urgency),
         address=payload.address,
+        preferred_date=payload.preferredDate,
+        preferred_time_slot=payload.preferredTimeSlot,
         latitude=payload.latitude,
         longitude=payload.longitude,
         budget_min=payload.budgetMin,
@@ -78,6 +129,15 @@ def get_request(request_id: int, db: Session = Depends(get_db), user: User = Dep
     if request is None or request.customer_id != user.user_id:
         raise HTTPException(status_code=404, detail="Service request not found")
     return request_response(request)
+
+
+@router.get("/{request_id}/tracking")
+def get_request_tracking(
+    request_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role("customer")),
+):
+    return job_tracking_service.get_job_tracking(db, user, request_id)
 
 
 @router.patch('/{request_id}')

@@ -7,7 +7,9 @@ from app.core.database import get_db
 from app.core.dependencies import require_role
 from app.models.service_request import RequestStatus, UrgencyLevel
 from app.models.user import User
+from app.schemas.job_tracking import ProviderLocationUpdate
 from app.services import provider_dashboard_service, provider_jobs_service
+from app.services import job_tracking_service
 
 router = APIRouter(prefix='/providers', tags=['Provider Jobs'])
 
@@ -48,6 +50,25 @@ def job_detail(
     user: User = Depends(require_role('provider')),
 ):
     return provider_jobs_service.get_job(db, user, request_id)
+
+
+@router.post('/jobs/{request_id}/location')
+def share_job_location(
+    request_id: int,
+    payload: ProviderLocationUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role('provider')),
+):
+    return job_tracking_service.share_provider_location(db, user, request_id, payload)
+
+
+@router.get('/jobs/{request_id}/tracking')
+def provider_job_tracking(
+    request_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role('provider')),
+):
+    return job_tracking_service.get_job_tracking(db, user, request_id)
 
 
 @router.get('/dashboard')

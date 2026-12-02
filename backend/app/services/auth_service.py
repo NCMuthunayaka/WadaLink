@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from app.models.user import User
 from app.models.customer import Customer
 from app.models.provider import Provider
+from app.models.service_category import ServiceCategory
 
 from app.schemas.auth_schema import (
     RegisterRequest,
@@ -49,6 +50,23 @@ def register_user(
             detail="An account with this email already exists",
         )
 
+    provider_categories = []
+    if user_data.role == "provider":
+        requested_ids = set(user_data.service_category_ids or [])
+        provider_categories = (
+            db.query(ServiceCategory)
+            .filter(
+                ServiceCategory.category_id.in_(requested_ids),
+                ServiceCategory.is_active.is_(True),
+            )
+            .all()
+        )
+        if requested_ids != {category.category_id for category in provider_categories}:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="One or more selected service categories are invalid or inactive",
+            )
+
     # Create the user record.
     new_user = User(
         full_name=user_data.full_name,
@@ -75,6 +93,7 @@ def register_user(
             provider_profile = Provider(
                 provider_id=new_user.user_id,
                 approval_status="pending",
+                service_categories=provider_categories,
             )
             db.add(provider_profile)
 
