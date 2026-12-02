@@ -43,3 +43,22 @@ listen on the computer's network interface.
 
 For an Android emulator instead of a physical phone, the host computer is
 usually reachable at `10.0.2.2`; you can set that address in `.env` if needed.
+
+## Maps and location
+
+The request form lets customers pin the service location or use the device's
+current location. To use Google map tiles in native builds, set
+`GOOGLE_MAPS_API_KEY` in `mobile/.env` or the build environment. Restrict the
+key to this app's Android/iOS identifiers and the required Maps SDKs; it is
+embedded in the native app and must not be committed. Rebuild/reinstall the
+native app after changing the key. Without it, the platform's default map and
+GPS selection remain available. Location permission is requested only when
+the user taps **Use my current location**.
+
+## Image uploads
+
+Request, equipment, and provider profile photos are uploaded to the API. The
+backend stores files locally under `backend/media` by default (override with
+`MEDIA_ROOT`). This directory is ignored by Git and should be persisted/backed
+up for local deployments. Local filesystem storage is for development; use
+durable private object storage before production deployment.

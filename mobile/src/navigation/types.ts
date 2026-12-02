@@ -36,7 +36,7 @@ export type RootStackParamList = {
   ActiveJob: { requestId: string };
   QuotationSubmission: { requestId: string };
   Chat: { requestId: string };
-  Reviews: { requestId: string };
+  Reviews: { requestId?: string; reservationId?: string };
   Notifications: undefined;
   EquipmentCatalog: { query?: string } | undefined;
   EquipmentDetail: { equipmentId: string };

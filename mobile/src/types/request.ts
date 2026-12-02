@@ -50,6 +50,8 @@ export interface NewRequestInput {
   description: string;
   urgency: Urgency;
   address: string;
+  latitude?: number;
+  longitude?: number;
   preferredDate?: string;
   preferredTimeSlot?: string;
   budgetMin?: number;

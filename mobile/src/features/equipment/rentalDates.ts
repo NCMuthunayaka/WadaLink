@@ -15,10 +15,13 @@ export function rentalDays(start: string, end: string): number {
   const difference = dayNumber(end) - dayNumber(start);
   return Number.isFinite(difference) && difference > 0 ? difference : 0;
 }
-export function dateError(start: string, end: string, now = new Date()): string {
+export function dateError(start: string, end: string, now = new Date(), pickupTime = '09:00'): string {
   if (!Number.isFinite(dayNumber(start)) || !Number.isFinite(dayNumber(end))) return 'Enter valid dates in YYYY-MM-DD format.';
   if (start < localDate(0, now)) return 'Choose today or a future pickup date.';
-  if (start === localDate(0, now) && now.getHours() >= 9) return 'Today’s pickup time has passed. Choose a later date.';
+  const [pickupHour, pickupMinute] = pickupTime.split(':').map(Number);
+  const pickupMinutes = pickupHour * 60 + pickupMinute;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  if (start === localDate(0, now) && currentMinutes >= pickupMinutes) return 'Today’s pickup time has passed. Choose a later date or time.';
   if (rentalDays(start, end) === 0) return 'Return must be after pickup.';
   return '';
 }

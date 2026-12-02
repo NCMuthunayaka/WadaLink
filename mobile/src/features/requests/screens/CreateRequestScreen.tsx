@@ -5,6 +5,7 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { Controller, useForm } from 'react-hook-form';
 import ErrorState from '@/components/common/ErrorState';
 import FormError from '@/components/common/FormError';
+import ImageAttachmentsPicker from '@/components/common/ImageAttachmentsPicker';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
@@ -15,6 +16,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
 import { colors, spacing } from '@/constants/theme';
 import { authErrorMessage } from '@/features/auth/authErrors';
+import type { ImagePickerAsset } from 'expo-image-picker';
 import type { CustomerStackScreenProps } from '@/navigation/types';
 import {
   useCreateRequestMutation,
@@ -23,8 +25,10 @@ import {
   useUpdateRequestMutation,
 } from '@/services/api/requests';
 import type { NewRequestInput } from '@/types/request';
+import { uploadImage } from '@/services/api/media';
 import { categoryIcon } from '../categoryIcon';
 import FlowProgress from '../components/FlowProgress';
+import ServiceLocationPicker, { type ServiceCoordinates } from '../components/ServiceLocationPicker';
 import UrgencySelector from '../components/UrgencySelector';
 import { createRequestSchema, type CreateRequestForm } from '../schemas';
 import { deriveTitle } from '../utils';
@@ -42,12 +46,15 @@ export default function CreateRequestScreen({
   const [createRequest] = useCreateRequestMutation();
   const [updateRequest] = useUpdateRequestMutation();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [images, setImages] = useState<ImagePickerAsset[]>([]);
+  const [createdRequestId, setCreatedRequestId] = useState<string>();
   const [manualReview, setManualReview] = useState(false);
   const [searchMode, setSearchMode] = useState<'exact' | 'ai'>(route.params?.mode ?? 'exact');
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
   const [preferredDate, setPreferredDate] = useState('');
   const [preferredTimeSlot, setPreferredTimeSlot] = useState('ASAP');
+  const [coordinates, setCoordinates] = useState<ServiceCoordinates | null>(null);
 
   const {
     control,
@@ -80,6 +87,12 @@ export default function CreateRequestScreen({
       });
       setPreferredDate(existing.data.preferredDate ?? '');
       setPreferredTimeSlot(existing.data.preferredTimeSlot ?? 'ASAP');
+      if (existing.data.latitude != null && existing.data.longitude != null) {
+        setCoordinates({
+          latitude: existing.data.latitude,
+          longitude: existing.data.longitude,
+        });
+      }
     }
   }, [existing.data, presetCategoryId, reset]);
 
@@ -104,17 +117,31 @@ export default function CreateRequestScreen({
       description: values.description,
       urgency: values.urgency,
       address: values.address,
+      latitude: coordinates?.latitude,
+      longitude: coordinates?.longitude,
       preferredDate: preferredDate || undefined,
       preferredTimeSlot,
     };
 
     try {
-      if (requestId) {
-        await updateRequest({ id: requestId, input }).unwrap();
-        navigation.goBack(); // back to the AI result, which refreshes itself
+      let targetRequestId = requestId ?? createdRequestId;
+      if (targetRequestId) {
+        await updateRequest({ id: targetRequestId, input }).unwrap();
       } else {
         const created = await createRequest(input).unwrap();
-        navigation.replace('AIResult', { requestId: created.id });
+        targetRequestId = String(created.id);
+        setCreatedRequestId(targetRequestId);
+      }
+
+      for (const asset of images) {
+        await uploadImage('service_request', targetRequestId, asset);
+        setImages((current) => current.filter((item) => item.uri !== asset.uri));
+      }
+
+      if (requestId) {
+        navigation.goBack(); // back to the AI result, which refreshes itself
+      } else {
+        navigation.replace('AIResult', { requestId: targetRequestId });
       }
     } catch (e) {
       setSubmitError(authErrorMessage(e));
@@ -299,6 +326,10 @@ export default function CreateRequestScreen({
             autoComplete="street-address"
             maxLength={255}
           />
+
+          <ServiceLocationPicker value={coordinates} onChange={setCoordinates} disabled={isSubmitting} />
+
+          <ImageAttachmentsPicker assets={images} onChange={setImages} disabled={isSubmitting} />
 
           <View style={styles.field}>
             <Text variant="labelLg">Urgency Level</Text>

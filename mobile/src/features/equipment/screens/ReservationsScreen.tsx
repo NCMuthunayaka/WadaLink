@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import FeaturePage, { Notice, s } from '@/components/common/FeaturePage';
 import LoadingState from '@/components/common/LoadingState';
 import Card from '@/components/ui/Card';
@@ -15,8 +17,28 @@ import { toApiError } from '@/services/api/helpers';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/sessionSlice';
 import { formatCurrency, formatShortDate } from '@/utils/format';
+import type { RootStackParamList } from '@/navigation/types';
 
-interface Rental { id: number; equipment_name: string; start_date: string; end_date: string; total_price: number; hold_amount: number; delivery_fee: number; status: string; renter_name?: string; pickup_location?: string; notes?: string; }
+interface Rental {
+  id: number;
+  equipment_name: string;
+  start_date: string;
+  end_date: string;
+  total_price: number;
+  hold_amount: number;
+  delivery_fee: number;
+  status: string;
+  renter_name?: string;
+  renter_phone?: string;
+  owner_name?: string;
+  owner_business_name?: string;
+  owner_phone?: string;
+  handover_method?: 'pickup' | 'delivery';
+  handover_location?: string;
+  customer_note?: string;
+  pickup_location?: string;
+  notes?: string;
+}
 const labels: Record<string, string> = { pending: 'Awaiting approval', reserved: 'Ready for pickup', in_rent: 'Rental active', return_pending: 'Return in progress', returned: 'Completed', cancelled: 'Cancelled' };
 const stages = ['pending', 'reserved', 'in_rent', 'return_pending', 'returned'];
 const action: Record<string, { label: string; next: string; description: string }> = {
@@ -27,6 +49,7 @@ const action: Record<string, { label: string; next: string; description: string 
 };
 
 export default function ReservationsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const provider = useAppSelector(selectUser)?.role === 'provider';
   const r = useRemote<Rental[]>(provider ? '/reservations/fleet' : '/reservations/my');
   const [filter, setFilter] = useState('Upcoming');
@@ -62,12 +85,19 @@ export default function ReservationsScreen() {
       return <Card key={item.id} style={s.card}>
         <View style={styles.between}><Text variant="labelMd" color={cancelled ? colors.danger : completed ? colors.secondary : colors.primary}>{labels[item.status] ?? item.status}</Text><Text variant="bodySm" color={colors.textSecondary}>#{item.id}</Text></View>
         <Text variant="headlineSm">{item.equipment_name}</Text>
-        <View style={styles.meta}><Icon name="event" color={colors.textSecondary} /><Text>{formatShortDate(item.start_date)} – {formatShortDate(item.end_date)}</Text></View>
-        {provider && item.renter_name ? <Text color={colors.textSecondary}>{item.renter_name}</Text> : null}
+        <View style={styles.meta}><Icon name="event" color={colors.textSecondary} /><Text>{formatShortDate(item.start_date)} {new Date(item.start_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – {formatShortDate(item.end_date)} {new Date(item.end_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text></View>
+        {provider && item.renter_name ? <Text color={colors.textSecondary}>Renter: {item.renter_name}{item.renter_phone ? ` · ${item.renter_phone}` : ''}</Text> : null}
+        {!provider && item.owner_name ? <Text color={colors.textSecondary}>Owner: {item.owner_business_name || item.owner_name}{item.owner_business_name ? ` · ${item.owner_name}` : ''}</Text> : null}
+        {!provider && item.owner_phone ? <Text color={colors.textSecondary}>Owner contact: {item.owner_phone}</Text> : null}
         {!cancelled && <View style={styles.timeline} accessibilityLabel={labels[item.status]}>{stages.map((status, index) => <View key={status} style={[styles.segment, index <= stage && styles.reached]} />)}</View>}
         <View style={styles.between}><Text color={colors.textSecondary}>Rental subtotal</Text><Text variant="labelLg">{formatCurrency(item.total_price)}</Text></View>
         <View style={styles.between}><Text variant="bodySm" color={colors.textSecondary}>Refundable deposit</Text><Text variant="bodySm">{formatCurrency(item.hold_amount)}</Text></View>
-        {item.pickup_location ? <Text variant="bodySm" color={colors.textSecondary}>Pickup: {item.pickup_location}</Text> : null}
+        <Text variant="bodySm" color={colors.textSecondary}>
+          {item.handover_method === 'delivery' ? 'Delivery requested' : 'Customer pickup'}
+          {item.handover_location || item.pickup_location ? ` · ${item.handover_location || item.pickup_location}` : ''}
+        </Text>
+        {item.delivery_fee > 0 ? <Text variant="bodySm" color={colors.textSecondary}>Estimated delivery fee: {formatCurrency(item.delivery_fee)} · confirm with the owner, not collected in-app.</Text> : null}
+        {!!item.customer_note && <Text variant="bodySm" color={colors.textSecondary}>Customer handover note: {item.customer_note}</Text>}
         {!!item.notes && <Text variant="bodySm" color={colors.textSecondary}>{item.notes}</Text>}
         {confirmation?.id === item.id ? <View style={styles.confirmation}>
           <Text variant="labelLg">{confirmation.description}</Text>
@@ -78,6 +108,7 @@ export default function ReservationsScreen() {
           {provider && next && <Button label={next.label} disabled={busy !== undefined} onPress={() => ask(item.id, next.next, next.description)} />}
           {((provider && item.status === 'pending') || (!provider && ['pending', 'reserved'].includes(item.status))) && <Button label={provider ? 'Decline request' : 'Cancel request'} variant="danger" disabled={busy !== undefined} onPress={() => ask(item.id, 'cancelled', provider ? 'Decline this request and release the dates?' : 'Cancel this rental request and release the dates?')} />}
           {!provider && item.status === 'pending' && <Text variant="bodySm" color={colors.textSecondary}>The owner will review your dates. Check back for their decision.</Text>}
+          {completed && <Button label="Review this rental" variant="outline" onPress={() => navigation.navigate('Reviews', { reservationId: String(item.id) })} />}
         </>}
       </Card>;
     })}
