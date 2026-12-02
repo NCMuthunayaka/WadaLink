@@ -1,211 +1,174 @@
-import React, { useState } from 'react';
-import { Image, View } from 'react-native';
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation, useRoute, type NavigationProp } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import FeaturePage, { Notice, s } from '@/components/common/FeaturePage';
+import LoadingState from '@/components/common/LoadingState';
 import Card from '@/components/ui/Card';
 import Text from '@/components/ui/Text';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
 import Icon from '@/components/ui/Icon';
-import { colors } from '@/constants/theme';
+import { colors, radius, spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/useRemote';
 import { http } from '@/services/api/client';
 import { toApiError } from '@/services/api/helpers';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/sessionSlice';
 import type { RootStackParamList } from '@/navigation/types';
+import { formatCurrency } from '@/utils/format';
+import EquipmentPhoto from '../components/EquipmentPhoto';
+import RentalCategories from '../components/RentalCategories';
+import { localDate, rentalDays, dateError } from '../rentalDates';
+export { default as EquipmentPhoto } from '../components/EquipmentPhoto';
 
 export interface Equipment {
-  id: number;
-  owner_id: number;
-  name: string;
-  category: string;
-  description?: string;
-  image_url?: string;
-  price_per_day: number;
-  deposit: number;
-  delivery_fee?: number;
-  delivery_radius?: number;
-  tags?: string[];
-  status: string;
-  pickup_location?: string;
-  return_location?: string;
+  id: number; owner_id: number; name: string; category: string; description?: string;
+  image_url?: string; price_per_day: number; deposit: number; delivery_fee?: number;
+  delivery_radius?: number; tags?: string[]; status: string; pickup_location?: string; return_location?: string;
 }
-
-export function EquipmentPhoto({ url, name }: { url?: string; name: string }) {
-  const [failed, setFailed] = useState(false);
-
-  return url && !failed ? (
-    <Image
-      source={{ uri: url }}
-      accessibilityLabel={name}
-      style={s.image}
-      resizeMode="cover"
-      onError={() => setFailed(true)}
-    />
-  ) : (
-    <View style={[s.image, { overflow: 'hidden' }]}>
-      <Image source={require('../../../../assets/rental-equipment.png')} accessibilityLabel={`${name} equipment preview`} style={s.image} resizeMode="cover" />
-      <View style={{ position: 'absolute', left: 12, bottom: 12, backgroundColor: 'rgba(15,23,42,0.72)', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 }}>
-        <Text variant="labelMd" color={colors.textInverse}>Equipment preview</Text>
-      </View>
-    </View>
-  );
-}
+interface ReservationReceipt { id: number; status: string; total_days: number; total_price: number; hold_amount: number; delivery_fee: number; }
 
 export function EquipmentCatalogScreen({ fleet = false }: { fleet?: boolean }) {
-  const r = useRemote<Equipment[]>(fleet ? '/equipment/fleet' : '/equipment/');
-  const [search, setSearch] = useState('');
+  const route = useRoute();
+  const initialQuery = (route.params as { query?: string } | undefined)?.query ?? '';
+  return <EquipmentCatalog key={route.key + initialQuery} fleet={fleet} initialQuery={initialQuery} />;
+}
+function EquipmentCatalog({ fleet, initialQuery }: { fleet: boolean; initialQuery: string }) {
+  const [search, setSearch] = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery);
+  const [available, setAvailable] = useState(false);
+  const [sort, setSort] = useState<'default' | 'price'>('default');
+  const [limit, setLimit] = useState(50);
+  useEffect(() => { const timer = setTimeout(() => { setQuery(search.trim()); setLimit(50); }, 300); return () => clearTimeout(timer); }, [search]);
+  const url = fleet ? '/equipment/fleet' : '/equipment/?limit=' + limit + '&search=' + encodeURIComponent(query) + (available ? '&status=available' : '');
+  const r = useRemote<Equipment[]>(url);
   const nav = useNavigation<NavigationProp<RootStackParamList>>();
-  const normalizedSearch = search.trim().toLowerCase();
-  const items = (r.data ?? []).filter((item) =>
-    `${item.name} ${item.category} ${item.description ?? ''} ${(item.tags ?? []).join(' ')}`
-      .toLowerCase()
-      .includes(normalizedSearch),
-  );
+  const items = [...(r.data ?? [])].filter(item => !fleet || (item.name + ' ' + item.category).toLowerCase().includes(query.toLowerCase()));
+  if (sort === 'price') items.sort((a, b) => a.price_per_day - b.price_per_day);
+  return <FeaturePage title={fleet ? 'Your equipment' : 'Find equipment'} refresh={() => void r.reload()} refreshing={r.loading}>
+    <View style={styles.intro}><Text variant="headlineLg">{fleet ? 'Ready for the next rental' : 'Tools for your next task'}</Text><Text color={colors.textSecondary}>{fleet ? 'Manage listings, requests and returns.' : 'Browse equipment. Choose dates. Request a booking.'}</Text></View>
+    <Input label="Search equipment" placeholder="Try drill or pressure washer" leftIcon="search" value={search} onChangeText={setSearch} returnKeyType="search" onSubmitEditing={() => setQuery(search.trim())} rightIcon={search ? 'close' : undefined} onRightIconPress={() => setSearch('')} />
+    {!fleet && <RentalCategories onSelect={setSearch} />}
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {!fleet && <Chip label="Available now" selected={available} icon="check-circle" onPress={() => { setAvailable(!available); setLimit(50); }} />}
+      <Chip label="Price: low to high" selected={sort === 'price'} icon="sort" onPress={() => setSort(sort === 'price' ? 'default' : 'price')} />
+    </ScrollView>
+    <View style={s.row}>
+      {fleet && <Button label="Add equipment" icon="add" onPress={() => nav.navigate('EquipmentForm')} />}
+      <Button variant="outline" icon="event" label="My reservations" onPress={() => nav.navigate('Reservations')} />
+    </View>
+    <Text variant="labelMd" color={colors.textSecondary}>{r.loading ? 'Updating results…' : items.length + ' items loaded'}</Text>
+    {r.loading ? <LoadingState label="Finding equipment…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><Icon name="search-off" size={32} color={colors.textMuted} /><Text variant="headlineSm">No matching equipment</Text><Text color={colors.textSecondary}>{fleet ? 'Add your first listing or clear your search.' : 'Try another search or remove the availability filter.'}</Text><Button label="Clear filters" variant="secondary" onPress={() => { setSearch(''); setAvailable(false); setSort('default'); }} /></Card> : items.map(item => <Card key={item.id} style={s.card}>
+      <EquipmentPhoto url={item.image_url} name={item.name} />
+      <View style={styles.between}><Text variant="labelMd" color={colors.textSecondary}>{item.category}</Text><Text variant="labelMd" color={item.status === 'available' ? colors.secondary : colors.textSecondary}>{item.status.replaceAll('_', ' ')}</Text></View>
+      <Text variant="headlineSm">{item.name}</Text>
+      <View style={styles.price}><Text variant="headlineSm" color={colors.primary}>{formatCurrency(item.price_per_day)}</Text><Text color={colors.textSecondary}>/ day</Text></View>
+      <Text variant="bodySm" color={colors.textSecondary}>Refundable deposit {formatCurrency(item.deposit)}</Text>
+      <Button label="View equipment" variant="secondary" onPress={() => nav.navigate('EquipmentDetail', { equipmentId: String(item.id) })} />
+      {fleet && <Button variant="outline" label="Edit listing" onPress={() => nav.navigate('EquipmentForm', { equipmentId: String(item.id) })} />}
+    </Card>)}
+    {!fleet && !r.loading && !r.error && items.length === limit && limit < 100 && <Button label="Load more equipment" variant="outline" onPress={() => setLimit(100)} />}
+    {!fleet && items.length === 100 && <Text color={colors.textSecondary}>Showing the first 100 results. Search to narrow the catalog.</Text>}
+  </FeaturePage>;
+}
+export function FleetScreen() { return <EquipmentCatalogScreen fleet />; }
 
-  return (
-    <FeaturePage
-      title={fleet ? 'Your equipment fleet' : 'Find equipment'}
-      refresh={() => void r.reload()}
-      refreshing={r.loading}
-    >
-      <View style={s.hero}>
-        <Text variant="headlineMd" color={colors.textInverse}>
-          {fleet ? 'Ready for the next job' : 'Tools for every task'}
-        </Text>
-        <Text color={colors.textInverse}>
-          {fleet ? 'Manage listings and rental returns.' : 'Explore equipment, compare daily rates, and reserve your dates.'}
-        </Text>
-      </View>
-      <View style={s.row}>
-        {fleet && <Button size="lg" label="Add equipment" onPress={() => nav.navigate('EquipmentForm')} />}
-        <Button size="lg" variant="outline" label="Reservations & history" onPress={() => nav.navigate('Reservations')} />
-      </View>
-      <Input label="Search equipment, category, or details" value={search} onChangeText={setSearch} />
-      {!!r.error && <Notice text={r.error} retry={() => void r.reload()} />}
-      {!r.loading && !r.error && !items.length && (
-        <Notice text="No equipment matches. Try another search or add your first listing." />
-      )}
-      {items.map((item) => (
-        <Card key={item.id} style={s.card}>
-          <EquipmentPhoto url={item.image_url} name={item.name} />
-          <Text color={colors.secondary}>{item.category} · {item.status.replaceAll('_', ' ')}</Text>
-          <Text variant="headlineSm">{item.name}</Text>
-          <Text>{item.price_per_day} / day · Deposit {item.deposit}</Text>
-          <Button
-            size="lg"
-            label="View equipment"
-            onPress={() => nav.navigate('EquipmentDetail', { equipmentId: String(item.id) })}
-          />
-          {fleet && (
-            <Button
-              size="lg"
-              variant="outline"
-              label="Edit listing"
-              onPress={() => nav.navigate('EquipmentForm', { equipmentId: String(item.id) })}
-            />
-          )}
-        </Card>
-      ))}
-    </FeaturePage>
-  );
+function PriceLine({ label, amount, total = false }: { label: string; amount: number; total?: boolean }) {
+  return <View style={styles.between}><Text variant={total ? 'labelLg' : 'bodyMd'} style={styles.grow}>{label}</Text><Text variant={total ? 'headlineSm' : 'labelLg'} color={total ? colors.primary : colors.textPrimary}>{formatCurrency(amount)}</Text></View>;
 }
 
-export function FleetScreen() {
-  return <EquipmentCatalogScreen fleet />;
-}
-
-export function EquipmentDetailScreen({
-  route,
-  navigation,
-}: NativeStackScreenProps<RootStackParamList, 'EquipmentDetail'>) {
+export function EquipmentDetailScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'EquipmentDetail'>) {
   const id = route.params.equipmentId;
-  const r = useRemote<Equipment>(`/equipment/${id}`);
+  const r = useRemote<Equipment>('/equipment/' + id);
   const customer = useAppSelector(selectUser)?.role === 'customer';
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
+  const [step, setStep] = useState<'details' | 'dates' | 'review' | 'sent'>('details');
+  const [start, setStart] = useState(localDate(1));
+  const [end, setEnd] = useState(localDate(2));
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const submitting = useRef(false);
   const [message, setMessage] = useState('');
-  const dates =
-    /^\d{4}-\d{2}-\d{2}$/.test(start) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(end) &&
-    Date.parse(end) > Date.parse(start) &&
-    Date.parse(start) >= new Date().setHours(0, 0, 0, 0);
-
-  async function book() {
-    setBusy(true);
-    setMessage('');
-    try {
-      await http.post('/reservations/', {
-        equipment_id: Number(id),
-        start_date: `${start}T09:00:00`,
-        end_date: `${end}T09:00:00`,
-      });
-      navigation.navigate('Reservations');
-    } catch (error) {
-      setMessage(toApiError(error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const [receipt, setReceipt] = useState<ReservationReceipt>();
   const item = r.data;
-  const rentalDays = dates ? Math.ceil((Date.parse(end) - Date.parse(start)) / 86400000) : 0;
-  const dateValue = (offset: number) => {
-    const value = new Date();
-    value.setHours(0, 0, 0, 0);
-    value.setDate(value.getDate() + offset);
-    return value.toISOString().slice(0, 10);
-  };
-
-  return (
-    <FeaturePage title="Equipment details" refresh={() => void r.reload()} refreshing={r.loading}>
-      {!!r.error && <Notice text={r.error} retry={() => void r.reload()} />}
-      {item && (
-        <>
-          <EquipmentPhoto url={item.image_url} name={item.name} />
-          <Card style={s.card}>
-            <Text color={colors.secondary}>{item.category} · {item.status.replaceAll('_', ' ')}</Text>
-            <Text variant="headlineMd">{item.name}</Text>
-            <Text>{item.description || 'No additional specifications supplied.'}</Text>
-            <Text variant="headlineSm">{item.price_per_day} / day</Text>
-            <Text>Deposit: {item.deposit}</Text>
-            <Text>Delivery fee: {item.delivery_fee ?? 0}</Text>
-            {item.delivery_radius ? <Text>Delivery radius: {item.delivery_radius} km</Text> : null}
-            <Text>Pickup: {item.pickup_location || 'Arrange with the owner'}</Text>
-            {item.return_location ? <Text>Return: {item.return_location}</Text> : null}
-            {item.tags?.length ? <Text>Tags: {item.tags.join(', ')}</Text> : null}
-          </Card>
-          {customer && (
-            <Card style={s.card}>
-              <Text variant="headlineSm">Reserve your dates</Text>
-              <Text variant="bodySm" color={colors.textSecondary}>Choose a pickup and return day.</Text>
-              <Text variant="labelMd">Pickup date</Text>
-              <View style={s.row}>{[0, 1, 2].map((offset) => <Button key={offset} size="sm" variant={start === dateValue(offset) ? 'primary' : 'outline'} label={offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : 'In 2 days'} onPress={() => setStart(dateValue(offset))} />)}</View>
-              <Text variant="labelMd">Return date</Text>
-              <View style={s.row}>{[1, 2, 3, 7].map((offset) => <Button key={offset} size="sm" variant={end === dateValue(offset) ? 'primary' : 'outline'} label={offset === 1 ? 'Tomorrow' : offset === 7 ? 'Next week' : `In ${offset} days`} onPress={() => setEnd(dateValue(offset))} />)}</View>
-              {!!(start || end) && !dates && (
-                <Text color={colors.danger}>Choose a future pickup date and a later return date.</Text>
-              )}
-              {dates && (
-                <Text>
-                  Rental subtotal: {rentalDays * item.price_per_day} · Delivery: {item.delivery_fee ?? 0} · Deposit: {item.deposit}
-                </Text>
-              )}
-              <Button
-                size="lg"
-                label="Reserve equipment"
-                disabled={!dates || item.status !== 'available'}
-                loading={busy}
-                onPress={() => void book()}
-              />
-            </Card>
-          )}
-        </>
-      )}
-      {!!message && <Notice text={message} />}
-    </FeaturePage>
-  );
+  const error = dateError(start, end);
+  const days = rentalDays(start, end);
+  const unavailable = item && ['maintenance', 'unavailable', 'suspended'].includes(item.status);
+  async function reviewDates() {
+    if (error || checking) return;
+    setChecking(true); setMessage('');
+    try {
+      const availability = await http.get<{ available: boolean; message: string }>('/reservations/check-availability', { params: { equipment_id: Number(id), start_date: start + 'T09:00:00', end_date: end + 'T09:00:00' } });
+      if (availability.data.available) setStep('review');
+      else setMessage(availability.data.message);
+    } catch (e) { setMessage(toApiError(e).message); }
+    finally { setChecking(false); }
+  }
+  async function book() {
+    if (submitting.current || error || !item) return;
+    submitting.current = true; setBusy(true); setMessage('');
+    try {
+      const result = await http.post<ReservationReceipt>('/reservations/', { equipment_id: Number(id), start_date: start + 'T09:00:00', end_date: end + 'T09:00:00' });
+      setReceipt(result.data); setStep('sent');
+    } catch (e) { setMessage(toApiError(e).message); }
+    finally { submitting.current = false; setBusy(false); }
+  }
+  return <FeaturePage title={step === 'sent' ? 'Request sent' : step === 'review' ? 'Review your request' : step === 'dates' ? 'Choose rental dates' : 'Equipment details'} refresh={step === 'details' ? () => void r.reload() : undefined} refreshing={r.loading}>
+    {r.loading && !item ? <LoadingState label="Loading equipment…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : null}
+    {item && <>
+      {step === 'sent' && receipt ? <Card style={styles.empty}>
+        <View style={styles.successIcon}><Icon name="check-circle" size={32} color={colors.secondary} /></View>
+        <Text variant="headlineMd">Your request is with the owner</Text>
+        <Text color={colors.textSecondary}>Reservation #{receipt.id} · {receipt.status === 'pending' ? 'Awaiting approval' : receipt.status.replaceAll('_', ' ')}</Text>
+        <Text>{item.name}</Text><Text color={colors.textSecondary}>{start} to {end}</Text>
+        <Text variant="headlineSm">{formatCurrency(receipt.total_price)} rental subtotal</Text>
+        <Text variant="bodySm" color={colors.textSecondary}>No payment was collected. Track the owner’s decision in your reservations.</Text>
+        <Button label="View reservations" fullWidth onPress={() => navigation.replace('Reservations')} />
+      </Card> : <>
+        {step !== 'details' && <View style={styles.progress}>{['Dates', 'Review', 'Request sent'].map((label, index) => <View key={label} style={styles.progressItem}><View style={[styles.stepDot, index <= (step === 'review' ? 1 : 0) && styles.stepActive]}><Text variant="labelMd" color={index <= (step === 'review' ? 1 : 0) ? colors.onPrimary : colors.textSecondary}>{index + 1}</Text></View><Text variant="bodySm">{label}</Text></View>)}</View>}
+        {step === 'details' && <EquipmentPhoto url={item.image_url} name={item.name} />}
+        <Card style={s.card}>
+          <Text variant="labelMd" color={colors.textSecondary}>{item.category} · {item.status.replaceAll('_', ' ')}</Text>
+          <Text variant="headlineMd">{item.name}</Text>
+          <View style={styles.price}><Text variant="headlineSm" color={colors.primary}>{formatCurrency(item.price_per_day)}</Text><Text color={colors.textSecondary}>/ day</Text></View>
+          {step === 'details' && <><Text color={colors.textSecondary}>{item.description || 'Ask the owner about specifications and included accessories.'}</Text><PriceLine label="Refundable deposit" amount={item.deposit} /><Text variant="bodyMd">Pickup: {item.pickup_location || 'Arrange with the owner'}</Text>{item.return_location ? <Text>Return: {item.return_location}</Text> : null}{item.delivery_fee ? <Text variant="bodySm" color={colors.textSecondary}>Delivery may be available from {formatCurrency(item.delivery_fee)}. Arrange with the owner.</Text> : null}<Text variant="bodySm" color={colors.textSecondary}>Requests require owner approval. Availability is checked for your chosen dates.</Text></>}
+        </Card>
+        {step === 'details' && customer && <Button label={unavailable ? 'Currently unavailable' : 'Choose dates'} disabled={!!unavailable} size="lg" fullWidth onPress={() => setStep('dates')} />}
+        {step === 'dates' && <Card style={s.card}>
+          <Text variant="headlineSm">When do you need it?</Text>
+          <Input label="Pickup date" helper="YYYY-MM-DD · handover at 9:00 am" placeholder="YYYY-MM-DD" value={start} onChangeText={setStart} editable={!checking} maxLength={10} autoCapitalize="none" />
+          <View style={s.row}>{[1, 2, 3].map(offset => <Chip key={offset} label={offset === 1 ? 'Tomorrow' : 'In ' + offset + ' days'} selected={start === localDate(offset)} onPress={checking ? undefined : () => { setStart(localDate(offset)); setEnd(localDate(offset + 1)); }} />)}</View>
+          <Input label="Return date" helper="YYYY-MM-DD · return at 9:00 am" placeholder="YYYY-MM-DD" value={end} onChangeText={setEnd} editable={!checking} maxLength={10} autoCapitalize="none" />
+          {error ? <Text variant="bodySm" color={colors.danger} accessibilityLiveRegion="polite">{error}</Text> : <PriceLine label={days + (days === 1 ? ' day rental' : ' days rental')} amount={days * item.price_per_day} />}
+          {!!message && <Notice text={message} />}
+          <Button label="Review request" disabled={!!error} loading={checking} onPress={() => void reviewDates()} />
+          <Button label="Back to equipment" variant="ghost" disabled={checking} onPress={() => setStep('details')} />
+        </Card>}
+        {step === 'review' && <Card style={s.card}>
+          <Text variant="headlineSm">Booking summary</Text>
+          <Text>{start} to {end}</Text><Text variant="bodySm" color={colors.textSecondary}>Pickup and return at 9:00 am · {days} days</Text>
+          <PriceLine label="Rental subtotal" amount={days * item.price_per_day} total />
+          <PriceLine label="Refundable deposit" amount={item.deposit} />
+          <Text variant="bodySm" color={colors.textSecondary}>The deposit is separate from the rental price. Confirm pickup or delivery and payment arrangements with the owner after approval.</Text>
+          {!!message && <Notice text={message} />}
+          <Button label="Send booking request" loading={busy} disabled={!!error} onPress={() => void book()} />
+          <Button label="Change dates" variant="ghost" disabled={busy} onPress={() => setStep('dates')} />
+        </Card>}
+      </>}
+    </>}
+  </FeaturePage>;
 }
+const styles = StyleSheet.create({
+  intro: { gap: spacing.sm },
+  filters: { gap: spacing.sm },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  price: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: spacing.xs },
+  grow: { flexShrink: 1 },
+  empty: { gap: spacing.base, padding: spacing.xl },
+  progress: { flexDirection: 'row', justifyContent: 'space-around', gap: spacing.sm },
+  progressItem: { alignItems: 'center', gap: spacing.sm, flex: 1 },
+  stepDot: { width: 28, height: 28, borderRadius: radius.pill, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  stepActive: { backgroundColor: colors.primary },
+  successIcon: { width: 64, height: 64, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.secondaryContainer },
+});
