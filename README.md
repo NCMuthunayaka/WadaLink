@@ -10,6 +10,13 @@ AI Service Marketplace with Equipment Rental.
 - database/ schema + seed
 - docs/
 
+## Local media storage
+
+The backend stores uploaded images in `backend/media` by default. Set
+`MEDIA_ROOT` to an absolute path to change the location; the directory is
+excluded from Git. These local files are for development and require persistent
+storage and backups. Use durable private object storage for production.
+
 ## Initial admin account
 
 The admin web app signs in through the backend and only accepts accounts with the `admin` role. To create the first administrator, set `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_EMAIL`, and `ADMIN_BOOTSTRAP_PASSWORD` in the backend process environment or an uncommitted `backend/.env` file. Use a unique email and a 12-128 character password. From the `backend/` directory, run:
