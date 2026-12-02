@@ -1,8 +1,5 @@
 import React from 'react';
-<<<<<<< HEAD
-=======
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
->>>>>>> origin/develop
 import { FlatList, StyleSheet, View } from 'react-native';
 import ErrorState from '@/components/common/ErrorState';
 import LoadingState from '@/components/common/LoadingState';
@@ -11,19 +8,12 @@ import Icon from '@/components/ui/Icon';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
 import { colors, spacing } from '@/constants/theme';
-<<<<<<< HEAD
-import type { CustomerTabScreenProps } from '@/navigation/types';
-=======
 import type { RootStackParamList, CustomerTabScreenProps } from '@/navigation/types';
->>>>>>> origin/develop
 import { useGetCategoriesQuery, useGetMyRequestsQuery } from '@/services/api/requests';
 import RequestCard from '../components/RequestCard';
 
 export default function MyRequestsScreen({ navigation }: CustomerTabScreenProps<'Jobs'>) {
-<<<<<<< HEAD
-=======
   const rootNavigation = useNavigation<NavigationProp<RootStackParamList>>();
->>>>>>> origin/develop
   const categories = useGetCategoriesQuery();
   const { data, isLoading, isError, isFetching, refetch } = useGetMyRequestsQuery();
 
@@ -58,11 +48,7 @@ export default function MyRequestsScreen({ navigation }: CustomerTabScreenProps<
             <RequestCard
               request={item}
               categoryName={categoryName(item.categoryId)}
-<<<<<<< HEAD
-              onPress={() => navigation.navigate('MatchingProviders', { requestId: item.id })}
-=======
               onPress={() => rootNavigation.navigate('JobDetail', { requestId: item.id })}
->>>>>>> origin/develop
             />
           )}
           ListEmptyComponent={

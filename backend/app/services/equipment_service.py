@@ -1,21 +1,13 @@
 from typing import List, Optional
 
-<<<<<<< HEAD
-from sqlalchemy import func, or_
-=======
 from sqlalchemy import String, cast, func, or_
->>>>>>> origin/develop
 from sqlalchemy.orm import Session
 
 from app.models.equipment import Equipment, EquipmentStatus
 from app.models.equipment_reservation import EquipmentReservation
-<<<<<<< HEAD
-from app.schemas.equipment import EquipmentCreate, EquipmentUpdate, EquipmentResponse, EquipmentStatsResponse
-=======
 from app.models.provider import ApprovalStatus, Provider
 from app.schemas.equipment import EquipmentCreate, EquipmentUpdate, EquipmentResponse, EquipmentStatsResponse
 from app.models.user import User
->>>>>>> origin/develop
 
 
 class EquipmentService:
@@ -29,17 +21,6 @@ class EquipmentService:
             name=item.equipment_name,
             category=item.category or "Uncategorized",
             description=item.description,
-<<<<<<< HEAD
-            image_url=None,
-            price_per_day=float(item.daily_rate),
-            deposit=float(item.deposit_amount or 0),
-            delivery_fee=0,
-            delivery_radius=0,
-            status=item.status.value if hasattr(item.status, "value") else str(item.status),
-            tags=[],
-            pickup_location=None,
-            return_location=None,
-=======
             image_url=item.image_url,
             price_per_day=float(item.daily_rate),
             deposit=float(item.deposit_amount or 0),
@@ -49,7 +30,6 @@ class EquipmentService:
             status=item.status.value if hasattr(item.status, "value") else str(item.status),
             pickup_location=item.pickup_location,
             return_location=item.return_location,
->>>>>>> origin/develop
             created_at=item.created_at,
             updated_at=item.updated_at,
         )
@@ -63,15 +43,12 @@ class EquipmentService:
             description=equipment_in.description,
             daily_rate=equipment_in.price_per_day,
             deposit_amount=equipment_in.deposit,
-<<<<<<< HEAD
-=======
             image_url=equipment_in.image_url,
             delivery_fee=equipment_in.delivery_fee,
             delivery_radius=equipment_in.delivery_radius,
             tags=equipment_in.tags,
             pickup_location=equipment_in.pickup_location,
             return_location=equipment_in.return_location,
->>>>>>> origin/develop
             condition_description=None,
             status=EquipmentStatus.AVAILABLE,
         )
@@ -88,16 +65,6 @@ class EquipmentService:
     @staticmethod
     def get_equipment_list(db: Session, category=None, search=None, status=None,
                            min_price=None, max_price=None, skip=0, limit=50) -> List[EquipmentResponse]:
-<<<<<<< HEAD
-        query = db.query(Equipment)
-        if category and category.lower() != "all":
-            query = query.filter(Equipment.category.ilike(f"%{category}%"))
-        if search:
-            query = query.filter(or_(
-                Equipment.equipment_name.ilike(f"%{search}%"),
-                Equipment.description.ilike(f"%{search}%"),
-                Equipment.category.ilike(f"%{search}%"),
-=======
         query = db.query(Equipment).join(
             Provider, Equipment.owner_provider_id == Provider.provider_id
         ).join(User, User.user_id == Provider.provider_id).filter(
@@ -113,7 +80,6 @@ class EquipmentService:
                 Equipment.description.ilike(search_term),
                 Equipment.category.ilike(search_term),
                 cast(Equipment.tags, String).ilike(search_term),
->>>>>>> origin/develop
             ))
         if status and status.lower() != "all":
             query = query.filter(Equipment.status == status)
@@ -148,15 +114,11 @@ class EquipmentService:
         if not item:
             return None
         values = equipment_in.model_dump(exclude_unset=True)
-<<<<<<< HEAD
-        mapping = {"name": "equipment_name", "price_per_day": "daily_rate", "deposit": "deposit_amount"}
-=======
         mapping = {
             "name": "equipment_name",
             "price_per_day": "daily_rate",
             "deposit": "deposit_amount",
         }
->>>>>>> origin/develop
         for key, value in values.items():
             if key in mapping:
                 key = mapping[key]

@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-<<<<<<< HEAD
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
-=======
 import { StyleSheet, View } from 'react-native';
->>>>>>> origin/develop
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -105,26 +101,12 @@ export default function RegisterScreen({
         keyboardType="number-pad"
         autoComplete="tel"
       />
-<<<<<<< HEAD
-      <Pressable
-        style={styles.phoneHint}
-        accessibilityRole="button"
-        accessibilityLabel="Phone number format information"
-        onPress={() => Alert.alert('Sri Lankan phone format', 'The +94 prefix is already included. Type exactly 9 digits after it and do not type the local 0. Example: 771234567.')}
-      >
-        <Icon name="info-outline" size={16} color={colors.secondary} />
-        <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
-      </Pressable>
-=======
       <View
         style={styles.phoneHint}
       >
         <Icon name="info-outline" size={16} color={colors.secondary} />
         <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
       </View>
-<<<<<<< HEAD
->>>>>>> origin/develop
-=======
       {role === 'provider' ? (
         <View style={styles.services}>
           <Text variant="headlineSm">What services do you provide?</Text>
@@ -158,7 +140,6 @@ export default function RegisterScreen({
           </View>
         </View>
       ) : null}
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
       <FormInput
         control={control}
         name="password"

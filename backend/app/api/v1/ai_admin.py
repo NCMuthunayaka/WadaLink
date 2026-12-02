@@ -1,16 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-<<<<<<< HEAD
-from datetime import datetime, timedelta
-from app.core.database import get_db
-from app.core.dependencies import require_role
-from app.models.ai_review import CategoryProposal, LabeledRequest, ReviewQueueStatus
-from app.models.service_category import ServiceCategory
-from app.models.user import User
-from app.models.admin_log import AdminLog
-from pydantic import BaseModel, Field
-=======
 from datetime import datetime, timedelta, timezone
 from app.core.database import get_db
 from app.core.dependencies import require_role
@@ -23,7 +13,6 @@ from app.models.admin_log import AdminLog
 from app.models.notification import Notification
 from pydantic import BaseModel, Field
 from typing import Literal
->>>>>>> origin/develop
 
 
 class ReviewDecision(BaseModel):
@@ -35,15 +24,12 @@ class ProposalCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     description: str | None = None
 
-<<<<<<< HEAD
-=======
 
 class UnmatchedDecision(BaseModel):
     decision: Literal["assign", "close"]
     categoryId: int | None = None
 
 
->>>>>>> origin/develop
 router = APIRouter(prefix="/admin/ai", tags=["AI Administration"])
 
 
@@ -59,8 +45,6 @@ def review_stats(db: Session = Depends(get_db), _: User = Depends(require_role("
         "approvedReviews": db.query(LabeledRequest).filter(LabeledRequest.status == ReviewQueueStatus.APPROVED).count(),
         "rejectedReviews": db.query(LabeledRequest).filter(LabeledRequest.status == ReviewQueueStatus.REJECTED).count(),
         "pendingCategoryProposals": db.query(CategoryProposal).filter(CategoryProposal.status == ReviewQueueStatus.PENDING).count(),
-<<<<<<< HEAD
-=======
         "pendingUnmatchedRequests": db.query(UnmatchedRequest).filter(UnmatchedRequest.status == "pending").count(),
     }
 
@@ -170,7 +154,6 @@ def review_unmatched_request(
         "requestId": request.request_id,
         "status": item.status,
         "categoryId": category.category_id if category else None,
->>>>>>> origin/develop
     }
 
 

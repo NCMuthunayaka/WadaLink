@@ -29,8 +29,6 @@ export type CustomerStackParamList = {
 };
 
 export type RootStackParamList = {
-<<<<<<< HEAD
-=======
   MatchingProviders: { requestId: string };
   PublicProviderProfile: { providerId: string; requestId?: string };
   QuotationComparison: { requestId: string };
@@ -45,7 +43,6 @@ export type RootStackParamList = {
   EquipmentForm: { equipmentId?: string } | undefined;
   Reservations: undefined;
 
->>>>>>> origin/develop
   // Signed out
   Auth: undefined;
   // Signed in (which one appears depends on getAccessState)

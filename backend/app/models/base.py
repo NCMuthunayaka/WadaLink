@@ -21,10 +21,6 @@ from sqlalchemy.orm import (
     mapped_column,
     sessionmaker,
 )
-<<<<<<< HEAD
-
-engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
-=======
 from sqlalchemy.engine import make_url
 
 connect_args = (
@@ -37,7 +33,6 @@ engine = create_engine(
     pool_pre_ping=True,
     connect_args=connect_args,
 )
->>>>>>> origin/develop
 
 SessionLocal = sessionmaker(
     bind=engine,

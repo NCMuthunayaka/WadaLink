@@ -11,10 +11,7 @@ import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import FormInput from '@/components/ui/FormInput';
 import Icon from '@/components/ui/Icon';
-<<<<<<< HEAD
-=======
 import Input from '@/components/ui/Input';
->>>>>>> origin/develop
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
 import { colors, spacing } from '@/constants/theme';
@@ -49,24 +46,15 @@ export default function CreateRequestScreen({
   const [createRequest] = useCreateRequestMutation();
   const [updateRequest] = useUpdateRequestMutation();
   const [submitError, setSubmitError] = useState<string | null>(null);
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-=======
   const [images, setImages] = useState<ImagePickerAsset[]>([]);
   const [createdRequestId, setCreatedRequestId] = useState<string>();
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
   const [manualReview, setManualReview] = useState(false);
   const [searchMode, setSearchMode] = useState<'exact' | 'ai'>(route.params?.mode ?? 'exact');
   const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
-<<<<<<< HEAD
->>>>>>> origin/develop
-=======
   const [preferredDate, setPreferredDate] = useState('');
   const [preferredTimeSlot, setPreferredTimeSlot] = useState('ASAP');
   const [coordinates, setCoordinates] = useState<ServiceCoordinates | null>(null);
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 
   const {
     control,
@@ -109,12 +97,9 @@ export default function CreateRequestScreen({
   }, [existing.data, presetCategoryId, reset]);
 
   const descriptionLength = watch('description').length;
-<<<<<<< HEAD
-=======
   const filteredCategories = (categories.data ?? []).filter((category) =>
     category.name.toLowerCase().includes(categorySearch.trim().toLowerCase()),
   );
->>>>>>> origin/develop
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
@@ -125,17 +110,9 @@ export default function CreateRequestScreen({
     }
     const categoryName = categories.data?.find((c) => c.id === values.categoryId)?.name ?? 'Service';
     const input: NewRequestInput = {
-<<<<<<< HEAD
-      categoryId: values.categoryId,
-=======
       categoryId: values.categoryId || undefined,
-<<<<<<< HEAD
-      manualReview: requestId ? undefined : manualReview,
->>>>>>> origin/develop
-=======
       // Exact mode keeps the user's category. AI mode classifies from the description.
       manualReview: requestId ? undefined : searchMode === 'exact' ? true : manualReview,
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
       title: deriveTitle(categoryName, values.description),
       description: values.description,
       urgency: values.urgency,
@@ -173,11 +150,7 @@ export default function CreateRequestScreen({
 
   const header = (
     <ScreenHeader
-<<<<<<< HEAD
-      title={isEditing ? 'Edit Request' : 'Create Service Request'}
-=======
       title={isEditing ? 'Edit request' : 'New service request'}
->>>>>>> origin/develop
       onBack={() => navigation.goBack()}
     />
   );
@@ -196,36 +169,6 @@ export default function CreateRequestScreen({
       {header}
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-<<<<<<< HEAD
-          <FlowProgress step={1} label="Details & Diagnostics" />
-
-          <View style={styles.field}>
-            <Text variant="labelLg">Service Category</Text>
-            <Controller
-              control={control}
-              name="categoryId"
-              render={({ field, fieldState }) => (
-                <View style={styles.field}>
-                  <View style={styles.chips}>
-                    {(categories.data ?? []).map((category) => (
-                      <Chip
-                        key={category.id}
-                        label={category.name}
-                        icon={categoryIcon(category.name)}
-                        selected={field.value === category.id}
-                        onPress={() => field.onChange(category.id)}
-                      />
-                    ))}
-                  </View>
-                  {fieldState.error ? (
-                    <Text variant="labelMd" color={colors.danger}>
-                      {fieldState.error.message}
-                    </Text>
-                  ) : null}
-                </View>
-              )}
-            />
-=======
           <FlowProgress step={1} label="Request details" />
 
           <View style={styles.intro}>
@@ -233,7 +176,6 @@ export default function CreateRequestScreen({
             <Text variant="bodyMd" color={colors.textSecondary}>
               Choose a service, or describe your task for an AI suggestion.
             </Text>
->>>>>>> origin/develop
           </View>
 
           {!isEditing ? (
@@ -270,30 +212,13 @@ export default function CreateRequestScreen({
           <FormInput
             control={control}
             name="description"
-<<<<<<< HEAD
-<<<<<<< HEAD
-            label="Issue Description"
-            placeholder="Describe symptoms, strange noises, when it happens..."
-            helper={`${descriptionLength}/2000 · Be specific so our AI can match the right specialist.`}
-=======
-            label="Describe the problem"
-            placeholder="Describe symptoms, strange noises, when it happens..."
-=======
             label={searchMode === 'exact' ? 'Tell the provider what you need' : 'Describe the problem for AI'}
             placeholder={searchMode === 'exact' ? 'e.g. I need a plumber to repair a leaking kitchen tap' : 'Describe symptoms, strange noises, when it happens...'}
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
             helper={`${descriptionLength}/2000`}
->>>>>>> origin/develop
             multiline
             maxLength={2000}
           />
 
-<<<<<<< HEAD
-          <FormInput
-            control={control}
-            name="address"
-            label="Service Location"
-=======
           <Controller
             control={control}
             name="categoryId"
@@ -396,7 +321,6 @@ export default function CreateRequestScreen({
             control={control}
             name="address"
             label="Where should the professional go?"
->>>>>>> origin/develop
             placeholder="742 Evergreen Terrace, Austin, TX 78704"
             leftIcon="location-on"
             autoComplete="street-address"
@@ -416,26 +340,6 @@ export default function CreateRequestScreen({
             />
           </View>
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-          <Card variant="ai">
-            <View style={styles.aiNote}>
-              <Icon name="auto-awesome" size={18} color={colors.accentDark} />
-              <View style={styles.aiNoteText}>
-                <Text variant="labelLg">Automated Diagnostic Ready</Text>
-                <Text variant="bodySm" color={colors.textSecondary}>
-                  Our engine will analyse your description and pre-check qualified providers nearby.
-                </Text>
-              </View>
-            </View>
-          </Card>
-
-          <FormError message={submitError} />
-
-          <Button
-            label={isEditing ? 'Save & Re-analyze' : 'Analyze with AI & Find Providers'}
-=======
-=======
           <Card style={styles.scheduleCard}>
             <View style={styles.scheduleHeading}>
               <Icon name="event" size={20} color={colors.primary} />
@@ -458,12 +362,10 @@ export default function CreateRequestScreen({
             </View>
           </Card>
 
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
           <FormError message={submitError} />
 
           <Button
             label={isEditing ? 'Save and update matches' : 'Find trusted help'}
->>>>>>> origin/develop
             variant="ai"
             size="lg"
             fullWidth
@@ -480,12 +382,6 @@ export default function CreateRequestScreen({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.base, paddingBottom: spacing.xxxl, gap: spacing.xl },
-<<<<<<< HEAD
-  field: { gap: spacing.sm },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  aiNote: { flexDirection: 'row', gap: spacing.md },
-  aiNoteText: { flex: 1, gap: 2 },
-=======
   intro: { gap: spacing.xs },
   modeCard: { gap: spacing.md },
   modeHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -505,10 +401,6 @@ const styles = StyleSheet.create({
   },
   categoryHeadingText: { flex: 1, gap: 2 },
   categoryPicker: { gap: spacing.md },
-<<<<<<< HEAD
->>>>>>> origin/develop
-=======
   scheduleCard: { gap: spacing.md },
   scheduleHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 });

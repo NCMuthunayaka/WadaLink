@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-import React, { useEffect } from 'react';
-=======
 import QuotationSubmissionScreen from '@/features/quotations/screens/QuotationSubmissionScreen';
 import NotificationsScreen from '@/features/notifications/screens/NotificationCenterScreen';
 import ReviewsScreen from '@/features/reviews/screens/ReviewsScreen';
@@ -14,7 +11,6 @@ import QuotationComparisonScreen from '@/features/quotations/screens/QuotationCo
 import { EquipmentCatalogScreen, EquipmentDetailScreen } from '@/features/equipment/screens/EquipmentFlowScreens';
 import EquipmentFormScreen from '@/features/equipment/screens/EquipmentFormScreen';
 import ReservationsScreen from '@/features/equipment/screens/ReservationsScreen';
->>>>>>> origin/develop
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AccountGateScreen from '@/features/auth/screens/AccountGateScreen';
 import UIKitScreen from '@/features/dev/screens/UIKitScreen';
@@ -56,9 +52,6 @@ export default function RootNavigator() {
       {access === 'customer' ? <Stack.Screen name="CustomerApp" component={CustomerNavigator} /> : null}
       {access === 'provider' ? <Stack.Screen name="ProviderTabs" component={ProviderTabs} /> : null}
       {showGate ? <Stack.Screen name="AccountGate" component={AccountGateScreen} /> : null}
-<<<<<<< HEAD
-      {__DEV__ && access !== null ? <Stack.Screen name="UIKit" component={UIKitScreen} /> : null}
-=======
       {access !== null && !showGate && <Stack.Group>
         <Stack.Screen name="MatchingProviders" component={MatchingProvidersScreen} />
         <Stack.Screen name="PublicProviderProfile" component={PublicProviderProfileScreen} />
@@ -75,7 +68,6 @@ export default function RootNavigator() {
         <Stack.Screen name="Reservations" component={ReservationsScreen} />
       </Stack.Group>}
 {__DEV__ && access !== null ? <Stack.Screen name="UIKit" component={UIKitScreen} /> : null}
->>>>>>> origin/develop
     </Stack.Navigator>
   );
 }

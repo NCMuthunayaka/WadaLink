@@ -13,11 +13,8 @@ export interface Quotation {
   id: ID;
   requestId: ID;
   providerId: ID;
-<<<<<<< HEAD
-=======
   providerName?: string;
   providerPhotoUrl?: string;
->>>>>>> origin/develop
   pricingType: PricingType;
   amount: number; // total for fixed, estimated total for hourly
   hourlyRate?: number;
@@ -28,8 +25,4 @@ export interface Quotation {
   status: QuoteStatus;
   submittedAt: ISODate;
   expiresAt?: ISODate;
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> origin/develop

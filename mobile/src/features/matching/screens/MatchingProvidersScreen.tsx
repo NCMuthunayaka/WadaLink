@@ -1,14 +1,6 @@
 import React, { useMemo, useState } from 'react';
-<<<<<<< HEAD
-<<<<<<< HEAD
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
-=======
-import { FlatList, ImageBackground, ScrollView, StyleSheet, View } from 'react-native';
->>>>>>> origin/develop
-=======
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 import ErrorState from '@/components/common/ErrorState';
 import LoadingState from '@/components/common/LoadingState';
 import Button from '@/components/ui/Button';
@@ -17,11 +9,7 @@ import Chip from '@/components/ui/Chip';
 import Icon from '@/components/ui/Icon';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
-<<<<<<< HEAD
-import { colors, spacing } from '@/constants/theme';
-=======
 import { colors, radius, spacing } from '@/constants/theme';
->>>>>>> origin/develop
 import FlowProgress from '@/features/requests/components/FlowProgress';
 import type { CustomerStackScreenProps, RootStackParamList } from '@/navigation/types';
 import { useGetMatchesQuery } from '@/services/api/requests';
@@ -79,25 +67,6 @@ export default function MatchingProvidersScreen({
         </Text>
       </View>
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-      <ImageBackground
-        source={require('../../../../assets/wedalink-hero.png')}
-        resizeMode="cover"
-        imageStyle={styles.matchImage}
-        style={styles.matchHero}
-        accessibilityLabel="Two trusted home-service providers ready to help"
-      >
-        <View style={styles.matchHeroOverlay}>
-          <Text variant="headlineSm" color={colors.textInverse}>People you can trust</Text>
-          <Text variant="bodySm" color={colors.borderStrong}>Compare experience, price and availability before you choose.</Text>
-        </View>
-      </ImageBackground>
-
->>>>>>> origin/develop
-=======
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
       <Card variant="ai">
         <View style={styles.formula}>
           <Icon name="auto-awesome" size={18} color={colors.accentDark} />
@@ -180,12 +149,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   list: { padding: spacing.base, paddingBottom: spacing.xxxl },
   listHeader: { gap: spacing.base, marginBottom: spacing.base },
-<<<<<<< HEAD
-=======
   matchHero: { height: 170, borderRadius: radius.xl, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: colors.dark },
   matchImage: { borderRadius: radius.xl },
   matchHeroOverlay: { padding: spacing.lg, backgroundColor: 'rgba(15,23,42,0.64)' },
->>>>>>> origin/develop
   formula: { flexDirection: 'row', gap: spacing.md },
   formulaText: { flex: 1, gap: 2 },
   filters: { gap: spacing.sm, paddingRight: spacing.base },

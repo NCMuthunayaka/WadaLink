@@ -180,13 +180,7 @@ mobile/src/components/common/
 admin/src/index.css
 ```
 
-<<<<<<< HEAD
-Update the shared theme or reusable component before adding a new one-off style.
-<<<<<<< HEAD
-=======
-=======
 Use the mobile theme or admin CSS variables before adding a new one-off color.
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 
 ## Current image generation guide
 
@@ -243,14 +237,7 @@ Design a cohesive custom icon family for the WedaLink mobile rental marketplace:
 - Use images to explain a service, build trust, or identify equipment; do not decorate dense forms.
 - Keep key copy and controls out of the image focal point and apply a subtle gradient overlay when needed.
 - Use `accessibilityLabel` for meaningful images and mark decorative images appropriately.
-<<<<<<< HEAD
-- Use a purposeful crop, readable contrast overlay, and a fallback asset when remote media is unavailable.
-- Store generated assets in `mobile/assets/` with descriptive names such as `service-visit.png`.
-- Never include generated text, logos, watermarks, unsafe service behavior, or unverified claims inside an image.
->>>>>>> origin/develop
-=======
 - Provide loading, error, and local fallback states for remote images.
 - Use custom vector icons consistently; never use emoji as interface icons.
 - Never generate text, logos, watermarks, false certifications, unsafe service behavior, or unverified claims inside images.
 - Review every generated image for hands, tools, cropping, contrast, accessibility, and cultural appropriateness before adding it to a screen.
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1

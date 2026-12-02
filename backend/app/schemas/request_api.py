@@ -15,10 +15,7 @@ def _check_budget_order(budget_min, budget_max) -> None:
 
 class RequestCreate(BaseModel):
     categoryId: int | None = None
-<<<<<<< HEAD
-=======
     manualReview: bool = False
->>>>>>> origin/develop
     title: str = Field(max_length=200)
     description: str = Field(min_length=3, max_length=10000)
     urgency: UrgencyValue = "medium"
@@ -33,14 +30,6 @@ class RequestCreate(BaseModel):
     @model_validator(mode="after")
     def budget_range_is_valid(self):
         _check_budget_order(self.budgetMin, self.budgetMax)
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-        if self.manualReview and self.categoryId is not None:
-            raise ValueError("manualReview requires categoryId to be null")
->>>>>>> origin/develop
-=======
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
         return self
 
 

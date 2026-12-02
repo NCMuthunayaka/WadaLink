@@ -1,11 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-<<<<<<< HEAD
-import Icon from '@/components/ui/Icon';
-=======
 import Icon, { type IconName } from '@/components/ui/Icon';
->>>>>>> origin/develop
 import Text from '@/components/ui/Text';
 import { colors, spacing } from '@/constants/theme';
 
@@ -17,8 +13,6 @@ interface ScreenHeaderProps {
   right?: React.ReactNode;
 }
 
-<<<<<<< HEAD
-=======
 function iconForTitle(title: string): IconName {
   const normalized = title.toLowerCase();
   if (normalized.includes('provider') || normalized.includes('matching')) return 'engineering';
@@ -37,7 +31,6 @@ function iconForTitle(title: string): IconName {
   return 'auto-awesome';
 }
 
->>>>>>> origin/develop
 export default function ScreenHeader({ title, subtitle, onBack, right }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
 
@@ -55,12 +48,9 @@ export default function ScreenHeader({ title, subtitle, onBack, right }: ScreenH
             <Icon name="arrow-back" size={24} color={colors.textPrimary} />
           </Pressable>
         ) : null}
-<<<<<<< HEAD
-=======
         <View style={styles.titleIcon}>
           <Icon name={iconForTitle(title)} size={19} color={colors.primary} />
         </View>
->>>>>>> origin/develop
         <View style={styles.titleWrap}>
           <Text variant="headlineSm" numberOfLines={1}>
             {title}
@@ -90,8 +80,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
   },
   back: { marginRight: spacing.md },
-<<<<<<< HEAD
-=======
   titleIcon: {
     width: 36,
     height: 36,
@@ -101,7 +89,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primaryLight,
   },
->>>>>>> origin/develop
   titleWrap: { flex: 1 },
   right: { flexDirection: 'row', alignItems: 'center', marginLeft: spacing.md },
 });

@@ -62,11 +62,7 @@ export default function ProviderMatchCard({
       </View>
 
       <View style={styles.identity}>
-<<<<<<< HEAD
-        <Avatar name={provider.name} verified={provider.verified} />
-=======
         <Avatar uri={provider.photoUrl} name={provider.name} verified={provider.verified} />
->>>>>>> origin/develop
         <View style={styles.identityText}>
           <Text variant="headlineSm" numberOfLines={1}>
             {provider.name}

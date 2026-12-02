@@ -28,17 +28,6 @@ interface EquipmentCardProps {
   onCheckIn?: (id: string) => void;
 }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-// Fallback placeholder image (data URI for a grey box)
-const PLACEHOLDER =
-  'https://via.placeholder.com/80x80/E5E7EB/9CA3AF?text=IMG';
-=======
-// A purposeful local fallback keeps equipment cards useful when a listing has no photo.
-const PLACEHOLDER = require('../../../../assets/rental-equipment.png');
->>>>>>> origin/develop
-=======
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 
 export default function EquipmentCard({
   item,
@@ -57,18 +46,9 @@ export default function EquipmentCard({
       <View style={styles.topRow}>
         {/* Equipment image */}
         <View style={styles.imageWrapper}>
-<<<<<<< HEAD
-          <Image
-<<<<<<< HEAD
-            source={{ uri: imageUri }}
-=======
-            source={typeof imageUri === 'string' ? { uri: imageUri } : imageUri}
->>>>>>> origin/develop
-=======
           <EquipmentPhoto
             url={item.imageUrl}
             name={name}
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
             style={styles.image}
           />
           {/* Tags on image */}
@@ -88,11 +68,7 @@ export default function EquipmentCard({
           {/* Status badge */}
           <View style={styles.badgeRow}>
             <StatusBadge status={status} size="sm" />
-<<<<<<< HEAD
-            {activeRental?.dueTime && (
-=======
             {!!activeRental?.dueTime && (
->>>>>>> origin/develop
               <Text style={styles.dueTime}>{activeRental.dueTime}</Text>
             )}
           </View>
@@ -119,11 +95,7 @@ export default function EquipmentCard({
       </View>
 
       {/* ── Context row (renter info / description) ──────────── */}
-<<<<<<< HEAD
-      {activeRental?.renterName && (
-=======
       {!!activeRental?.renterName && (
->>>>>>> origin/develop
         <View style={styles.contextRow}>
           <Icon name="person-outline" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
@@ -131,26 +103,10 @@ export default function EquipmentCard({
             <Text style={styles.contextBold}>{activeRental.renterName}</Text>
             {activeRental.dueTime ? ` · Active until ${activeRental.dueTime} today` : ''}
           </Text>
-<<<<<<< HEAD
-<<<<<<< HEAD
-          {activeRental.renterPhone && (
-=======
-          {!!activeRental.renterPhone && (
->>>>>>> origin/develop
-            <TouchableOpacity>
-              <Text style={styles.callIcon}>📞</Text>
-            </TouchableOpacity>
-          )}
-=======
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
         </View>
       )}
 
-<<<<<<< HEAD
-      {activeRental?.pickupLocation && status === 'reserved' && (
-=======
       {!!activeRental?.pickupLocation && status === 'reserved' && (
->>>>>>> origin/develop
         <View style={styles.contextRow}>
           <Icon name="location-on" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
@@ -159,11 +115,7 @@ export default function EquipmentCard({
         </View>
       )}
 
-<<<<<<< HEAD
-      {status === 'return_pending' && activeRental?.returnLocation && (
-=======
       {status === 'return_pending' && !!activeRental?.returnLocation && (
->>>>>>> origin/develop
         <View style={styles.contextRow}>
           <Icon name="assignment-return" size={18} color={colors.textSecondary} />
           <Text style={styles.contextText}>
@@ -175,11 +127,7 @@ export default function EquipmentCard({
         </View>
       )}
 
-<<<<<<< HEAD
-      {description && !activeRental && (
-=======
       {!!description && !activeRental && (
->>>>>>> origin/develop
         <View style={styles.descRow}>
           <Text style={styles.descText} numberOfLines={2}>
             {description}

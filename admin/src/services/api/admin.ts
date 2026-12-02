@@ -1,13 +1,8 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1';
 
 export interface ReviewItem { id: number; requestId?: number; text: string; suggestedCategory: string; confidence: number; status: string }
-<<<<<<< HEAD
-=======
 export interface UnmatchedRequest { id: number; requestId: number; text: string; reason: string; createdAt: string }
 export interface ServiceCategory { id: string; name: string }
-<<<<<<< HEAD
->>>>>>> origin/develop
-=======
 export interface AdminUser { user_id: number; full_name: string; email: string; role: string }
 export interface LoginResponse { access_token: string; token_type: string; user: AdminUser }
 export interface PendingProvider { providerId: number; name: string; email: string; businessName?: string; createdAt?: string }
@@ -21,7 +16,6 @@ export class ApiError extends Error {
     this.name = 'ApiError'
   }
 }
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const token = localStorage.getItem('wedalink_admin_token');
@@ -46,9 +40,6 @@ export const adminApi = {
   decideProvider: (id: number, decision: 'approve' | 'reject') =>
     request(`/admin/providers/${id}/${decision}`, { method: 'POST' }),
   queue: () => request<ReviewItem[]>('/admin/ai/review-queue'),
-<<<<<<< HEAD
-  stats: () => request<{ pendingReviews: number; approvedReviews: number; rejectedReviews: number; pendingCategoryProposals: number }>('/admin/ai/stats'),
-=======
   unmatched: () => request<UnmatchedRequest[]>('/admin/ai/unmatched-requests'),
   categories: () => request<ServiceCategory[]>('/requests/categories'),
   reviewUnmatched: (id: number, decision: 'assign' | 'close', categoryId?: number) =>
@@ -57,6 +48,5 @@ export const adminApi = {
       body: JSON.stringify({ decision, ...(categoryId === undefined ? {} : { categoryId }) }),
     }),
   stats: () => request<{ pendingReviews: number; approvedReviews: number; rejectedReviews: number; pendingCategoryProposals: number; pendingUnmatchedRequests: number }>('/admin/ai/stats'),
->>>>>>> origin/develop
   decide: (id: number, decision: 'approve' | 'reject', category?: string) => request(`/admin/ai/review-queue/${id}/${decision}`, { method: 'POST', body: JSON.stringify({ category }) }),
 };

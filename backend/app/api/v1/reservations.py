@@ -79,8 +79,6 @@ def get_my_reservations(
     return ReservationService.get_user_reservations(db=db, user_id=current_user.user_id)
 
 
-<<<<<<< HEAD
-=======
 @router.get("/fleet", response_model=List[ReservationResponse])
 def fleet_reservations(db: Session = Depends(get_db), user: User = Depends(require_role("provider"))):
     from app.models.equipment import Equipment
@@ -89,7 +87,6 @@ def fleet_reservations(db: Session = Depends(get_db), user: User = Depends(requi
     return [ReservationService._to_response(db, row) for row in rows]
 
 
->>>>>>> origin/develop
 @router.get("/{reservation_id}", response_model=ReservationResponse)
 def get_reservation_detail(
     reservation_id: int,

@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 import type { ID, ISODate } from './common';
 
 // Mirrors service_categories (category_id, category_name, description, parent_category_id).
@@ -88,4 +86,3 @@ export interface AIClassification {
     safetyTips: string[];
   };
 }
->>>>>>> eeb98bc74357ba3417ed9613d8c9dad6a0e13af1
