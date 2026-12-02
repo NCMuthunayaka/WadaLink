@@ -8,16 +8,17 @@ A physical phone cannot use `localhost` to reach the development computer. Both
 the phone and computer must be on the same Wi-Fi network, and the API must
 listen on the computer's network interface.
 
-1. In `mobile`, copy `.env.example` to `.env`. On Windows PowerShell:
+1. In `mobile`, optionally copy `.env.example` to `.env`. On Windows PowerShell:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-2. Find the computer's Wi-Fi IPv4 address with `ipconfig`, then replace
-   `YOUR_PC_WIFI_IP` in `mobile/.env` with that address. For example, use
-   `10.0.0.25` if that is the computer's Wi-Fi IPv4 address. Do not use a
-   VirtualBox/VM adapter address such as `192.168.56.1`.
+2. The app detects the Expo development host for local API requests. If you
+   need to set `EXPO_PUBLIC_API_URL` manually, use the computer's Wi-Fi IPv4
+   address from `ipconfig`, for example
+   `http://10.0.0.25:8000/api/v1`. Do not use `localhost` on a physical phone
+   or a VirtualBox/VM adapter address such as `192.168.56.1`.
 
 3. Start the backend from `backend` and bind it to all interfaces:
 
@@ -41,5 +42,4 @@ listen on the computer's network interface.
    ```
 
 For an Android emulator instead of a physical phone, the host computer is
-usually reachable at `10.0.2.2`; use that address in `.env`. The `localhost`
-fallback in the app is intended for web/local development, not a physical phone.
+usually reachable at `10.0.2.2`; you can set that address in `.env` if needed.
