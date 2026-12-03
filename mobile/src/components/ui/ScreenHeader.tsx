@@ -15,6 +15,8 @@ interface ScreenHeaderProps {
 
 function iconForTitle(title: string): IconName {
   const normalized = title.toLowerCase();
+  if (normalized.includes('booking')) return 'event';
+  if (normalized.includes('reservation')) return 'event-available';
   if (normalized.includes('provider') || normalized.includes('matching')) return 'engineering';
   if (normalized.includes('quotation')) return 'receipt-long';
   if (normalized.includes('notification')) return 'notifications';

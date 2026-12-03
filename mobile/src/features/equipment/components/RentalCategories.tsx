@@ -4,11 +4,12 @@ import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
 
 const categories = [
-  { label: 'Power tools', query: 'drill', image: require('../../../../assets/marketplace/cordless-drill.jpg') },
-  { label: 'Cleaning', query: 'washer', image: require('../../../../assets/marketplace/pressure-washer.jpg') },
-  { label: 'Gardening', query: 'trimmer', image: require('../../../../assets/marketplace/grass-trimmer.jpg') },
-  { label: 'Construction', query: 'mixer', image: require('../../../../assets/marketplace/concrete-mixer.jpg') },
-  { label: 'Events', query: 'speaker', image: require('../../../../assets/marketplace/event-speaker.jpg') },
+  { label: 'Power tools', query: 'drill', image: require('../../../../assets/categories/power-tools.png') },
+  { label: 'Cleaning', query: 'washer', image: require('../../../../assets/categories/cleaning.png') },
+  { label: 'Gardening', query: 'trimmer', image: require('../../../../assets/categories/gardening.png') },
+  { label: 'Construction', query: 'mixer', image: require('../../../../assets/categories/construction.png') },
+  { label: 'Events', query: 'speaker', image: require('../../../../assets/categories/events.png') },
+  { label: 'Transport', query: 'transport', image: require('../../../../assets/categories/transport.png') },
 ];
 
 export default function RentalCategories({ onSelect }: { onSelect: (query: string) => void }) {

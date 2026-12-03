@@ -29,7 +29,7 @@ export default function MyRequestsScreen({ navigation }: CustomerTabScreenProps<
       />
 
       <View style={{ paddingHorizontal: spacing.base, paddingVertical: spacing.sm }}>
-        <Button label="Equipment reservations" icon="handyman" variant="secondary" onPress={() => rootNavigation.navigate('Reservations')} />
+        <Button label="Equipment reservations" icon="event-available" variant="secondary" onPress={() => rootNavigation.navigate('Reservations')} />
       </View>
 
       {isLoading ? (
