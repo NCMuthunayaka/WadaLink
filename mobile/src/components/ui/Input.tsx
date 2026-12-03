@@ -11,6 +11,7 @@ import {
 import Icon, { type IconName } from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
 import { colors, radius, sizes, spacing, typography } from '@/constants/theme';
+import { glass, useGlassForm } from './FormAppearance';
 
 export interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string;
@@ -43,12 +44,15 @@ const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(f
   ref,
 ) {
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const isGlass = useGlassForm();
+  const borderColor = isGlass ? (error ? glass.error : focused ? glass.accent : glass.border) : error ? colors.danger : focused ? colors.primary : colors.border;
+  const iconColor = isGlass ? glass.muted : colors.textMuted;
+  const errorColor = isGlass ? glass.error : colors.danger;
 
   return (
     <View style={containerStyle}>
       {label ? (
-        <Text variant="labelLg" style={styles.label}>
+        <Text variant="labelLg" color={isGlass ? glass.text : colors.textPrimary} style={styles.label}>
           {label}
         </Text>
       ) : null}
@@ -56,19 +60,21 @@ const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(f
       <View
         style={[
           styles.field,
+          isGlass && { backgroundColor: glass.field },
           { borderColor },
           multiline && styles.fieldMultiline,
           !editable && styles.fieldDisabled,
         ]}
       >
-        {leftIcon ? <Icon name={leftIcon} size={20} color={colors.textMuted} style={styles.leftIcon} /> : null}
-        {prefix ? <Text variant="bodyLg" color={colors.textSecondary} style={styles.prefix}>{prefix}</Text> : null}
+        {leftIcon ? <Icon name={leftIcon} size={20} color={iconColor} style={styles.leftIcon} /> : null}
+        {prefix ? <Text variant="bodyLg" color={isGlass ? glass.text : colors.textSecondary} style={styles.prefix}>{prefix}</Text> : null}
 
         <TextInput
           ref={ref}
           multiline={multiline}
           editable={editable}
-          placeholderTextColor={colors.textDisabled}
+          placeholderTextColor={isGlass ? glass.placeholder : colors.textDisabled}
+          selectionColor={isGlass ? glass.accent : colors.primary}
           accessibilityLabel={rest.accessibilityLabel ?? label}
           onFocus={(e) => {
             setFocused(true);
@@ -78,26 +84,26 @@ const Input = React.forwardRef<React.ElementRef<typeof TextInput>, InputProps>(f
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, multiline && styles.inputMultiline]}
+          style={[styles.input, isGlass && { color: glass.text }, multiline && styles.inputMultiline]}
           {...rest}
         />
 
         {rightIcon ? (
           <Pressable onPress={onRightIconPress} disabled={!onRightIconPress} style={styles.iconAction} accessibilityRole="button" accessibilityLabel={rightIcon === 'visibility' ? 'Show password' : rightIcon === 'visibility-off' ? 'Hide password' : rightIcon === 'close' ? 'Clear input' : 'Search'}>
-            <Icon name={rightIcon} size={20} color={colors.textMuted} />
+            <Icon name={rightIcon} size={20} color={iconColor} />
           </Pressable>
         ) : null}
       </View>
 
       {error ? (
         <View style={styles.messageRow}>
-          <Icon name="error-outline" size={14} color={colors.danger} />
-          <Text variant="labelMd" color={colors.danger} style={styles.messageText}>
+          <Icon name="error-outline" size={14} color={errorColor} />
+          <Text variant="labelMd" color={errorColor} style={styles.messageText}>
             {error}
           </Text>
         </View>
       ) : helper ? (
-        <Text variant="bodySm" color={colors.textMuted} style={styles.helper}>
+        <Text variant="bodySm" color={isGlass ? glass.muted : colors.textMuted} style={styles.helper}>
           {helper}
         </Text>
       ) : null}

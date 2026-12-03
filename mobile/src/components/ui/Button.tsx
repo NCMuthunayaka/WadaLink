@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
 import { colors, gradients, radius, shadow, sizes, spacing } from '@/constants/theme';
+import { glass, useGlassForm } from './FormAppearance';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'ai';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -77,7 +78,11 @@ export default function Button({
   textStyle,
   fullWidth = false,
 }: ButtonProps) {
-  const v = variantStyles[variant];
+  const isGlass = useGlassForm();
+  const v = isGlass && variant !== 'ai' ? {
+    container: { backgroundColor: variant === 'primary' || variant === 'secondary' ? glass.selected : glass.field, borderWidth: 1, borderColor: variant === 'secondary' ? glass.accent : glass.border },
+    color: variant === 'danger' ? glass.error : glass.text,
+  } : variantStyles[variant];
   const s = sizeStyles[size];
   const isDisabled = disabled || loading;
 

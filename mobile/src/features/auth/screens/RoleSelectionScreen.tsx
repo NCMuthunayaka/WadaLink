@@ -22,7 +22,7 @@ const OPTIONS: RoleOption[] = [
   {
     role: 'customer',
     icon: 'home-repair-service',
-    title: 'Rent or find help',
+    title: 'Customer',
     subtitle: 'Homeowners & businesses',
     description: 'Rent equipment or compare service quotes.',
     features: [
@@ -33,7 +33,7 @@ const OPTIONS: RoleOption[] = [
   {
     role: 'provider',
     icon: 'engineering',
-    title: 'Offer equipment or services',
+    title: 'Provider',
     subtitle: 'Tradespeople & equipment owners',
     description: 'Get local jobs and rent out your equipment.',
     features: [
