@@ -13,7 +13,7 @@ except ImportError:  # pragma: no cover
 
 
 class ClassificationPipeline:
-    model_path = Path(__file__).resolve().parents[3] / "ml" / "models" / "service-category.joblib"
+    model_path = Path(__file__).resolve().parents[4] / "ml" / "models" / "service-category.joblib"
 
     def __init__(self):
         self.thresholds = json.loads(Path(__file__).with_name("threshold.json").read_text())
