@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Button from '@/components/ui/Button';
-import Icon from '@/components/ui/Icon';
+import BrandSymbol from '@/components/ui/BrandSymbol';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { AuthStackParamList } from '@/navigation/types';
@@ -19,28 +19,57 @@ const slides = [
 export default function LandingScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Landing'>) {
   const insets = useSafeAreaInsets();
   const [slide, setSlide] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(true);
+  const [opacity] = useState(() => slides.map((_, index) => new Animated.Value(index === 0 ? 1 : 0)));
+  const motionPreferenceChanged = useRef(false);
+  useEffect(() => {
+    let mounted = true;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', enabled => {
+      motionPreferenceChanged.current = true;
+      setReduceMotion(enabled);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
+      if (mounted && !motionPreferenceChanged.current) setReduceMotion(enabled);
+    }).catch(() => { /* Keep the motion-free fallback if the preference is unavailable. */ });
+    return () => { mounted = false; subscription.remove(); };
+  }, []);
+  useEffect(() => {
+    const transition = Animated.parallel(opacity.map((value, index) => Animated.timing(value, {
+      toValue: index === slide ? 1 : 0,
+      duration: reduceMotion ? 0 : 600,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: Platform.OS !== 'web',
+      isInteraction: false,
+    })));
+    transition.start();
+    return () => transition.stop();
+  }, [slide, reduceMotion, opacity]);
   const current = slides[slide];
-  return <ImageBackground source={current.image} style={styles.screen} resizeMode="cover" accessibilityLabel="Local home services and equipment rentals">
+  return <View style={styles.screen}>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {slides.map((item, index) => <Animated.Image key={item.label} source={item.image} resizeMode="cover" accessible={false} testID={`landing-image-${index}`} style={[styles.image, { opacity: opacity[index] }]} />)}
+    </View>
     <StatusBar style="light" />
     <LinearGradient colors={['rgba(15,23,42,0.82)', 'rgba(15,23,42,0.08)', 'rgba(15,23,42,0.92)']} locations={[0, 0.46, 1]} style={StyleSheet.absoluteFill} />
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.base, paddingBottom: insets.bottom + spacing.xl }]}>
       <View style={styles.topBar}>
-        <View style={styles.brand}><View style={styles.logo}><Icon name="handyman" size={20} color={colors.onPrimary} /></View><Text variant="headlineSm" color={colors.onPrimary}>WadaLink</Text></View>
-        <AuthActions onLogin={() => navigation.navigate('Login')} onRegister={() => navigation.navigate('RoleSelection')} />
+        <View style={styles.brand}><View style={styles.logo}><BrandSymbol size={26} color={colors.onPrimary} /></View><Text variant="headlineSm" color={colors.onPrimary}>WadaLink</Text></View>
+        <AuthActions onLogin={() => navigation.navigate('Login')} onRegister={() => navigation.navigate('Register', { role: 'customer' })} />
       </View>
       <View style={styles.heading}><Text variant="labelMd" color={colors.onPrimary}>{current.label}</Text><Text variant="displayLgMobile" color={colors.onPrimary}>{current.title}</Text></View>
       <View style={styles.bottom}>
         <Text variant="bodyLg" color={colors.onPrimary}>{current.detail}</Text>
-        <Button label="Get started" size="lg" fullWidth onPress={() => navigation.navigate('RoleSelection')} />
+        <Button label="Get started" size="lg" fullWidth onPress={() => navigation.navigate('Register', { role: 'customer' })} />
         <View style={styles.dots} accessibilityLabel="Explore WadaLink">
-          {slides.map((item, index) => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: index === slide }} onPress={() => setSlide(index)} style={styles.dotTarget}><View style={[styles.dot, index === slide && styles.activeDot]} /></Pressable>)}
+          {slides.map((item, index) => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: index === slide }} aria-selected={index === slide} onPress={() => setSlide(index)} style={styles.dotTarget}><View style={[styles.dot, index === slide && styles.activeDot]} /></Pressable>)}
         </View>
       </View>
     </ScrollView>
-  </ImageBackground>;
+  </View>;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.dark },
+  screen: { flex: 1, backgroundColor: colors.dark, overflow: 'hidden' },
+  image: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   content: { flexGrow: 1, paddingHorizontal: spacing.base, minHeight: 620 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

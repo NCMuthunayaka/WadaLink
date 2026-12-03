@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="171" height="24" viewBox="0 0 171 24" fill="none">
+  <title>Describe your task</title>
+  <g stroke="#006A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9.7" cy="11.8" r="5.9"/>
+    <path d="m14 16.1 4.5 4.5"/>
+  </g>
+  <path fill="#06B6D4" d="M19 2a4 4 0 0 0 4 4 4 4 0 0 0-4 4 4 4 0 0 0-4-4 4 4 0 0 0 4-4Z"/>
+  <text x="31" y="17" fill="#131B2E" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="600">Describe your task</text>
+</svg>

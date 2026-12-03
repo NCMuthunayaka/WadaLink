@@ -12,3 +12,15 @@ backend/media/
 *.joblib
 ml/backups/
 .DS_Store
+
+# Local development and verification outputs
+/tmp/
+.pytest_cache/
+backend/.ai-final-tests/
+backend/.ai-test-tmp/
+
+# Local development and verification outputs
+/tmp/
+.pytest_cache/
+backend/.ai-final-tests/
+backend/.ai-test-tmp/

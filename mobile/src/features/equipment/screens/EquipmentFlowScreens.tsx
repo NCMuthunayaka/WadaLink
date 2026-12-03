@@ -1,3 +1,4 @@
+import StateArtwork from '@/components/common/StateArtwork';
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, type NavigationProp } from '@react-navigation/native';
@@ -9,7 +10,6 @@ import Text from '@/components/ui/Text';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
-import Icon from '@/components/ui/Icon';
 import { colors, radius, spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/useRemote';
 import { http } from '@/services/api/client';
@@ -72,7 +72,7 @@ function EquipmentCatalog({ fleet, initialQuery }: { fleet: boolean; initialQuer
       <Button variant="outline" icon="event" label="My reservations" onPress={() => nav.navigate('Reservations')} />
     </View>
     <Text variant="labelMd" color={colors.textSecondary}>{r.loading ? 'Updating results…' : items.length + ' items loaded'}</Text>
-    {r.loading ? <LoadingState label="Finding equipment…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><Icon name="search-off" size={32} color={colors.textMuted} /><Text variant="headlineSm">No matching equipment</Text><Text color={colors.textSecondary}>{fleet ? 'Add your first listing or clear your search.' : 'Try another search or remove the availability filter.'}</Text><Button label="Clear filters" variant="secondary" onPress={() => { setSearch(''); setAvailable(false); setSort('default'); }} /></Card> : items.map(item => <Card key={item.id} style={s.card}>
+    {r.loading ? <LoadingState label="Finding equipment…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><StateArtwork kind="results" /><Text variant="headlineSm">No matching equipment</Text><Text color={colors.textSecondary}>{fleet ? 'Add your first listing or clear your search.' : 'Try another search or remove the availability filter.'}</Text><Button label="Clear filters" variant="secondary" onPress={() => { setSearch(''); setAvailable(false); setSort('default'); }} /></Card> : items.map(item => <Card key={item.id} style={s.card}>
       <EquipmentPhoto url={item.image_url} name={item.name} />
       <View style={styles.between}><Text variant="labelMd" color={colors.textSecondary}>{item.category}</Text><Text variant="labelMd" color={item.status === 'available' ? colors.secondary : colors.textSecondary}>{item.status.replaceAll('_', ' ')}</Text></View>
       <Text variant="headlineSm">{item.name}</Text>
@@ -145,7 +145,7 @@ export function EquipmentDetailScreen({ route, navigation }: NativeStackScreenPr
     {r.loading && !item ? <LoadingState label="Loading equipment…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : null}
     {item && <>
       {step === 'sent' && receipt ? <Card style={styles.empty}>
-        <View style={styles.successIcon}><Icon name="check-circle" size={32} color={colors.secondary} /></View>
+        <StateArtwork kind="submitted" />
         <Text variant="headlineMd">Your request is with the owner</Text>
         <Text color={colors.textSecondary}>Reservation #{receipt.id} · {receipt.status === 'pending' ? 'Awaiting approval' : receipt.status.replaceAll('_', ' ')}</Text>
         <Text>{item.name}</Text><Text color={colors.textSecondary}>{start} to {end}</Text>

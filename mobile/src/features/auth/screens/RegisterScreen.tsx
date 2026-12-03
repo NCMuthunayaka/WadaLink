@@ -8,7 +8,8 @@ import Button from '@/components/ui/Button';
 import FormInput from '@/components/ui/FormInput';
 import Icon from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
-import { colors, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
+import { glass } from '@/components/ui/FormAppearance';
 import type { AuthStackParamList } from '@/navigation/types';
 import { useAppDispatch } from '@/store/hooks';
 import { register } from '@/store/sessionSlice';
@@ -16,6 +17,7 @@ import AuthLayout, { AuthFooter } from '../components/AuthLayout';
 import { authErrorMessage } from '../authErrors';
 import { registerSchema, type RegisterForm } from '../schemas';
 import { useGetCategoriesQuery } from '@/services/api/requests';
+import AccountRolePicker from '../components/AccountRolePicker';
 
 export default function RegisterScreen({
   navigation,
@@ -79,6 +81,10 @@ export default function RegisterScreen({
             : 'Book trusted technicians in minutes.'
         }
     >
+      <AccountRolePicker value={role} disabled={isSubmitting} onChange={(nextRole) => {
+        setSubmitError(null);
+        navigation.setParams({ role: nextRole });
+      }} />
       <FormInput control={control} name="name" label="Full Name" placeholder="Alex Morgan" leftIcon="person-outline" autoComplete="name" />
       <FormInput
         control={control}
@@ -104,19 +110,19 @@ export default function RegisterScreen({
       <View
         style={styles.phoneHint}
       >
-        <Icon name="info-outline" size={16} color={colors.secondary} />
-        <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
+        <Icon name="info-outline" size={16} color={glass.accent} />
+        <Text variant="bodySm" color={glass.muted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
       </View>
       {role === 'provider' ? (
         <View style={styles.services}>
-          <Text variant="headlineSm">What services do you provide?</Text>
-          <Text variant="bodySm" color={colors.textSecondary}>
+          <Text variant="headlineSm" color={glass.text}>What services do you provide?</Text>
+          <Text variant="bodySm" color={glass.muted}>
             Choose at least one. These services define your initial provider scope.
           </Text>
-          {serviceCategories.isLoading ? <Text color={colors.textSecondary}>Loading services…</Text> : null}
+          {serviceCategories.isLoading ? <Text color={glass.muted}>Loading services…</Text> : null}
           {serviceCategories.isError ? (
             <View style={styles.servicesError}>
-              <Text variant="bodySm" color={colors.danger}>Services could not be loaded.</Text>
+              <Text variant="bodySm" color={glass.error}>Services could not be loaded.</Text>
               <Button label="Retry" size="sm" variant="outline" onPress={() => void serviceCategories.refetch()} />
             </View>
           ) : null}
@@ -127,7 +133,8 @@ export default function RegisterScreen({
               return (
                 <Button
                   key={id}
-                  label={`${selected ? '✓ ' : ''}${category.name}`}
+                  label={category.name}
+                  icon={selected ? 'check-circle' : 'add-circle-outline'}
                   size="sm"
                   variant={selected ? 'secondary' : 'outline'}
                   disabled={isSubmitting}
@@ -152,12 +159,12 @@ export default function RegisterScreen({
         autoCapitalize="none"
       />
       <View style={styles.passwordChecklist} accessibilityLiveRegion="polite">
-        <Text variant="labelSm" color={colors.textSecondary}>Password strength</Text>
+        <Text variant="labelSm" color={glass.muted}>Password strength</Text>
         <View style={styles.checkGrid}>
           {passwordChecks.map((check) => (
             <View key={check.label} style={styles.checkItem}>
-              <Icon name={check.valid ? 'check-circle' : 'radio-button-unchecked'} size={15} color={check.valid ? colors.success : colors.textDisabled} />
-              <Text variant="bodySm" color={check.valid ? colors.success : colors.textMuted}>{check.label}</Text>
+              <Icon name={check.valid ? 'check-circle' : 'radio-button-unchecked'} size={15} color={check.valid ? glass.accent : glass.placeholder} />
+              <Text variant="bodySm" color={check.valid ? glass.accent : glass.muted}>{check.label}</Text>
             </View>
           ))}
         </View>
@@ -176,7 +183,7 @@ export default function RegisterScreen({
         onSubmitEditing={() => onSubmit()}
       />
       {confirmPassword.length > 0 && password !== confirmPassword ? (
-        <Text variant="bodySm" color={colors.danger} style={styles.mismatch}>Passwords do not match.</Text>
+        <Text variant="bodySm" color={glass.error} style={styles.mismatch}>Passwords do not match.</Text>
       ) : null}
 
       <FormError message={submitError} />

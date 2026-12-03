@@ -10,6 +10,7 @@ import Card from '@/components/ui/Card';
 import Input from '@/components/ui/Input';
 import Icon from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
+import { AISearchSymbol } from '@/components/ui/BrandSymbol';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { CustomerTabScreenProps, RootStackParamList } from '@/navigation/types';
 import { useGetCategoriesQuery, useGetMyRequestsQuery } from '@/services/api/requests';
@@ -41,7 +42,7 @@ export default function CustomerHomeScreen({ navigation }: CustomerTabScreenProp
     </View>
     <Input accessibilityLabel="Search equipment" placeholder="Search tools and equipment" leftIcon="search" value={search} onChangeText={setSearch} returnKeyType="search" onSubmitEditing={() => browse()} rightIcon="arrow-forward" onRightIconPress={() => browse()} />
     <Card variant="ai" onPress={() => navigation.navigate('CreateRequest', { mode: 'ai' })} style={styles.aiCard}>
-      <View style={styles.aiIcon}><Icon name="auto-awesome" size={24} color={colors.accentDark} /></View>
+      <View style={styles.aiIcon}><AISearchSymbol size={26} /></View>
       <View style={styles.flex}><Text variant="headlineSm">Describe your task</Text><Text variant="bodyMd" color={colors.textSecondary}>AI helps find the right service.</Text></View>
       <Icon name="chevron-right" size={22} color={colors.accentDark} />
     </Card>

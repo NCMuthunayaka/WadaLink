@@ -1,3 +1,4 @@
+import StateArtwork from '@/components/common/StateArtwork';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
@@ -44,7 +45,7 @@ export default function JobsScreen({ dashboard = false, conversations = false }:
     {provider && !conversations && <View style={s.row}><Button size="lg" label="Find jobs" variant={mine ? 'outline' : 'primary'} onPress={() => setMine(false)} /><Button size="lg" label="My jobs" variant={mine ? 'primary' : 'outline'} onPress={() => setMine(true)} /></View>}
     <Input label={conversations ? 'Search conversations' : 'Search jobs'} value={search} onChangeText={setSearch} leftIcon="search" />
     {!!r.error && <Notice text={r.error} retry={() => void r.reload()} />}
-    {!r.loading && !r.error && !jobs.length && <Notice text={conversations ? 'No conversations yet. Once a provider is selected, messages will appear here.' : provider ? 'No matching jobs yet. Add service categories in your profile to improve matches.' : 'No requests yet. Start by describing what needs fixing.'} />}
+    {!r.loading && !r.error && !jobs.length && <Card style={s.card}><StateArtwork kind={conversations ? 'messages' : 'results'} /><Text variant="headlineSm">{conversations ? 'No conversations yet' : 'No matching jobs yet'}</Text><Text color={colors.textSecondary}>{conversations ? 'Once a provider is selected, messages will appear here.' : provider ? 'Add service categories in your profile to improve matches.' : 'Start by describing what needs fixing.'}</Text></Card>}
     {jobs.map(j => {
       const tone = statusTone(j.status);
       const requestId = String(j.id);

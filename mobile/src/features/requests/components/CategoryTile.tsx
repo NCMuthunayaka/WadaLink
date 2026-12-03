@@ -20,7 +20,7 @@ export default function CategoryTile({ category, onPress }: CategoryTileProps) {
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <View style={styles.iconBox}>
-        <Icon name={categoryIcon(category.name)} size={26} color={colors.primary} />
+        <Icon name={categoryIcon(category.name)} size={24} color={colors.primary} />
       </View>
       <Text variant="labelMd" numberOfLines={2} style={styles.label}>
         {category.name}
@@ -38,7 +38,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   label: { marginTop: spacing.xs, textAlign: 'center' },
 });
