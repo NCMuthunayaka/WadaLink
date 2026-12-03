@@ -50,7 +50,7 @@ export default function ServiceLocationPicker({
     setError('');
   }
 
-  async function useCurrentLocation() {
+  async function requestCurrentLocation() {
     setError('');
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
@@ -103,7 +103,7 @@ export default function ServiceLocationPicker({
         icon="my-location"
         variant="outline"
         disabled={disabled}
-        onPress={() => void useCurrentLocation()}
+        onPress={() => void requestCurrentLocation()}
       />
       {value ? (
         <Text variant="bodySm" color={colors.textSecondary}>
