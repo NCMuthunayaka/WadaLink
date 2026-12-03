@@ -1,3 +1,4 @@
+import StateArtwork from '@/components/common/StateArtwork';
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -77,7 +78,7 @@ export default function ReservationsScreen() {
     <Text color={colors.textSecondary}>{provider ? 'Review requests and manage each handover.' : 'Your equipment bookings and next steps.'}</Text>
     <View style={s.row}>{['Upcoming', 'Active', 'Past'].map(tab => <Chip key={tab} label={tab} selected={filter === tab} onPress={() => { if (busy === undefined) { setFilter(tab); setConfirmation(undefined); } }} />)}</View>
     {!!message && <Notice text={message} />}
-    {r.loading ? <LoadingState label="Loading reservations…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><Icon name="event" size={32} color={colors.textMuted} /><Text variant="headlineSm">No {filter.toLowerCase()} rentals</Text><Text color={colors.textSecondary}>Bookings will appear here as they progress.</Text></Card> : items.map(item => {
+    {r.loading ? <LoadingState label="Loading reservations…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><StateArtwork kind="bookings" /><Text variant="headlineSm">No {filter.toLowerCase()} rentals</Text><Text color={colors.textSecondary}>Bookings will appear here as they progress.</Text></Card> : items.map(item => {
       const next = action[item.status];
       const stage = stages.indexOf(item.status);
       const cancelled = item.status === 'cancelled';

@@ -1,3 +1,4 @@
+import StateArtwork from '@/components/common/StateArtwork';
 import React, { useState } from 'react';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -11,7 +12,6 @@ import ErrorState from '@/components/common/ErrorState';
 import LoadingState from '@/components/common/LoadingState';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
-import Icon from '@/components/ui/Icon';
 import Button from '@/components/ui/Button';
 import { colors, spacing } from '@/constants/theme';
 import StatsRow from '../components/StatsRow';
@@ -42,7 +42,7 @@ export default function EquipmentManagementScreen() {
         <FilterTabs tabs={filterCounts} active={activeFilter} onSelect={filter => dispatch(setFilter(filter))} />
       </>}
       renderItem={({ item }) => <EquipmentCard item={item} onManageRental={() => navigation.navigate('Reservations')} onViewContract={id => navigation.navigate('EquipmentDetail', { equipmentId: id })} onEditListing={id => navigation.navigate('EquipmentForm', { equipmentId: id })} onPauseListing={id => void pause(id)} onBookings={() => navigation.navigate('Reservations')} onCheckIn={() => navigation.navigate('Reservations')} />}
-      ListEmptyComponent={<View style={styles.empty}><Icon name="handyman" size={32} color={colors.textMuted} /><Text variant="headlineSm">No equipment here yet</Text><Text color={colors.textSecondary}>Add a listing or choose another filter.</Text></View>}
+      ListEmptyComponent={<View style={styles.empty}><StateArtwork kind="results" /><Text variant="headlineSm">No equipment here yet</Text><Text color={colors.textSecondary}>Add a listing or choose another filter.</Text></View>}
     />
   </SafeAreaView>;
 }
