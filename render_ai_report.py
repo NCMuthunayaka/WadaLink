@@ -2,6 +2,16 @@ from html import escape
 from pathlib import Path
 import re
 
+def inline(text):
+    """Escape HTML and preserve code spans before applying bold emphasis."""
+    parts = re.split(r'(`[^`]+`)', text)
+    return ''.join(
+        '<code>' + escape(part[1:-1]) + '</code>'
+        if part.startswith('`') and part.endswith('`')
+        else re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', escape(part))
+        for part in parts
+    )
+
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / 'audit_repo/ai_feat_status_2026-11-19.md'
 src = SOURCE.read_text(encoding='utf-8').splitlines()
@@ -12,19 +22,19 @@ for line in src:
         if list_open: out.append('</ul>'); list_open=False
         if table_open: out.append('</table>'); table_open=False
         continue
-    if line.startswith('# '): out.append('<h1>'+escape(line[2:])+'</h1>'); continue
-    if line.startswith('## '): out.append('<h2>'+escape(line[3:])+'</h2>'); continue
-    if line.startswith('### '): out.append('<h3>'+escape(line[4:])+'</h3>'); continue
+    if line.startswith('# '): out.append('<h1>'+inline(line[2:])+'</h1>'); continue
+    if line.startswith('## '): out.append('<h2>'+inline(line[3:])+'</h2>'); continue
+    if line.startswith('### '): out.append('<h3>'+inline(line[4:])+'</h3>'); continue
     if line.startswith('- '):
         if not list_open: out.append('<ul>'); list_open=True
-        out.append('<li>'+escape(line[2:])+'</li>'); continue
+        out.append('<li>'+inline(line[2:])+'</li>'); continue
     if line.startswith('|'):
         if '---' in line: continue
         if not table_open: out.append('<table>'); table_open=True
-        cells=[escape(x.strip()) for x in line.strip('|').split('|')]
+        cells=[inline(x.strip()) for x in line.strip('|').split('|')]
         out.append('<tr>'+''.join('<td>'+x+'</td>' for x in cells)+'</tr>'); continue
     if line.startswith('```'): continue
-    text=re.sub(r'`([^`]+)`', r'<code>\1</code>', escape(line))
+    text=inline(line)
     out.append('<p>'+text+'</p>')
 if list_open: out.append('</ul>')
 if table_open: out.append('</table>')
