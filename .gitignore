@@ -8,6 +8,13 @@ dist/
 .idea/
 .vscode/
 .expo/
+backend/media/
 *.joblib
-ml/data/raw/
+ml/backups/
 .DS_Store
+
+# Local development and verification outputs
+/tmp/
+.pytest_cache/
+backend/.ai-final-tests/
+backend/.ai-test-tmp/

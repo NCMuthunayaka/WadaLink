@@ -3,11 +3,13 @@ uvicorn[standard]
 sqlalchemy
 alembic
 pydantic
-pymysql
-python-jose[cryptography]
-passlib[bcrypt]
+email-validator
+psycopg[binary]
+PyJWT
+pwdlib[argon2]
 httpx
 pytest
 python-dotenv
+python-multipart
 joblib
 scikit-learn
