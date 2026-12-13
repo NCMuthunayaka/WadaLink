@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from app.models.user import User
 from app.models.customer import Customer
 from app.models.provider import Provider
+from app.models.service_category import ServiceCategory
 
 from app.schemas.auth_schema import (
     RegisterRequest,
@@ -19,6 +20,9 @@ from app.core.security import (
     verify_password,
     create_access_token,
 )
+# Verified against when the email is unknown, so every login attempt costs
+# one password check and response time does not reveal registered emails.
+_DUMMY_PASSWORD_HASH = hash_password("not-a-real-password")
 
 
 def register_user(
@@ -46,6 +50,23 @@ def register_user(
             detail="An account with this email already exists",
         )
 
+    provider_categories = []
+    if user_data.role == "provider":
+        requested_ids = set(user_data.service_category_ids or [])
+        provider_categories = (
+            db.query(ServiceCategory)
+            .filter(
+                ServiceCategory.category_id.in_(requested_ids),
+                ServiceCategory.is_active.is_(True),
+            )
+            .all()
+        )
+        if requested_ids != {category.category_id for category in provider_categories}:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="One or more selected service categories are invalid or inactive",
+            )
+
     # Create the user record.
     new_user = User(
         full_name=user_data.full_name,
@@ -72,6 +93,7 @@ def register_user(
             provider_profile = Provider(
                 provider_id=new_user.user_id,
                 approval_status="pending",
+                service_categories=provider_categories,
             )
             db.add(provider_profile)
 
@@ -123,10 +145,12 @@ def authenticate_user(
 
     # Use a generic message to avoid revealing whether
     # an email address is registered.
-    if user is None or not verify_password(
+    password_matches = verify_password(
         login_data.password,
-        user.password_hash,
-    ):
+        user.password_hash if user is not None else _DUMMY_PASSWORD_HASH,
+    )
+
+    if user is None or not password_matches:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",

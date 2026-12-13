@@ -1,25 +1,39 @@
-import React from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useRef } from 'react';
+import { ImageBackground, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurTargetView, BlurView } from 'expo-blur';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '@/components/ui/Button';
-import Icon from '@/components/ui/Icon';
+import BrandSymbol from '@/components/ui/BrandSymbol';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
+import { glass, GlassFormContext, useGlassForm } from '@/components/ui/FormAppearance';
 
 interface AuthLayoutProps {
   title: string;
   subtitle?: string;
+  topRight?: React.ReactNode;
   children: React.ReactNode;
+  photographic?: boolean;
 }
 
-export default function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
+export default function AuthLayout({ title, subtitle, topRight, children, photographic = true }: AuthLayoutProps) {
   const insets = useSafeAreaInsets();
+  const backgroundRef = useRef<React.ElementRef<typeof View> | null>(null);
 
   return (
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <View style={[styles.background, !photographic && { backgroundColor: colors.bg }]}>
+        {photographic && <BlurTargetView ref={backgroundRef} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <ImageBackground source={require('../../../../assets/generated-login-technician.png')} style={styles.photo} resizeMode="cover" accessible={false}>
+            <LinearGradient colors={['rgba(15,23,42,0.48)', 'rgba(15,23,42,0.32)', 'rgba(15,23,42,0.58)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+          </ImageBackground>
+        </BlurTargetView>}
+        <StatusBar style={photographic ? 'light' : 'dark'} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -27,24 +41,35 @@ export default function AuthLayout({ title, subtitle, children }: AuthLayoutProp
           { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
         ]}
       >
+        <View style={styles.topRow}>
         <View style={styles.brand}>
           <View style={styles.logo}>
-            <Icon name="handyman" size={22} color={colors.onPrimary} />
+            <BrandSymbol size={28} color={colors.onPrimary} />
           </View>
-          <Text variant="headlineSm">WedaLink</Text>
+          <Text variant="headlineSm" color={photographic ? colors.onPrimary : colors.textPrimary}>WadaLink</Text>
+        </View>
+        {topRight}
         </View>
 
-        <Text variant="headlineLg" style={styles.title}>
+        <View style={[styles.panel, !photographic && styles.plainPanel]}>
+        {photographic && <BlurView blurTarget={backgroundRef} blurMethod="dimezisBlurViewSdk31Plus" intensity={18} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />}
+        {photographic && <LinearGradient colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0.02)']} style={StyleSheet.absoluteFill} pointerEvents="none" />}
+        <GlassFormContext.Provider value={photographic}>
+
+        <Text variant="headlineLg" color={photographic ? glass.text : colors.textPrimary} style={styles.title}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="bodyLg" color={colors.textSecondary} style={styles.subtitle}>
+          <Text variant="bodyLg" color={photographic ? glass.muted : colors.textSecondary} style={styles.subtitle}>
             {subtitle}
           </Text>
         ) : null}
 
         {children}
+        </GlassFormContext.Provider>
+        </View>
       </ScrollView>
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -59,9 +84,10 @@ export function AuthFooter({
   action: string;
   onPress: () => void;
 }) {
+  const isGlass = useGlassForm();
   return (
     <View style={styles.footer}>
-      <Text variant="bodyMd" color={colors.textSecondary}>
+      <Text variant="bodyMd" color={isGlass ? glass.muted : colors.textSecondary}>
         {text}
       </Text>
       <Button label={action} onPress={onPress} variant="ghost" size="sm" />
@@ -70,9 +96,12 @@ export function AuthFooter({
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: spacing.xl, gap: spacing.base },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.base },
+  flex: { flex: 1, backgroundColor: colors.dark },
+  background: { flex: 1, overflow: 'hidden' },
+  photo: { width: '100%', height: '100%', overflow: 'hidden' },
+  content: { paddingHorizontal: spacing.base, gap: spacing.xl, flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.base },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   logo: {
     width: 36,
     height: 36,
@@ -81,7 +110,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primary,
   },
+  panel: {
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+    padding: spacing.lg,
+    gap: spacing.base,
+    borderWidth: 1,
+    borderColor: glass.border,
+    shadowColor: colors.dark,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.2,
+    shadowRadius: 26,
+    elevation: 8,
+  },
+  plainPanel: { backgroundColor: colors.surface, borderColor: colors.border },
+  trustRow: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap', paddingHorizontal: spacing.xs },
+  trustItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   title: { marginTop: spacing.sm },
   subtitle: { marginTop: -spacing.sm },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
 });

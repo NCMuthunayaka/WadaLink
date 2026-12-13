@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -8,13 +8,16 @@ import Button from '@/components/ui/Button';
 import FormInput from '@/components/ui/FormInput';
 import Icon from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
-import { colors, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
+import { glass } from '@/components/ui/FormAppearance';
 import type { AuthStackParamList } from '@/navigation/types';
 import { useAppDispatch } from '@/store/hooks';
 import { register } from '@/store/sessionSlice';
 import AuthLayout, { AuthFooter } from '../components/AuthLayout';
 import { authErrorMessage } from '../authErrors';
 import { registerSchema, type RegisterForm } from '../schemas';
+import { useGetCategoriesQuery } from '@/services/api/requests';
+import AccountRolePicker from '../components/AccountRolePicker';
 
 export default function RegisterScreen({
   navigation,
@@ -23,6 +26,8 @@ export default function RegisterScreen({
   const role = route.params?.role ?? 'customer';
   const dispatch = useAppDispatch();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const serviceCategories = useGetCategoriesQuery(undefined, { skip: role !== 'provider' });
 
   const {
     control,
@@ -47,6 +52,10 @@ export default function RegisterScreen({
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
+    if (role === 'provider' && selectedServices.length === 0) {
+      setSubmitError('Choose at least one service you provide.');
+      return;
+    }
     try {
       await dispatch(
         register({
@@ -55,6 +64,7 @@ export default function RegisterScreen({
           password: values.password,
           phone: values.phone ? `+94${values.phone}` : undefined,
           role,
+          serviceCategoryIds: role === 'provider' ? selectedServices.map(Number) : undefined,
         }),
       ).unwrap();
     } catch (e) {
@@ -71,6 +81,10 @@ export default function RegisterScreen({
             : 'Book trusted technicians in minutes.'
         }
     >
+      <AccountRolePicker value={role} disabled={isSubmitting} onChange={(nextRole) => {
+        setSubmitError(null);
+        navigation.setParams({ role: nextRole });
+      }} />
       <FormInput control={control} name="name" label="Full Name" placeholder="Alex Morgan" leftIcon="person-outline" autoComplete="name" />
       <FormInput
         control={control}
@@ -93,15 +107,46 @@ export default function RegisterScreen({
         keyboardType="number-pad"
         autoComplete="tel"
       />
-      <Pressable
+      <View
         style={styles.phoneHint}
-        accessibilityRole="button"
-        accessibilityLabel="Phone number format information"
-        onPress={() => Alert.alert('Sri Lankan phone format', 'The +94 prefix is already included. Type exactly 9 digits after it and do not type the local 0. Example: 771234567.')}
       >
-        <Icon name="info-outline" size={16} color={colors.secondary} />
-        <Text variant="bodySm" color={colors.textMuted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
-      </Pressable>
+        <Icon name="info-outline" size={16} color={glass.accent} />
+        <Text variant="bodySm" color={glass.muted} style={styles.phoneHintText}>Enter 9 digits after +94. Example: 771234567</Text>
+      </View>
+      {role === 'provider' ? (
+        <View style={styles.services}>
+          <Text variant="headlineSm" color={glass.text}>What services do you provide?</Text>
+          <Text variant="bodySm" color={glass.muted}>
+            Choose at least one. These services define your initial provider scope.
+          </Text>
+          {serviceCategories.isLoading ? <Text color={glass.muted}>Loading services…</Text> : null}
+          {serviceCategories.isError ? (
+            <View style={styles.servicesError}>
+              <Text variant="bodySm" color={glass.error}>Services could not be loaded.</Text>
+              <Button label="Retry" size="sm" variant="outline" onPress={() => void serviceCategories.refetch()} />
+            </View>
+          ) : null}
+          <View style={styles.serviceOptions}>
+            {serviceCategories.data?.map((category) => {
+              const id = String(category.id);
+              const selected = selectedServices.includes(id);
+              return (
+                <Button
+                  key={id}
+                  label={category.name}
+                  icon={selected ? 'check-circle' : 'add-circle-outline'}
+                  size="sm"
+                  variant={selected ? 'secondary' : 'outline'}
+                  disabled={isSubmitting}
+                  onPress={() => setSelectedServices((current) =>
+                    selected ? current.filter((value) => value !== id) : [...current, id],
+                  )}
+                />
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
       <FormInput
         control={control}
         name="password"
@@ -114,12 +159,12 @@ export default function RegisterScreen({
         autoCapitalize="none"
       />
       <View style={styles.passwordChecklist} accessibilityLiveRegion="polite">
-        <Text variant="labelSm" color={colors.textSecondary}>Password strength</Text>
+        <Text variant="labelSm" color={glass.muted}>Password strength</Text>
         <View style={styles.checkGrid}>
           {passwordChecks.map((check) => (
             <View key={check.label} style={styles.checkItem}>
-              <Icon name={check.valid ? 'check-circle' : 'radio-button-unchecked'} size={15} color={check.valid ? colors.success : colors.textDisabled} />
-              <Text variant="bodySm" color={check.valid ? colors.success : colors.textMuted}>{check.label}</Text>
+              <Icon name={check.valid ? 'check-circle' : 'radio-button-unchecked'} size={15} color={check.valid ? glass.accent : glass.placeholder} />
+              <Text variant="bodySm" color={check.valid ? glass.accent : glass.muted}>{check.label}</Text>
             </View>
           ))}
         </View>
@@ -138,7 +183,7 @@ export default function RegisterScreen({
         onSubmitEditing={() => onSubmit()}
       />
       {confirmPassword.length > 0 && password !== confirmPassword ? (
-        <Text variant="bodySm" color={colors.danger} style={styles.mismatch}>Passwords do not match.</Text>
+        <Text variant="bodySm" color={glass.error} style={styles.mismatch}>Passwords do not match.</Text>
       ) : null}
 
       <FormError message={submitError} />
@@ -160,4 +205,7 @@ const styles = StyleSheet.create({
   mismatch: { marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
   phoneHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
   phoneHintText: { flex: 1 },
+  services: { gap: spacing.sm, marginBottom: spacing.md },
+  serviceOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  servicesError: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
 });

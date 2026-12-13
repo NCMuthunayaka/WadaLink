@@ -16,3 +16,11 @@ def mark_read(notification_id: int, db: Session = Depends(get_db), user: User = 
     notification = db.query(Notification).filter_by(notification_id=notification_id, user_id=user.user_id).first()
     if notification: notification.is_read = True; db.commit()
     return {'id': notification_id, 'read': True}
+
+@router.post('/read-all')
+def mark_all_read(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    updated = db.query(Notification).filter_by(user_id=user.user_id, is_read=False).update(
+        {Notification.is_read: True}, synchronize_session=False
+    )
+    db.commit()
+    return {'updated': updated}

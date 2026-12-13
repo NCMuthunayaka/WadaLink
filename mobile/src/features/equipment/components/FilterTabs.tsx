@@ -22,6 +22,8 @@ export default function FilterTabs({ tabs, active, onSelect }: FilterTabsProps) 
         return (
           <TouchableOpacity
             key={tab.filter}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isActive }}
             onPress={() => onSelect(tab.filter)}
             activeOpacity={0.7}
             style={[styles.pill, isActive && styles.pillActive]}
@@ -49,6 +51,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   pill: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
@@ -81,7 +84,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeActive: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: colors.primaryContainer,
   },
   badgeText: {
     fontSize: fontSize.xs,

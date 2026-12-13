@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
 import { colors, gradients, radius, shadow, sizes, spacing } from '@/constants/theme';
+import { glass, useGlassForm } from './FormAppearance';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'ai';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -42,23 +43,23 @@ const variantStyles: Record<ButtonVariant, { container: ViewStyle; color: string
   ai: { container: { overflow: 'hidden' }, color: colors.onPrimary },
 };
 
-// lg = main CTA (48px), md = card actions (40px), sm = inline actions (32px)
+// All actions retain a 48px touch target; sizes adjust visual emphasis.
 const sizeStyles: Record<
   ButtonSize,
   { container: ViewStyle; iconSize: number; text: 'labelMd' | 'labelLg' }
 > = {
   sm: {
-    container: { minHeight: 32, paddingHorizontal: spacing.md, borderRadius: radius.sm },
+    container: { minHeight: sizes.button, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
     iconSize: 16,
     text: 'labelMd',
   },
   md: {
-    container: { minHeight: sizes.buttonCompact, paddingHorizontal: spacing.base, borderRadius: radius.md },
+    container: { minHeight: sizes.button, paddingHorizontal: spacing.base, paddingVertical: spacing.sm, borderRadius: radius.md },
     iconSize: 18,
     text: 'labelLg',
   },
   lg: {
-    container: { minHeight: sizes.button, paddingHorizontal: spacing.xl, borderRadius: radius.md },
+    container: { minHeight: sizes.button, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, borderRadius: radius.md },
     iconSize: 20,
     text: 'labelLg',
   },
@@ -77,7 +78,11 @@ export default function Button({
   textStyle,
   fullWidth = false,
 }: ButtonProps) {
-  const v = variantStyles[variant];
+  const isGlass = useGlassForm();
+  const v = isGlass && variant !== 'ai' ? {
+    container: { backgroundColor: variant === 'primary' || variant === 'secondary' ? glass.selected : glass.field, borderWidth: 1, borderColor: variant === 'secondary' ? glass.accent : glass.border },
+    color: variant === 'danger' ? glass.error : glass.text,
+  } : variantStyles[variant];
   const s = sizeStyles[size];
   const isDisabled = disabled || loading;
 
@@ -114,7 +119,7 @@ export default function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={s.iconSize} color={v.color} style={styles.iconLeft} /> : null}
-          <Text variant={s.text} color={v.color} style={textStyle}>
+          <Text variant={s.text} color={v.color} style={[{ flexShrink: 1, textAlign: 'center' }, textStyle]}>
             {label}
           </Text>
           {trailingIcon ? (

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Button from '@/components/ui/Button';
-import Icon from '@/components/ui/Icon';
+import StateArtwork from './StateArtwork';
 import Text from '@/components/ui/Text';
 import { colors, spacing } from '@/constants/theme';
 
@@ -18,9 +18,7 @@ export default function ErrorState({
 }: ErrorStateProps) {
   return (
     <View style={styles.container}>
-      <View style={styles.errorIcon}>
-        <Icon name="error-outline" size={34} color={colors.danger} />
-      </View>
+      <StateArtwork kind="error" />
       <Text variant="headlineSm" style={styles.title}>
         {title}
       </Text>
@@ -41,7 +39,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   title: { marginTop: spacing.base },
-  errorIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.dangerLight },
   message: { marginTop: spacing.xs, textAlign: 'center' },
   button: { marginTop: spacing.xl },
 });

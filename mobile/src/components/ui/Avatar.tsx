@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Icon from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
@@ -23,12 +23,13 @@ function initials(name?: string): string {
 }
 
 export default function Avatar({ uri, name, size = 48, verified = false }: AvatarProps) {
+  const [failedUri, setFailedUri] = useState<string>();
   const dimension = { width: size, height: size, borderRadius: size / 2 };
 
   return (
     <View style={{ width: size, height: size }}>
-      {uri ? (
-        <Image source={{ uri }} style={dimension} accessibilityLabel={name} />
+      {uri && uri !== failedUri ? (
+        <Image source={{ uri }} style={dimension} accessibilityLabel={name} onError={() => setFailedUri(uri)} />
       ) : (
         <View style={[styles.fallback, dimension]}>
           <Text variant="labelLg" color={colors.primary} style={{ fontSize: size * 0.38 }}>

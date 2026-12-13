@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Literal, Optional
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -7,21 +7,23 @@ class ReservationCreate(BaseModel):
     equipment_id: int
     start_date: datetime
     end_date: datetime
-    pickup_location: Optional[str] = None
-    return_location: Optional[str] = None
-    notes: Optional[str] = None
+    handover_method: Literal["pickup", "delivery"] = "pickup"
+    handover_location: Optional[str] = Field(default=None, max_length=500)
+    customer_note: Optional[str] = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
     def validate_dates(self):
         if self.end_date <= self.start_date:
             raise ValueError("end_date must be strictly after start_date")
+        if self.handover_method == "delivery" and not (self.handover_location or "").strip():
+            raise ValueError("A delivery address is required")
         return self
 
 
 class ReservationStatusUpdate(BaseModel):
     status: str = Field(
         ...,
-        description="Allowed statuses: 'reserved', 'in_rent', 'return_pending', 'returned', 'cancelled'"
+        description="Allowed statuses: 'reserved' (provider accepts), 'in_rent', 'return_pending', 'returned', 'cancelled'"
     )
     notes: Optional[str] = None
 
@@ -40,6 +42,13 @@ class ReservationResponse(BaseModel):
     total_price: float
     hold_amount: float
     delivery_fee: float
+    handover_method: str = "pickup"
+    handover_location: Optional[str] = None
+    customer_note: Optional[str] = None
+    owner_name: Optional[str] = None
+    owner_business_name: Optional[str] = None
+    owner_phone: Optional[str] = None
+    renter_phone: Optional[str] = None
     status: str
     pickup_location: Optional[str] = None
     return_location: Optional[str] = None

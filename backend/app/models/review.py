@@ -15,15 +15,27 @@ class Review(Base):
     __tablename__ = "reviews"
     __table_args__ = (
         UniqueConstraint("request_id", "reviewer_id", name="uq_review_request_reviewer"),
+        UniqueConstraint("reservation_id", "reviewer_id", name="uq_review_reservation_reviewer"),
+        CheckConstraint(
+            "(request_id IS NOT NULL AND reservation_id IS NULL) OR "
+            "(request_id IS NULL AND reservation_id IS NOT NULL)",
+            name="chk_review_one_interaction",
+        ),
         CheckConstraint("rating BETWEEN 1 AND 5", name="chk_rev_rating"),
         CheckConstraint("reviewer_id <> reviewee_id", name="chk_rev_not_self"),
     )
 
     review_id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True, autoincrement=True)
-    request_id: Mapped[int] = mapped_column(
+    request_id: Mapped[Optional[int]] = mapped_column(
         BigIntUnsigned,
         ForeignKey("service_requests.request_id", ondelete="CASCADE", onupdate="CASCADE"),
-        nullable=False,
+        nullable=True,
+    )
+    reservation_id: Mapped[Optional[int]] = mapped_column(
+        BigIntUnsigned,
+        ForeignKey("equipment_reservations.reservation_id", ondelete="CASCADE", onupdate="CASCADE"),
+        nullable=True,
+        index=True,
     )
     reviewer_id: Mapped[int] = mapped_column(
         BigIntUnsigned,
@@ -40,7 +52,7 @@ class Review(Base):
     comment: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
-    request: Mapped["ServiceRequest"] = relationship(back_populates="reviews")
+    request: Mapped[Optional["ServiceRequest"]] = relationship(back_populates="reviews")
     # Two FKs to users -> foreign_keys must be explicit
     reviewer: Mapped["User"] = relationship(
         back_populates="reviews_written", foreign_keys=[reviewer_id]

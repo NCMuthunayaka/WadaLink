@@ -1,8 +1,9 @@
 import enum
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, TimestampMixin, db_enum
@@ -76,6 +77,8 @@ class ServiceRequest(TimestampMixin, Base):
         server_default=UrgencyLevel.MEDIUM.value,
     )
     address: Mapped[str] = mapped_column(String(255), nullable=False)
+    preferred_date: Mapped[Optional[date]] = mapped_column(Date)
+    preferred_time_slot: Mapped[Optional[str]] = mapped_column(String(50))
     latitude: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 7))
     longitude: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 7))
     budget_min: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))

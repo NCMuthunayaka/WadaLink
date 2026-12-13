@@ -8,6 +8,11 @@ export interface ServiceCategory {
   parentId?: ID;
 }
 
+export interface PopularServiceCategory extends ServiceCategory {
+  requestCount: number;
+  sharePercent: number;
+}
+
 // Mirrors service_requests.urgency. The design offers three of these:
 // Standard = medium, Urgent = high, Emergency = emergency.
 export const URGENCY_LEVELS = ['low', 'medium', 'high', 'emergency'] as const;
@@ -21,11 +26,14 @@ export interface ServiceRequest {
   id: ID;
   customerId: ID;
   categoryId?: ID;
+  needsManualReview?: boolean;
   selectedProviderId?: ID;
   title: string; // max 200
   description: string;
   urgency: Urgency;
   address: string; // max 255
+  preferredDate?: string;
+  preferredTimeSlot?: string;
   latitude?: number;
   longitude?: number;
   budgetMin?: number;
@@ -36,11 +44,16 @@ export interface ServiceRequest {
 }
 
 export interface NewRequestInput {
-  categoryId: ID;
+  categoryId?: ID;
+  manualReview?: boolean;
   title: string;
   description: string;
   urgency: Urgency;
   address: string;
+  latitude?: number;
+  longitude?: number;
+  preferredDate?: string;
+  preferredTimeSlot?: string;
   budgetMin?: number;
   budgetMax?: number;
 }
@@ -53,7 +66,7 @@ export type ClassificationStatus = 'success' | 'failed' | 'fallback';
  * output_json so the AI result screen can render it.
  */
 export interface AIClassification {
-  layer?: 'model' | 'llm' | 'keyword' | 'user';
+  layer?: 'model' | 'llm' | 'keyword' | 'user' | 'admin';
   requestId: ID;
   categoryId?: ID;
   categoryName: string;
