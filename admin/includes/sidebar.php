@@ -100,7 +100,7 @@ $pendingCount = getPendingProvidersCount();
           <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
         </div>
       </div>
-      <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) showToast('Session locked.', 'error');">
+      <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='logout.php';">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
           <polyline points="16 17 21 12 16 7"></polyline>

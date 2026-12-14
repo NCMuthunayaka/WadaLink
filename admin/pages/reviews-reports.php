@@ -6,10 +6,37 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/config.php';
+requireAdminAuth();
 
 $currentPage = 'reviews';
 $pendingCount = getPendingProvidersCount();
-$reviews = $_SESSION['wedalink_reviews_reports'] ?? [];
+$apiRes = wedalink_api('GET', '/admin/reviews');
+$rawReviews = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+$reviews = array_map(static function (array $rev): array {
+    $stars = (int)($rev['rating'] ?? 5);
+    $isFlagged = !empty($rev['isFlagged']);
+    $createdAt = !empty($rev['createdAt']) ? strtotime((string)$rev['createdAt']) : false;
+    return [
+        'id' => (string)($rev['code'] ?? ('REV-' . ($rev['reviewId'] ?? '0'))),
+        'rating' => number_format((float)$stars, 1),
+        'rating_type' => $isFlagged ? 'Flagged' : ($stars >= 4 ? 'Verified' : 'Low Rating'),
+        'stars' => $stars,
+        'is_flagged' => $isFlagged,
+        'flag_title' => (string)($rev['flagTitle'] ?? ''),
+        'author_name' => (string)($rev['authorName'] ?? 'User'),
+        'author_role' => ucfirst((string)($rev['authorRole'] ?? 'Customer')),
+        'author_color' => '',
+        'target_name' => (string)($rev['targetName'] ?? 'Provider'),
+        'target_role' => ucfirst((string)($rev['targetRole'] ?? 'Provider')),
+        'target_color' => 'blue',
+        'job_id' => (string)($rev['requestId'] ?? ($rev['reservationId'] ?? '0')),
+        'review_text' => (string)($rev['comment'] ?? ''),
+        'time_location' => $createdAt ? date('d M Y, h:i A', $createdAt) : 'Recently',
+        'payment_info' => '',
+        'alert_info' => (string)($rev['alertInfo'] ?? ''),
+        'status' => (string)($rev['moderationStatus'] ?? 'approved'),
+    ];
+}, $rawReviews);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +128,7 @@ $reviews = $_SESSION['wedalink_reviews_reports'] ?? [];
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) showToast('Session locked.', 'error');">
+        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>

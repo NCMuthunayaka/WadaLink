@@ -6,10 +6,32 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/config.php';
+requireAdminAuth();
 
 $currentPage = 'equipment';
 $pendingCount = getPendingProvidersCount();
-$equipmentFleet = $_SESSION['wedalink_equipment_fleet'] ?? [];
+$apiRes = wedalink_api('GET', '/admin/equipment');
+$rawEquipment = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+$equipmentFleet = array_map(static function (array $eq): array {
+    $status = (string)($eq['status'] ?? 'available');
+    $uiStatus = $status === 'return_pending' ? 'inspection' : $status;
+    return [
+        'id' => (string)($eq['code'] ?? ('EQ-' . ($eq['equipmentId'] ?? '0'))),
+        'title' => (string)($eq['title'] ?? 'Equipment'),
+        'model' => (string)($eq['model'] ?? ''),
+        'category' => (string)($eq['category'] ?? 'General'),
+        'price' => 'LKR ' . number_format((float)($eq['dailyRate'] ?? 0), 0),
+        'image' => (string)($eq['imageUrl'] ?: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80'),
+        'owner' => (string)($eq['ownerName'] ?? 'Provider'),
+        'location' => (string)($eq['location'] ?? 'Sri Lanka'),
+        'district' => (string)($eq['district'] ?? ''),
+        'meta_label' => 'Status',
+        'meta_val' => ucwords(str_replace('_', ' ', $status)),
+        'status' => $uiStatus,
+        'is_flagged' => !empty($eq['isFlagged']),
+        'flag_reason' => (string)($eq['flagReason'] ?? ''),
+    ];
+}, $rawEquipment);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +123,7 @@ $equipmentFleet = $_SESSION['wedalink_equipment_fleet'] ?? [];
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) showToast('Session locked.', 'error');">
+        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>

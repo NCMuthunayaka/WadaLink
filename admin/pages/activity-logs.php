@@ -5,10 +5,47 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/config.php';
+requireAdminAuth();
 
 $currentPage = 'logs';
 $pendingCount = getPendingProvidersCount();
-$auditLogs = $_SESSION['wedalink_audit_logs'] ?? [];
+$apiRes = wedalink_api('GET', '/admin/logs');
+$rawLogs = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+$auditLogs = array_map(static function (array $log): array {
+    $createdAt = !empty($log['createdAt']) ? strtotime((string)$log['createdAt']) : false;
+    $cat = (string)($log['category'] ?? 'moderation');
+    $variant = match ($cat) {
+        'approvals' => 'success',
+        'suspensions' => 'danger',
+        'reviews' => 'warning',
+        default => 'info',
+    };
+    $icon = match ($cat) {
+        'approvals' => 'shield-check',
+        'suspensions' => 'alert',
+        'reviews' => 'eye-off',
+        default => 'check-circle',
+    };
+    return [
+        'log_id' => (string)($log['code'] ?? ('#LOG-' . ($log['logId'] ?? '0'))),
+        'timestamp_main' => $createdAt ? date('d M Y, h:i A', $createdAt) : 'Just now',
+        'timestamp_sub' => 'UTC+5:30 Colombo',
+        'date_range' => 'today',
+        'admin_name' => (string)($log['adminName'] ?? 'System Admin'),
+        'admin_initials' => (string)($log['adminInitials'] ?? 'AA'),
+        'admin_color' => 'blue',
+        'admin_role' => 'System Admin',
+        'action_label' => (string)($log['actionLabel'] ?? 'Action'),
+        'action_variant' => $variant,
+        'action_icon' => $icon,
+        'category' => $cat,
+        'target_title' => (string)($log['targetTitle'] ?? ''),
+        'target_sub' => (string)($log['targetSub'] ?? ''),
+        'notes' => (string)($log['notes'] ?? ''),
+        'status' => ucfirst((string)($log['status'] ?? 'completed')),
+        'status_variant' => $variant,
+    ];
+}, $rawLogs);
 
 function renderAuditActionIcon(string $icon): string {
     switch ($icon) {
@@ -118,7 +155,7 @@ function renderAuditActionIcon(string $icon): string {
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) showToast('Session locked.', 'error');">
+        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>

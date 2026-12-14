@@ -6,10 +6,35 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/config.php';
+requireAdminAuth();
 
 $currentPage = 'approvals';
 $pendingCount = getPendingProvidersCount();
-$providers = $_SESSION['wedalink_providers'] ?? [];
+$apiRes = wedalink_api('GET', '/admin/providers');
+$rawProviders = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+$providers = array_map(static function (array $p): array {
+    $createdAt = !empty($p['createdAt']) ? strtotime((string)$p['createdAt']) : false;
+    return [
+        'id' => (int)($p['providerId'] ?? 0),
+        'initials' => (string)($p['initials'] ?? 'WL'),
+        'initials_color' => 'blue',
+        'name' => (string)($p['name'] ?? 'Provider'),
+        'nic' => (string)($p['nic'] ?? '—'),
+        'trade' => (string)($p['trade'] ?? 'General'),
+        'specialization' => (string)($p['specialization'] ?? ''),
+        'location' => (string)($p['location'] ?? ($p['city'] ?? 'Sri Lanka')),
+        'city' => (string)($p['city'] ?? ''),
+        'province' => (string)($p['province'] ?? 'Western Province'),
+        'phone' => (string)($p['phone'] ?? '—'),
+        'experience' => ((int)($p['experienceYears'] ?? 0)) . ' Years',
+        'registered_day' => $createdAt ? date('d M Y', $createdAt) : 'Recently',
+        'registered_time' => $createdAt ? date('h:i A', $createdAt) : '—',
+        'nic_status' => (string)($p['nicStatus'] ?? 'Pending Check'),
+        'nic_verified' => !empty($p['nicVerified']),
+        'police_clearance' => (string)($p['policeClearance'] ?? 'Pending'),
+        'status' => (string)($p['status'] ?? 'pending'),
+    ];
+}, $rawProviders);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +126,7 @@ $providers = $_SESSION['wedalink_providers'] ?? [];
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) showToast('Session locked.', 'error');">
+        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>

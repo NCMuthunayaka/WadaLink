@@ -6,10 +6,41 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/config.php';
+requireAdminAuth();
 
 $currentPage = 'listings';
 $pendingCount = getPendingProvidersCount();
-$serviceRequests = $_SESSION['wedalink_service_requests'] ?? [];
+$apiRes = wedalink_api('GET', '/admin/service-requests');
+$rawRequests = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+$serviceRequests = array_map(static function (array $r): array {
+    $isFlagged = !empty($r['isFlagged']);
+    $conf = $r['confidence'] !== null ? round(((float)$r['confidence']) * 100) . '% Match' : 'Manual';
+    $badges = [];
+    if ($isFlagged && !empty($r['flagReason'])) {
+        $badges[] = ['text' => (string)$r['flagReason'], 'type' => 'danger'];
+    } else {
+        $badges[] = ['text' => 'Urgency: ' . ucfirst((string)($r['urgency'] ?? 'medium')), 'type' => 'neutral'];
+    }
+    $createdAt = !empty($r['createdAt']) ? strtotime((string)$r['createdAt']) : false;
+    return [
+        'id' => (string)($r['code'] ?? ('SR-' . ($r['requestId'] ?? '0'))),
+        'time_ago' => $createdAt ? date('d M, h:i A', $createdAt) : 'Recently',
+        'customer_name' => (string)($r['customerName'] ?? 'Customer'),
+        'customer_sub' => (string)($r['city'] ?: ($r['address'] ?? 'Sri Lanka')),
+        'customer_initials' => (string)($r['customerInitials'] ?? 'CU'),
+        'customer_color' => $isFlagged ? 'red' : 'blue',
+        'title' => (string)($r['title'] ?? ''),
+        'badges' => $badges,
+        'category' => (string)($r['category'] ?? 'Uncategorized'),
+        'confidence' => $conf,
+        'confidence_status' => (string)($r['confidenceStatus'] ?? 'success'),
+        'city' => (string)($r['city'] ?? ''),
+        'district' => (string)($r['district'] ?? ''),
+        'urgency' => ucfirst((string)($r['urgency'] ?? 'medium')),
+        'status' => ucwords(str_replace('_', ' ', (string)($r['status'] ?? 'open'))),
+        'is_flagged' => $isFlagged,
+    ];
+}, $rawRequests);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +132,7 @@ $serviceRequests = $_SESSION['wedalink_service_requests'] ?? [];
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) showToast('Session locked.', 'error');">
+        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>

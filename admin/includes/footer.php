@@ -20,12 +20,13 @@ require_once __DIR__ . '/config.php';
       <p style="margin-bottom: 16px; color: var(--secondary-text);">
         System generated audit record for island-wide service requests, technician verifications, and marketplace listing moderation across Western, Central, and North Western provinces in Sri Lanka.
       </p>
+      <?php $footerStats = getDashboardStats(); ?>
       <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 16px;">
         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 13px;">
-          <div>&bull; <strong>Pending Credentials:</strong> <?= getPendingProvidersCount() ?> applicants</div>
-          <div>&bull; <strong>Active Service Jobs:</strong> <?= $_SESSION['wedalink_stats']['active_jobs'] ?? 28 ?> in progress</div>
-          <div>&bull; <strong>Equipment In Circulation:</strong> <?= $_SESSION['wedalink_stats']['active_equipment'] ?? 14 ?> units</div>
-          <div>&bull; <strong>Flagged Arbitrations:</strong> <?= $_SESSION['wedalink_stats']['flagged_reviews'] ?? 2 ?> tickets</div>
+          <div>&bull; <strong>Pending Credentials:</strong> <?= (int)($footerStats['pendingApprovals'] ?? 0) ?> applicants</div>
+          <div>&bull; <strong>Active Service Jobs:</strong> <?= (int)($footerStats['activeJobs'] ?? 0) ?> in progress</div>
+          <div>&bull; <strong>Equipment In Circulation:</strong> <?= (int)($footerStats['activeEquipment'] ?? 0) ?> units</div>
+          <div>&bull; <strong>Flagged Arbitrations:</strong> <?= (int)($footerStats['flaggedReviews'] ?? 0) ?> tickets</div>
         </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">

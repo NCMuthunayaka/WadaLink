@@ -6,11 +6,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/config.php';
+requireAdminAuth();
 
 $currentPage = 'overview';
-$pendingCount = getPendingProvidersCount();
+$stats = getDashboardStats();
+$pendingCount = (int)($stats['pendingApprovals'] ?? 0);
 $categoryCounts = getProviderCategoryCounts();
-$pendingListingsCount = getPendingListingsCount();
+$pendingListingsCount = (int)($stats['pendingListings'] ?? 0);
+
+$pendingProvidersRes = wedalink_api('GET', '/admin/providers?status=pending');
+$pendingProviders = ($pendingProvidersRes['status'] === 200 && is_array($pendingProvidersRes['data'])) ? $pendingProvidersRes['data'] : [];
+
+$recentLogsRes = wedalink_api('GET', '/admin/logs?limit=3');
+$recentLogs = ($recentLogsRes['status'] === 200 && is_array($recentLogsRes['data'])) ? $recentLogsRes['data'] : [];
+$provinces = is_array($stats['provinces'] ?? null) ? $stats['provinces'] : ['Western' => 0, 'Central' => 0, 'North Western' => 0];
 
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/sidebar.php';
@@ -88,7 +97,7 @@ require_once __DIR__ . '/includes/sidebar.php';
           </div>
           <span class="metric-status-badge green">Active</span>
         </div>
-        <div class="metric-value"><?= $_SESSION['wedalink_stats']['active_jobs'] ?? 28 ?></div>
+        <div class="metric-value"><?= (int)($stats['activeJobs'] ?? 0) ?></div>
         <div class="metric-title">Active Service Jobs</div>
         <div class="metric-subtext">Electricians, Plumbers, AC Technicians</div>
       </article>
@@ -103,7 +112,7 @@ require_once __DIR__ . '/includes/sidebar.php';
           </div>
           <span class="metric-status-badge gray">In Circulation</span>
         </div>
-        <div class="metric-value"><?= $_SESSION['wedalink_stats']['active_equipment'] ?? 14 ?></div>
+        <div class="metric-value"><?= (int)($stats['activeEquipment'] ?? 0) ?></div>
         <div class="metric-title">Active Equipment Rentals</div>
         <div class="metric-subtext">Available / Reserved / Returned</div>
       </article>
@@ -119,7 +128,7 @@ require_once __DIR__ . '/includes/sidebar.php';
           </div>
           <span class="metric-status-badge red">Review Required</span>
         </div>
-        <div class="metric-value"><?= $_SESSION['wedalink_stats']['flagged_reviews'] ?? 2 ?></div>
+        <div class="metric-value"><?= (int)($stats['flaggedReviews'] ?? 0) ?></div>
         <div class="metric-title">Flagged Reviews &amp; Chats</div>
         <div class="metric-subtext">Reported user issues needing arbitration</div>
       </article>
@@ -144,24 +153,33 @@ require_once __DIR__ . '/includes/sidebar.php';
         </div>
 
         <div class="providers-list" id="providers-list-container">
-          <?php foreach ($_SESSION['wedalink_providers'] as $p): ?>
-            <?php if ($p['status'] !== 'pending') continue; ?>
+          <?php if (empty($pendingProviders)): ?>
+            <p style="padding: 16px; color: var(--secondary-text);">No pending provider applications.</p>
+          <?php endif; ?>
+          <?php foreach ($pendingProviders as $p): ?>
+            <?php
+              $pid = (int)($p['providerId'] ?? 0);
+              $pName = (string)($p['name'] ?? 'Provider');
+              $pInitials = (string)($p['initials'] ?? 'WL');
+              $pTrade = (string)($p['trade'] ?? 'General');
+              $pLocation = (string)($p['location'] ?? ($p['city'] ?? 'Sri Lanka'));
+              $pPhone = (string)($p['phone'] ?? '—');
+              $pExp = ((int)($p['experienceYears'] ?? 0)) . ' Years';
+              $pNicVerified = !empty($p['nicVerified']);
+              $pCreated = !empty($p['createdAt']) ? date('d M, h:i A', strtotime((string)$p['createdAt'])) : 'Recently';
+            ?>
             <div 
               class="provider-item-card" 
-              id="provider-card-<?= $p['id'] ?>"
-              data-trade="<?= htmlspecialchars($p['trade']) ?>"
+              id="provider-card-<?= $pid ?>"
+              data-trade="<?= htmlspecialchars($pTrade) ?>"
             >
               <div class="provider-card-header">
                 <div class="provider-identity-group">
-                  <img 
-                    src="<?= htmlspecialchars($p['avatar']) ?>" 
-                    alt="<?= htmlspecialchars($p['name']) ?>" 
-                    class="provider-avatar"
-                  >
+                  <div class="user-avatar-circle" style="width: 42px; height: 42px; flex-shrink: 0;"><?= htmlspecialchars($pInitials) ?></div>
                   <div>
                     <div class="provider-name-row">
-                      <span class="provider-name"><?= htmlspecialchars($p['name']) ?></span>
-                      <?php if ($p['nic_verified']): ?>
+                      <span class="provider-name"><?= htmlspecialchars($pName) ?></span>
+                      <?php if ($pNicVerified): ?>
                         <!-- Blue verified checkmark icon -->
                         <svg class="verified-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
@@ -176,14 +194,14 @@ require_once __DIR__ . '/includes/sidebar.php';
                       <?php endif; ?>
                     </div>
                     <div class="provider-meta-row">
-                      <?= htmlspecialchars($p['trade']) ?> &bull; <?= htmlspecialchars($p['location']) ?>
+                      <?= htmlspecialchars($pTrade) ?> &bull; <?= htmlspecialchars($pLocation) ?>
                     </div>
                   </div>
                 </div>
 
                 <div class="provider-time-col">
                   <span class="time-label">Registered</span>
-                  <span class="time-value"><?= htmlspecialchars($p['registered_time']) ?></span>
+                  <span class="time-value"><?= htmlspecialchars($pCreated) ?></span>
                 </div>
               </div>
 
@@ -191,16 +209,16 @@ require_once __DIR__ . '/includes/sidebar.php';
               <div class="provider-details-grid">
                 <div class="detail-item-col">
                   <span class="detail-key">Phone Contact</span>
-                  <span class="detail-val"><?= htmlspecialchars($p['phone']) ?></span>
+                  <span class="detail-val"><?= htmlspecialchars($pPhone) ?></span>
                 </div>
                 <div class="detail-item-col">
                   <span class="detail-key">Field Experience</span>
-                  <span class="detail-val"><?= htmlspecialchars($p['experience']) ?></span>
+                  <span class="detail-val"><?= htmlspecialchars($pExp) ?></span>
                 </div>
                 <div class="detail-item-col">
                   <span class="detail-key">NIC Status</span>
                   <span class="detail-val">
-                    <?php if ($p['nic_verified']): ?>
+                    <?php if ($pNicVerified): ?>
                       <span class="status-check-doc">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px;">
                           <polyline points="20 6 9 17 4 12"></polyline>
@@ -213,7 +231,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                           <circle cx="12" cy="12" r="10"></circle>
                           <polyline points="12 6 12 12 14 14"></polyline>
                         </svg>
-                        Police Clearance Pending
+                        <?= htmlspecialchars((string)($p['policeClearance'] ?? 'Pending Check')) ?>
                       </span>
                     <?php endif; ?>
                   </span>
@@ -225,7 +243,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <button 
                   type="button" 
                   class="btn-reject-action" 
-                  onclick="rejectProvider(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>')"
+                  onclick="rejectProvider(<?= $pid ?>, '<?= addslashes($pName) ?>')"
                 >
                   <span>&times;</span>
                   <span>Reject</span>
@@ -233,7 +251,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <button 
                   type="button" 
                   class="btn-approve-action" 
-                  onclick="approveProvider(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>')"
+                  onclick="approveProvider(<?= $pid ?>, '<?= addslashes($pName) ?>')"
                 >
                   <span>&check;</span>
                   <span>Approve Provider</span>
@@ -266,7 +284,7 @@ require_once __DIR__ . '/includes/sidebar.php';
           </div>
 
           <div class="moderation-items-list">
-            <?php foreach ($_SESSION['wedalink_listings'] as $item): ?>
+            <?php foreach ([] as $item): ?>
               <?php if ($item['status'] !== 'pending') continue; ?>
               <article class="moderation-item" id="listing-item-<?= htmlspecialchars($item['id']) ?>">
                 <div class="moderation-item-top">
@@ -334,15 +352,23 @@ require_once __DIR__ . '/includes/sidebar.php';
           </div>
 
           <div class="admin-logs-timeline" id="admin-logs-timeline">
-            <?php foreach (array_slice($_SESSION['wedalink_logs'], 0, 3) as $log): ?>
+            <?php if (empty($recentLogs)): ?>
+              <p style="font-size: 13px; color: var(--secondary-text);">No admin activity logged yet.</p>
+            <?php endif; ?>
+            <?php foreach ($recentLogs as $log): ?>
+              <?php
+                $logAction = ($log['actionLabel'] ?? 'Action') . ': ' . ($log['targetTitle'] ?? '');
+                $logTime = !empty($log['createdAt']) ? date('h:i A', strtotime((string)$log['createdAt'])) : 'Just now';
+                $logDetail = $log['notes'] ?: ($log['targetSub'] ?? '');
+              ?>
               <div class="log-timeline-entry">
                 <div class="log-dot-circle"></div>
                 <div class="log-content-body">
                   <div class="log-header-line">
-                    <span class="log-action-text"><?= htmlspecialchars($log['action']) ?></span>
-                    <span class="log-timestamp"><?= htmlspecialchars($log['time']) ?></span>
+                    <span class="log-action-text"><?= htmlspecialchars($logAction) ?></span>
+                    <span class="log-timestamp"><?= htmlspecialchars($logTime) ?></span>
                   </div>
-                  <div class="log-subtext"><?= htmlspecialchars($log['detail']) ?></div>
+                  <div class="log-subtext"><?= htmlspecialchars((string)$logDetail) ?></div>
                 </div>
               </div>
             <?php endforeach; ?>
@@ -371,15 +397,15 @@ require_once __DIR__ . '/includes/sidebar.php';
 
           <div class="provincial-stats-row">
             <div class="provincial-stat-box">
-              <div class="provincial-count"><?= $_SESSION['wedalink_provinces']['Western'] ?? 19 ?></div>
+              <div class="provincial-count"><?= (int)($provinces['Western'] ?? 0) ?></div>
               <div class="provincial-name">Western</div>
             </div>
             <div class="provincial-stat-box">
-              <div class="provincial-count"><?= $_SESSION['wedalink_provinces']['Central'] ?? 6 ?></div>
+              <div class="provincial-count"><?= (int)($provinces['Central'] ?? 0) ?></div>
               <div class="provincial-name">Central</div>
             </div>
             <div class="provincial-stat-box">
-              <div class="provincial-count"><?= $_SESSION['wedalink_provinces']['North Western'] ?? 3 ?></div>
+              <div class="provincial-count"><?= (int)($provinces['North Western'] ?? 0) ?></div>
               <div class="provincial-name">North Western</div>
             </div>
           </div>

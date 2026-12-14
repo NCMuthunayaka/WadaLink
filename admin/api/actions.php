@@ -1,154 +1,143 @@
 <?php
 /**
- * WedaLink Admin Actions API Endpoint
+ * WedaLink Admin Actions Proxy Endpoint (FastAPI-backed)
  */
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
-
 require_once __DIR__ . '/../includes/config.php';
+requireAdminAuth(true);
 
-$action = $_GET['action'] ?? '';
-$id = $_GET['id'] ?? '';
+$action = (string)($_GET['action'] ?? '');
+$id = (string)($_GET['id'] ?? '');
 
-$response = ['success' => false, 'message' => 'Invalid action'];
-
-if ($action === 'approve_provider' && !empty($id)) {
-    $providerId = (int)$id;
-    foreach ($_SESSION['wedalink_providers'] as &$provider) {
-        if ($provider['id'] === $providerId) {
-            $provider['status'] = 'approved';
-            if ($_SESSION['wedalink_stats']['pending_approvals'] > 0) {
-                $_SESSION['wedalink_stats']['pending_approvals']--;
-            }
-            array_unshift($_SESSION['wedalink_logs'], [
-                'id' => time(),
-                'action' => "Admin approved provider {$provider['name']} ({$provider['trade']} - {$provider['location']})",
-                'detail' => 'Verification checklist complete (NVQ Cert validated)',
-                'time' => 'Just now',
-                'type' => 'approval'
-            ]);
-            $response = ['success' => true, 'message' => "Provider #{$providerId} approved."];
-            break;
-        }
+if ($action === 'export_csv') {
+    $res = wedalink_api('GET', '/admin/providers/export', null, true);
+    if ($res['status'] === 401) {
+        requireAdminAuth(true);
     }
-} elseif ($action === 'suspend_provider' && !empty($id)) {
-    $providerId = (int)$id;
-    foreach ($_SESSION['wedalink_providers'] as &$provider) {
-        if ($provider['id'] === $providerId) {
-            $provider['status'] = 'suspended';
-            array_unshift($_SESSION['wedalink_logs'], [
-                'id' => time(),
-                'action' => "Admin suspended provider account {$provider['name']} ({$provider['trade']})",
-                'detail' => 'Compliance audit flag triggered',
-                'time' => 'Just now',
-                'type' => 'suspension'
-            ]);
-            $response = ['success' => true, 'message' => "Provider #{$providerId} suspended."];
-            break;
-        }
-    }
-} elseif ($action === 'export_csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename=wedalink_provider_directory_' . date('Ymd_His') . '.csv');
-    $output = fopen('php://output', 'w');
-    fputcsv($output, ['ID', 'Full Name', 'NIC', 'Trade', 'Specialization', 'Phone', 'City', 'Province', 'Experience', 'Status', 'Registered Date']);
-    foreach ($_SESSION['wedalink_providers'] as $p) {
-        fputcsv($output, [
-            $p['id'],
-            $p['name'],
-            $p['nic'] ?? '',
-            $p['trade'],
-            $p['specialization'] ?? '',
-            $p['phone'],
-            $p['city'] ?? $p['location'],
-            $p['province'] ?? '',
-            $p['experience'],
-            $p['status'],
-            ($p['registered_day'] ?? '') . ' ' . ($p['registered_time'] ?? '')
-        ]);
-    }
-    fclose($output);
+    echo $res['raw'];
     exit;
-} elseif ($action === 'export_audit_csv') {
+}
+
+if ($action === 'export_audit_csv') {
+    $query = http_build_query(array_filter([
+        'category' => $_GET['category'] ?? null,
+        'date_range' => $_GET['date_range'] ?? null,
+    ]));
+    $path = '/admin/logs/export' . ($query !== '' ? '?' . $query : '');
+    $res = wedalink_api('GET', $path, null, true);
+    if ($res['status'] === 401) {
+        requireAdminAuth(true);
+    }
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename=wedalink_audit_trail_' . date('Ymd_His') . '.csv');
-    $output = fopen('php://output', 'w');
-    fputcsv($output, ['Log ID', 'Timestamp (LK)', 'Timezone', 'Admin Name', 'Admin Role', 'Action Performed', 'Category', 'Target Entity', 'Target Details', 'Reason / Operational Notes', 'Status']);
-    foreach (($_SESSION['wedalink_audit_logs'] ?? []) as $log) {
-        fputcsv($output, [
-            $log['log_id'] ?? '',
-            $log['timestamp_main'] ?? '',
-            $log['timestamp_sub'] ?? 'UTC+5:30 Colombo',
-            $log['admin_name'] ?? '',
-            $log['admin_role'] ?? '',
-            $log['action_label'] ?? '',
-            $log['category'] ?? '',
-            $log['target_title'] ?? '',
-            $log['target_sub'] ?? '',
-            $log['notes'] ?? '',
-            $log['status'] ?? '',
-        ]);
-    }
-    fclose($output);
+    echo $res['raw'];
     exit;
-} elseif ($action === 'reject_provider' && !empty($id)) {
+}
+
+header('Content-Type: application/json; charset=utf-8');
+$response = ['success' => false, 'message' => 'Invalid action'];
+
+if ($action === 'approve_provider' && $id !== '') {
     $providerId = (int)$id;
-    $reason = $_GET['reason'] ?? 'Incomplete documentation';
-    foreach ($_SESSION['wedalink_providers'] as &$provider) {
-        if ($provider['id'] === $providerId) {
-            $provider['status'] = 'rejected';
-            if ($_SESSION['wedalink_stats']['pending_approvals'] > 0) {
-                $_SESSION['wedalink_stats']['pending_approvals']--;
-            }
-            array_unshift($_SESSION['wedalink_logs'], [
-                'id' => time(),
-                'action' => "Admin rejected provider {$provider['name']} ({$provider['trade']})",
-                'detail' => "Reason: {$reason}",
-                'time' => 'Just now',
-                'type' => 'rejection'
-            ]);
-            $response = ['success' => true, 'message' => "Provider #{$providerId} rejected."];
-            break;
-        }
-    }
-} elseif ($action === 'approve_listing' && !empty($id)) {
-    foreach ($_SESSION['wedalink_listings'] as &$item) {
-        if ($item['id'] === $id) {
-            $item['status'] = 'approved';
-            array_unshift($_SESSION['wedalink_logs'], [
-                'id' => time(),
-                'action' => "Admin approved listing #{$id}",
-                'detail' => "Published to public marketplace",
-                'time' => 'Just now',
-                'type' => 'listing'
-            ]);
-            $response = ['success' => true, 'message' => "Listing #{$id} approved."];
-            break;
-        }
-    }
-} elseif ($action === 'remove_listing' && !empty($id)) {
-    foreach ($_SESSION['wedalink_listings'] as &$item) {
-        if ($item['id'] === $id) {
-            $item['status'] = 'removed';
-            array_unshift($_SESSION['wedalink_logs'], [
-                'id' => time(),
-                'action' => "Admin removed listing #{$id}",
-                'detail' => "Flagged as duplicate/redundant in node moderation",
-                'time' => 'Just now',
-                'type' => 'removal'
-            ]);
-            $response = ['success' => true, 'message' => "Listing #{$id} removed."];
-            break;
-        }
-    }
-} elseif ($action === 'get_stats') {
+    $res = wedalink_api('POST', "/admin/providers/{$providerId}/approve");
+    $ok = $res['status'] === 200;
     $response = [
-        'success' => true,
-        'stats' => $_SESSION['wedalink_stats'],
-        'pending_providers_count' => getPendingProvidersCount(),
-        'pending_listings_count' => getPendingListingsCount()
+        'success' => $ok,
+        'message' => $ok ? "Provider #{$providerId} approved." : ($res['data']['detail'] ?? 'Failed to approve provider.'),
     ];
+} elseif ($action === 'reject_provider' && $id !== '') {
+    $providerId = (int)$id;
+    $reason = (string)($_GET['reason'] ?? 'Incomplete documentation');
+    $res = wedalink_api('POST', "/admin/providers/{$providerId}/reject", ['reason' => $reason]);
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? "Provider #{$providerId} rejected." : ($res['data']['detail'] ?? 'Failed to reject provider.'),
+    ];
+} elseif ($action === 'suspend_provider' && $id !== '') {
+    $providerId = (int)$id;
+    $reason = (string)($_GET['reason'] ?? 'Compliance audit suspension');
+    $res = wedalink_api('POST', "/admin/providers/{$providerId}/suspend", ['reason' => $reason]);
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? "Provider #{$providerId} suspended." : ($res['data']['detail'] ?? 'Failed to suspend provider.'),
+    ];
+} elseif (($action === 'approve_listing' || $action === 'remove_listing') && $id !== '') {
+    $decision = $action === 'approve_listing' ? 'approve' : 'remove';
+    $numericId = (int)preg_replace('/\D+/', '', $id);
+    $isEquipment = str_starts_with(strtoupper($id), 'EQ-');
+    $path = $isEquipment
+        ? "/admin/equipment/{$numericId}/{$decision}"
+        : "/admin/service-requests/{$numericId}/{$decision}";
+    $res = wedalink_api('POST', $path);
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? "Listing #{$id} updated." : ($res['data']['detail'] ?? 'Failed to update listing.'),
+    ];
+} elseif ($action === 'reassign_category' && $id !== '') {
+    $requestId = (int)preg_replace('/\D+/', '', $id);
+    $categoryId = (int)($_GET['category_id'] ?? 0);
+    $res = wedalink_api('PATCH', "/admin/service-requests/{$requestId}/category", ['category_id' => $categoryId]);
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? 'Category updated.' : ($res['data']['detail'] ?? 'Failed to update category.'),
+        'data' => $res['data'],
+    ];
+} elseif ($action === 'flag_request' && $id !== '') {
+    $requestId = (int)preg_replace('/\D+/', '', $id);
+    $reason = (string)($_GET['reason'] ?? 'Flagged by admin');
+    $res = wedalink_api('POST', "/admin/service-requests/{$requestId}/flag", ['reason' => $reason]);
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? 'Service request flagged.' : ($res['data']['detail'] ?? 'Failed to flag request.'),
+    ];
+} elseif ($action === 'equipment_action' && $id !== '') {
+    $equipmentId = (int)preg_replace('/\D+/', '', $id);
+    $subAction = (string)($_GET['sub_action'] ?? 'approve');
+    $res = wedalink_api('POST', "/admin/equipment/{$equipmentId}/{$subAction}");
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? 'Equipment updated.' : ($res['data']['detail'] ?? 'Failed to update equipment.'),
+    ];
+} elseif ($action === 'review_action' && $id !== '') {
+    $reviewId = (int)preg_replace('/\D+/', '', $id);
+    $subAction = (string)($_GET['sub_action'] ?? 'keep');
+    $reason = $_GET['reason'] ?? null;
+    $body = $reason !== null ? ['reason' => (string)$reason] : null;
+    $res = wedalink_api('POST', "/admin/reviews/{$reviewId}/{$subAction}", $body);
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'message' => $ok ? 'Review moderation updated.' : ($res['data']['detail'] ?? 'Failed to moderate review.'),
+    ];
+} elseif ($action === 'review_chat' && $id !== '') {
+    $reviewId = (int)preg_replace('/\D+/', '', $id);
+    $res = wedalink_api('GET', "/admin/reviews/{$reviewId}/chat");
+    $ok = $res['status'] === 200;
+    $response = [
+        'success' => $ok,
+        'data' => $res['data'],
+    ];
+} elseif ($action === 'get_stats') {
+    $stats = getDashboardStats();
+    $response = [
+        'success' => !empty($stats),
+        'stats' => $stats,
+        'pending_providers_count' => (int)($stats['pendingApprovals'] ?? 0),
+        'pending_listings_count' => (int)($stats['pendingListings'] ?? 0),
+    ];
+}
+
+if (($res['status'] ?? 200) === 401) {
+    requireAdminAuth(true);
 }
 
 echo json_encode($response);
