@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import Boolean, CheckConstraint, Date, ForeignKey, Index, Numeric, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, TimestampMixin, db_enum
@@ -89,6 +89,10 @@ class ServiceRequest(TimestampMixin, Base):
         default=RequestStatus.OPEN,
         server_default=RequestStatus.OPEN.value,
     )
+    city: Mapped[Optional[str]] = mapped_column(String(80))
+    district: Mapped[Optional[str]] = mapped_column(String(80))
+    is_flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    flag_reason: Mapped[Optional[str]] = mapped_column(Text)
 
     # --- parents ---
     customer: Mapped["Customer"] = relationship(back_populates="service_requests")
