@@ -3,7 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, Table, Column
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Index, Integer, Numeric, String, Table, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, TimestampMixin, db_enum
@@ -67,6 +67,14 @@ class Provider(TimestampMixin, Base):
         index=True,
     )
     approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    nic: Mapped[Optional[str]] = mapped_column(String(20))
+    nic_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    nic_status: Mapped[Optional[str]] = mapped_column(String(80))
+    police_clearance: Mapped[Optional[str]] = mapped_column(String(80))
+    trade: Mapped[Optional[str]] = mapped_column(String(80))
+    city: Mapped[Optional[str]] = mapped_column(String(80))
+    province: Mapped[Optional[str]] = mapped_column(String(80))
+    location: Mapped[Optional[str]] = mapped_column(String(120))
 
     # --- users (two FKs to users -> foreign_keys must be explicit) ---
     user: Mapped["User"] = relationship(back_populates="provider", foreign_keys=[provider_id])

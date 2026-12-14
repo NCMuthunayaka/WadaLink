@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, TinyIntUnsigned
@@ -50,6 +50,13 @@ class Review(Base):
     )
     rating: Mapped[int] = mapped_column(TinyIntUnsigned, nullable=False)
     comment: Mapped[Optional[str]] = mapped_column(Text)
+    is_flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    flag_title: Mapped[Optional[str]] = mapped_column(String(150))
+    flag_reason: Mapped[Optional[str]] = mapped_column(Text)
+    moderation_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="approved", server_default="approved"
+    )
+    alert_info: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
     request: Mapped[Optional["ServiceRequest"]] = relationship(back_populates="reviews")
