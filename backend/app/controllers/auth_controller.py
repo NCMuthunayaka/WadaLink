@@ -11,6 +11,7 @@ from app.schemas.auth_schema import (
 from app.services.auth_service import (
     register_user,
     authenticate_user,
+    authenticate_admin,
 )
 
 
@@ -38,6 +39,17 @@ def login_controller(
         db=db,
         login_data=login_data,
     )
+
+def admin_login_controller(
+    login_data: LoginRequest,
+    db: Session,
+) -> AuthResponse:
+    """Authenticate an administrator and return an access token."""
+    return authenticate_admin(
+        db=db,
+        login_data=login_data,
+    )
+
 
 def get_me_controller(current_user: User) -> UserResponse:
     """Return the authenticated user's public details."""

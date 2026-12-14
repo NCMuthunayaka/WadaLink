@@ -14,6 +14,7 @@ from app.schemas.auth_schema import (
 from app.controllers.auth_controller import (
     register_controller,
     login_controller,
+    admin_login_controller,
     get_me_controller,
 )
 
@@ -55,6 +56,22 @@ def login(
     Log in and receive a JWT access token.
     """
     return login_controller(
+        login_data=login_data,
+        db=db,
+    )
+
+
+@router.post(
+    "/admin/login",
+    response_model=AuthResponse,
+    status_code=status.HTTP_200_OK,
+)
+def admin_login(
+    login_data: LoginRequest,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """Log in as an administrator and receive a JWT access token."""
+    return admin_login_controller(
         login_data=login_data,
         db=db,
     )
