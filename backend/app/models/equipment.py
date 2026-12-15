@@ -2,7 +2,7 @@ import enum
 from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, JSON, Numeric, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, JSON, Numeric, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, TimestampMixin, db_enum
@@ -61,6 +61,13 @@ class Equipment(TimestampMixin, Base):
         default=EquipmentStatus.AVAILABLE,
         server_default=EquipmentStatus.AVAILABLE.value,
     )
+    model: Mapped[Optional[str]] = mapped_column(String(100))
+    brand: Mapped[Optional[str]] = mapped_column(String(100))
+    location: Mapped[Optional[str]] = mapped_column(String(120))
+    district: Mapped[Optional[str]] = mapped_column(String(80))
+    is_flagged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    flag_reason: Mapped[Optional[str]] = mapped_column(Text)
+    lockbox_pin: Mapped[Optional[str]] = mapped_column(String(20))
 
     owner: Mapped["Provider"] = relationship(back_populates="equipment")
     reservations: Mapped[List["EquipmentReservation"]] = relationship(back_populates="equipment")

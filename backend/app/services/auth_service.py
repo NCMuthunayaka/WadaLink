@@ -173,3 +173,17 @@ def authenticate_user(
         token_type="bearer",
         user=UserResponse.model_validate(user),
     )
+
+
+def authenticate_admin(
+    db: Session,
+    login_data: LoginRequest,
+) -> AuthResponse:
+    """Authenticate an administrator account and return a JWT access token."""
+    auth_response = authenticate_user(db=db, login_data=login_data)
+    if auth_response.user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required",
+        )
+    return auth_response

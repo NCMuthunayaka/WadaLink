@@ -56,18 +56,20 @@ def upgrade() -> None:
         "service_appointments",
         ["provider_id", "status"],
     )
+    bind = op.get_bind()
+    status_cast = "::appointment_status" if bind.dialect.name == "postgresql" else ""
     op.execute(
-        """
+        f"""
         INSERT INTO service_appointments
             (request_id, quotation_id, customer_id, provider_id, scheduled_at, status)
         SELECT request.request_id, quote.quotation_id, request.customer_id,
                quote.provider_id, quote.available_from,
-               CASE request.status
+               (CASE request.status
                    WHEN 'in_progress' THEN 'in_progress'
                    WHEN 'completed' THEN 'completed'
                    WHEN 'cancelled' THEN 'cancelled'
                    ELSE 'booked'
-               END
+               END){status_cast}
         FROM service_requests AS request
         JOIN quotations AS quote
           ON quote.request_id = request.request_id
