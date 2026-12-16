@@ -213,7 +213,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <button 
                   type="button" 
                   class="btn-reject-action" 
-                  onclick="rejectProvider(<?= $pid ?>, '<?= addslashes($pName) ?>')"
+                  onclick="rejectProvider(<?= $pid ?>, <?= htmlspecialchars(json_encode($pName), ENT_QUOTES, "UTF-8") ?>)"
                 >
                   <span>&times;</span>
                   <span>Reject</span>
@@ -221,7 +221,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <button 
                   type="button" 
                   class="btn-approve-action" 
-                  onclick="approveProvider(<?= $pid ?>, '<?= addslashes($pName) ?>')"
+                  onclick="approveProvider(<?= $pid ?>, <?= htmlspecialchars(json_encode($pName), ENT_QUOTES, "UTF-8") ?>)"
                 >
                   <span>&check;</span>
                   <span>Approve</span>
