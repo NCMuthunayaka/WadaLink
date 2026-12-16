@@ -36,6 +36,7 @@ export default function AccountGateScreen() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
   const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
 
   const access = user ? getAccessState(user) : null;
   const gate = access ? GATES[access] : undefined;
@@ -43,11 +44,12 @@ export default function AccountGateScreen() {
 
   const checkStatus = async () => {
     setChecking(true);
+    setError('');
     try {
       await dispatch(refreshUser()).unwrap();
       // If the account was approved, the root navigator moves on by itself.
     } catch {
-      // Keep showing the gate; the person can try again.
+      setError('Could not refresh your account status. Please try again.');
     } finally {
       setChecking(false);
     }
@@ -66,6 +68,7 @@ export default function AccountGateScreen() {
       </Text>
 
       <View style={styles.actions}>
+        {error ? <Text color={colors.danger}>{error}</Text> : null}
         {access === 'provider_pending' ? (
           <Button label="Check status" icon="refresh" size="lg" fullWidth loading={checking} onPress={checkStatus} />
         ) : null}

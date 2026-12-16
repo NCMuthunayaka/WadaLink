@@ -29,6 +29,7 @@ export type CustomerStackParamList = {
 };
 
 export type RootStackParamList = {
+  BookingConfirmation: { requestId: string; quotationId: string };
   MatchingProviders: { requestId: string };
   PublicProviderProfile: { providerId: string; requestId?: string };
   QuotationComparison: { requestId: string };
