@@ -54,7 +54,7 @@ def unregister_device(payload: DeviceRegistration, db: Session = Depends(get_db)
     db.query(PushDevice).filter_by(token=payload.token, user_id=user.user_id).delete()
     db.commit()
     return {'registered': False}
-def item(n): return {'id': n.notification_id, 'type': n.event_type, 'title': n.title, 'body': n.message or '', 'createdAt': n.created_at, 'read': n.is_read}
+def item(n): return {'id': n.notification_id, 'type': n.event_type, 'requestId': str(n.related_request_id) if n.related_request_id else None, 'title': n.title, 'body': n.message or '', 'createdAt': n.created_at, 'read': n.is_read}
 @router.get('')
 def list_notifications(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     return [item(n) for n in db.query(Notification).filter_by(user_id=user.user_id).order_by(Notification.created_at.desc()).limit(100).all()]
