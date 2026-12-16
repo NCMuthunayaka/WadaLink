@@ -143,6 +143,9 @@ export default function JobDetailScreen({
           ) : null}
 
           <View style={styles.actions}>
+            {!provider && ['open', 'assigned', 'in_progress'].includes(item.status) ? (
+              <Button size="lg" variant="outline" label="Rent equipment for this job" onPress={() => navigation.navigate('EquipmentCatalog', { requestId: id })} />
+            ) : null}
             {!provider && item.status === 'open' ? (
               <>
                 <Button size="lg" label="Find matching providers" icon="search" onPress={() => navigation.navigate('MatchingProviders', { requestId: id })} />

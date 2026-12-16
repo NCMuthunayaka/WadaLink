@@ -3,6 +3,7 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
+    plugins: [...(config.plugins || []).filter(plugin => plugin !== 'expo-notifications'), 'expo-notifications'],
     ios: {
       ...config.ios,
       ...(mapsApiKey
@@ -31,6 +32,7 @@ module.exports = ({ config }) => {
     extra: {
       ...config.extra,
       googleMapsConfigured: Boolean(mapsApiKey),
+      ...(process.env.EXPO_PUBLIC_EAS_PROJECT_ID ? { eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID } } : {}),
     },
   };
 };

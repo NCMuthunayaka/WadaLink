@@ -10,6 +10,7 @@ from app.models.customer import Customer
 from app.models.notification import Notification
 from app.models.provider import Provider
 from app.models.user import User
+from app.models.service_request import ServiceRequest, RequestStatus
 from app.schemas.equipment_reservation import ReservationCreate, ReservationResponse, ReservationStatusUpdate
 
 
@@ -55,6 +56,12 @@ class ReservationService:
         renter = db.query(Customer).filter(Customer.customer_id == renter_id).first()
         if not renter:
             raise HTTPException(status_code=403, detail="A customer profile is required to rent equipment")
+        if reservation_in.related_request_id is not None:
+            job = db.get(ServiceRequest, reservation_in.related_request_id)
+            if not job or job.customer_id != renter_id:
+                raise HTTPException(status_code=404, detail="Service request not found")
+            if job.status in {RequestStatus.CANCELLED, RequestStatus.COMPLETED}:
+                raise HTTPException(status_code=409, detail="Only an active service request can be linked")
         equipment = (
             db.query(Equipment)
             .filter(Equipment.equipment_id == reservation_in.equipment_id)
@@ -81,6 +88,7 @@ class ReservationService:
         item = EquipmentReservation(
             equipment_id=equipment.equipment_id,
             renter_customer_id=renter_id,
+            related_request_id=reservation_in.related_request_id,
             start_datetime=reservation_in.start_date,
             end_datetime=reservation_in.end_date,
             daily_rate_snapshot=equipment.daily_rate,
@@ -150,13 +158,17 @@ class ReservationService:
                 status_code=409,
                 detail=f"Cannot change reservation from '{reservation.status.value}' to '{new_status}'",
             )
+        if target_status == ReservationStatus.RESERVED:
+            if cls.check_conflict(db, equipment.equipment_id, reservation.start_datetime,
+                                  reservation.end_datetime, reservation.reservation_id):
+                raise HTTPException(status_code=409, detail="These dates are no longer available")
         reservation.status = target_status
         if status_in.notes:
             reservation.decision_note = status_in.notes.strip()[:2000]
         if target_status == ReservationStatus.RESERVED:
-            reservation.reserved_at = datetime.utcnow()
+            reservation.reserved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         if target_status == ReservationStatus.RETURNED:
-            reservation.returned_at = datetime.utcnow()
+            reservation.returned_at = datetime.now(timezone.utc).replace(tzinfo=None)
         cls._sync_equipment_status(db, equipment)
         db.add(
             Notification(
@@ -181,9 +193,12 @@ class ReservationService:
         ).first()
         if not reservation:
             raise HTTPException(status_code=404, detail="Reservation not found")
+        equipment = db.query(Equipment).filter(Equipment.equipment_id == reservation.equipment_id).with_for_update().populate_existing().first()
+        reservation = db.query(EquipmentReservation).filter(
+            EquipmentReservation.reservation_id == reservation_id
+        ).with_for_update().populate_existing().one()
         if reservation.status not in {ReservationStatus.PENDING, ReservationStatus.RESERVED}:
             raise HTTPException(status_code=409, detail="This reservation can no longer be cancelled")
-        equipment = db.query(Equipment).filter(Equipment.equipment_id == reservation.equipment_id).with_for_update().first()
         reservation.status = ReservationStatus.CANCELLED
         if note:
             reservation.decision_note = note.strip()[:2000]
@@ -262,6 +277,9 @@ class ReservationService:
         return ReservationResponse(
             id=row.reservation_id,
             equipment_id=row.equipment_id,
+            related_request_id=row.related_request_id,
+            overdue=(row.status in {ReservationStatus.IN_RENT, ReservationStatus.RETURN_PENDING}
+                     and row.end_datetime.replace(tzinfo=None) < datetime.now(timezone.utc).replace(tzinfo=None)),
             equipment_name=equipment.equipment_name if equipment else None,
             renter_id=row.renter_customer_id,
             renter_name=renter_name,
@@ -281,8 +299,8 @@ class ReservationService:
             customer_note=row.customer_note,
             owner_name=owner_user.full_name if owner_user else None,
             owner_business_name=owner_provider.business_name if owner_provider else None,
-            owner_phone=owner_user.phone if owner_user else None,
-            renter_phone=renter_user.phone if renter_user else None,
+            owner_phone=None,
+            renter_phone=None,
             status=row.status.value,
             payment_cleared=False,
             created_at=row.created_at,

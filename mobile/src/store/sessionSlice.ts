@@ -1,3 +1,4 @@
+import { disablePush } from '@/services/push';
 import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
 import { authGateway } from '@/services/api/auth';
 import { toApiError, type ApiError } from '@/services/api/helpers';
@@ -84,6 +85,7 @@ export const refreshUser = createAsyncThunk<User, void, ThunkConfig>(
 );
 
 export const logout = createAsyncThunk<void, void>('session/logout', async (_, { dispatch }) => {
+  try { await disablePush(); } catch { /* Generic push content contains no account data; retry removal from preferences when online. */ }
   authToken.set(null);
   await tokenStorage.clear();
   // Drop cached server data so the next account never sees the previous one's.

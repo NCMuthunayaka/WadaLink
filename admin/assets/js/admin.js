@@ -1,3 +1,31 @@
+const adminBase = new URL('../../', document.currentScript.src);
+
+function adminFetch(path, options = {}) {
+  const url = new URL(path.replace(/^\.\.\//, ''), adminBase);
+  return fetch(url, { ...options, headers: { ...options.headers, 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '' } });
+}
+
+async function adminAction(action, id, extra = {}) {
+  const params = new URLSearchParams({ action, id: String(id), ...extra });
+  const response = await adminFetch('api/actions.php?' + params, { method: 'POST' });
+  const result = await response.json();
+  if (!response.ok || !result.success) throw new Error(result.message || 'Action failed');
+  return result;
+}
+
+function signOutAdmin() {
+  const form = document.createElement('form');
+  form.method = 'POST'; form.action = new URL('logout.php', adminBase).href;
+  const token = document.createElement('input'); token.name = 'csrf_token'; token.type = 'hidden';
+  token.value = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  form.append(token); document.body.append(form); form.submit();
+}
+
+async function moderate(action, id, extra = {}) {
+  try { await adminAction(action, id, extra); window.location.reload(); }
+  catch (error) { showToast(error.message || 'Action failed', 'error'); }
+}
+
 /**
  * WadaLink Admin Panel Core JavaScript
  */
@@ -42,16 +70,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Auto-sync ticker simulation
+  // Time since this page loaded
   const syncSubtitle = document.querySelector('.sync-subtitle');
   let secondsAgo = 0;
   setInterval(() => {
     secondsAgo++;
     if (syncSubtitle) {
       if (secondsAgo < 5) {
-        syncSubtitle.textContent = 'Last check: Just now';
+        syncSubtitle.textContent = 'Page loaded: Just now';
       } else {
-        syncSubtitle.textContent = `Last check: ${secondsAgo}s ago`;
+        syncSubtitle.textContent = `Page loaded: ${secondsAgo}s ago`;
       }
     }
   }, 1000);
@@ -60,36 +88,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const syncBox = document.querySelector('.sync-status-box');
   if (syncBox) {
     syncBox.style.cursor = 'pointer';
-    syncBox.title = 'Click to force sync';
+    syncBox.title = 'Click to refresh data';
     syncBox.addEventListener('click', () => {
       secondsAgo = 0;
-      if (syncSubtitle) syncSubtitle.textContent = 'Last check: Just now';
-      showToast('Synchronization complete with central dispatch stream.', 'success');
+      window.location.reload();
     });
   }
 
-  // Daily Audit PDF Modal / Action
+  // Export Dashboard Report (Clean Print/PDF + Real CSV Download)
   const auditBtn = document.querySelector('#btn-daily-audit');
-  const auditModal = document.querySelector('#audit-modal');
-  const closeModalBtn = document.querySelector('.modal-close-btn');
-
-  if (auditBtn && auditModal) {
+  if (auditBtn) {
     auditBtn.addEventListener('click', () => {
-      auditModal.classList.add('active');
+      generateDashboardReport();
     });
   }
-
-  if (closeModalBtn && auditModal) {
-    closeModalBtn.addEventListener('click', () => {
-      auditModal.classList.remove('active');
-    });
-  }
-
-  window.addEventListener('click', (e) => {
-    if (e.target === auditModal) {
-      auditModal.classList.remove('active');
-    }
-  });
 });
 
 // Toast notification helper
@@ -99,10 +111,11 @@ function showToast(message, type = 'success') {
 
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  toast.innerHTML = `
-    <span>${type === 'success' ? '✓' : '⚠️'}</span>
-    <div>${message}</div>
-  `;
+  const icon = document.createElement('span');
+  icon.textContent = type === 'success' ? '✓' : '⚠️';
+  const text = document.createElement('div');
+  text.textContent = message;
+  toast.append(icon, text);
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -115,155 +128,26 @@ function showToast(message, type = 'success') {
 
 // Approve Provider Action
 async function approveProvider(providerId, providerName) {
-  if (!confirm(`Are you sure you want to approve provider credentials for ${providerName}?`)) {
-    return;
-  }
-
-  try {
-    const response = await fetch(`api/actions.php?action=approve_provider&id=${providerId}`, {
-      method: 'POST'
-    });
-    const result = await response.json();
-
-    if (result.success) {
-      showToast(`Provider "${providerName}" has been successfully approved!`, 'success');
-      const card = document.getElementById(`provider-card-${providerId}`);
-      if (card) {
-        card.style.transition = 'all 0.35s ease';
-        card.style.opacity = '0';
-        card.style.transform = 'scale(0.96)';
-        setTimeout(() => card.remove(), 350);
-      }
-      updateCounters();
-      prependLog(`Admin approved provider ${providerName}`, 'Verification checklist complete (NVQ Cert validated)');
-    } else {
-      showToast(result.message || 'Action failed', 'error');
-    }
-  } catch (err) {
-    showToast('Failed to connect to admin API', 'error');
-  }
+  if (!confirm(`Approve provider credentials for ${providerName}?`)) return;
+  await moderate('approve_provider', providerId);
 }
 
-// Reject Provider Action
 async function rejectProvider(providerId, providerName) {
-  const reason = prompt(`Enter rejection reason for ${providerName}:`, 'Incomplete document verification / NIC mismatch');
+  const reason = prompt(`Enter rejection reason for ${providerName}:`, '');
   if (reason === null) return;
-
-  try {
-    const response = await fetch(`api/actions.php?action=reject_provider&id=${providerId}&reason=${encodeURIComponent(reason)}`, {
-      method: 'POST'
-    });
-    const result = await response.json();
-
-    if (result.success) {
-      showToast(`Provider "${providerName}" application has been rejected.`, 'error');
-      const card = document.getElementById(`provider-card-${providerId}`);
-      if (card) {
-        card.style.transition = 'all 0.35s ease';
-        card.style.opacity = '0';
-        card.style.transform = 'scale(0.96)';
-        setTimeout(() => card.remove(), 350);
-      }
-      updateCounters();
-      prependLog(`Admin rejected provider application for ${providerName}`, `Reason: ${reason}`);
-    } else {
-      showToast(result.message || 'Action failed', 'error');
-    }
-  } catch (err) {
-    showToast('Failed to connect to admin API', 'error');
-  }
+  if (!reason.trim()) { showToast('Enter a rejection reason.', 'error'); return; }
+  await moderate('reject_provider', providerId, { reason: reason.trim() });
 }
 
-// Approve Listing Action
+// Reload persisted moderation state, including queue totals and audit history.
 async function approveListing(listingId, title) {
-  try {
-    const response = await fetch(`api/actions.php?action=approve_listing&id=${listingId}`, {
-      method: 'POST'
-    });
-    const result = await response.json();
-
-    if (result.success) {
-      showToast(`Listing #${listingId} approved for public marketplace.`, 'success');
-      const item = document.getElementById(`listing-item-${listingId}`);
-      if (item) {
-        item.style.transition = 'all 0.3s ease';
-        item.style.opacity = '0';
-        setTimeout(() => item.remove(), 300);
-      }
-      decrementQueueBadge();
-      prependLog(`Admin approved listing #${listingId}`, title);
-    }
-  } catch (err) {
-    showToast('Error approving listing', 'error');
-  }
+  if (!confirm(`Approve listing ${title}?`)) return;
+  await moderate('approve_listing', listingId);
 }
 
-// Remove Listing Action
 async function removeListing(listingId, title) {
-  if (!confirm(`Remove listing #${listingId} from queue?`)) return;
-
-  try {
-    const response = await fetch(`api/actions.php?action=remove_listing&id=${listingId}`, {
-      method: 'POST'
-    });
-    const result = await response.json();
-
-    if (result.success) {
-      showToast(`Listing #${listingId} removed from queue.`, 'error');
-      const item = document.getElementById(`listing-item-${listingId}`);
-      if (item) {
-        item.style.transition = 'all 0.3s ease';
-        item.style.opacity = '0';
-        setTimeout(() => item.remove(), 300);
-      }
-      decrementQueueBadge();
-      prependLog(`Admin removed duplicate listing #${listingId}`, 'Flagged during moderation queue review');
-    }
-  } catch (err) {
-    showToast('Error removing listing', 'error');
-  }
-}
-
-// Dynamic counter updates
-function updateCounters() {
-  const pendingStat = document.getElementById('stat-pending-approvals');
-  const navBadge = document.getElementById('nav-pending-badge');
-  const boxBadge = document.getElementById('box-pending-badge');
-
-  let current = parseInt(pendingStat ? pendingStat.textContent : '5', 10);
-  if (current > 0) current--;
-
-  if (pendingStat) pendingStat.textContent = current;
-  if (navBadge) navBadge.textContent = current;
-  if (boxBadge) boxBadge.textContent = `${current} Pending`;
-}
-
-function decrementQueueBadge() {
-  const queueBadge = document.getElementById('queue-count-badge');
-  if (queueBadge) {
-    let count = parseInt(queueBadge.textContent, 10);
-    if (count > 0) count--;
-    queueBadge.textContent = `${count} Queue`;
-  }
-}
-
-function prependLog(actionText, subtext) {
-  const container = document.getElementById('admin-logs-timeline');
-  if (!container) return;
-
-  const entry = document.createElement('div');
-  entry.className = 'log-timeline-entry';
-  entry.innerHTML = `
-    <div class="log-dot-circle"></div>
-    <div class="log-content-body">
-      <div class="log-header-line">
-        <span class="log-action-text">${actionText}</span>
-        <span class="log-timestamp">Just now</span>
-      </div>
-      <div class="log-subtext">${subtext}</div>
-    </div>
-  `;
-  container.insertBefore(entry, container.firstChild);
+  if (!confirm(`Remove listing ${title} from the marketplace?`)) return;
+  await moderate('remove_listing', listingId);
 }
 
 // Table Filtering and Search for Provider Approvals Page
@@ -304,7 +188,7 @@ function setupApprovalsTableFilters() {
 
     const summaryText = document.getElementById('table-showing-summary');
     if (summaryText) {
-      summaryText.textContent = `Showing 1 to ${matchCount} of 50 registered providers`;
+      summaryText.textContent = `Showing ${matchCount} of ${tableRows.length} registered providers`;
     }
   }
 
@@ -328,28 +212,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Suspend Provider Action
 async function suspendProvider(providerId, providerName) {
-  if (!confirm(`Are you sure you want to suspend provider account for ${providerName}?`)) return;
-
-  try {
-    const response = await fetch(`../api/actions.php?action=suspend_provider&id=${providerId}`, {
-      method: 'POST'
-    });
-    const result = await response.json();
-
-    if (result.success) {
-      showToast(`Provider account for "${providerName}" has been suspended.`, 'error');
-      const row = document.getElementById(`provider-row-${providerId}`);
-      if (row) {
-        const statusCell = row.querySelector('.table-status-pill');
-        if (statusCell) {
-          statusCell.className = 'table-status-pill pending';
-          statusCell.innerHTML = '<span class="status-indicator-dot" style="background:#DC2626;"></span> Suspended';
-        }
-      }
-    }
-  } catch (err) {
-    showToast('Failed to contact admin API', 'error');
-  }
+  if (!confirm(`Suspend provider account for ${providerName}?`)) return;
+  await moderate('suspend_provider', providerId);
 }
 
 // Modal for Provider Full Credentials Inspection
@@ -407,65 +271,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Equipment Actions
-function approveEquipmentListing(eqId, title) {
-  const card = document.getElementById(`eq-card-${eqId}`);
-  if (card) {
-    showToast(`Equipment "${title}" (#${eqId}) approved for peer rental.`, 'success');
-    const approveBtn = card.querySelector('.btn-eq-approve');
-    if (approveBtn) {
-      approveBtn.textContent = '✓ Approved';
-      approveBtn.style.background = '#F1F5F9';
-      approveBtn.style.color = '#475569';
-      approveBtn.disabled = true;
-    }
-    prependLog(`Admin approved rental equipment #${eqId}`, title);
-  }
-}
+function approveEquipmentListing(eqId) { return moderate('equipment_action', eqId, { sub_action: 'approve' }); }
 
-function removeEquipmentListing(eqId, title) {
-  if (!confirm(`Are you sure you want to remove equipment #${eqId} (${title}) from catalog?`)) return;
+function removeEquipmentListing(eqId) { if (confirm('Remove this listing?')) return moderate('equipment_action', eqId, { sub_action: 'remove' }); }
 
-  const card = document.getElementById(`eq-card-${eqId}`);
-  if (card) {
-    card.style.transition = 'all 0.35s ease';
-    card.style.opacity = '0';
-    card.style.transform = 'scale(0.96)';
-    setTimeout(() => card.remove(), 350);
-    showToast(`Equipment #${eqId} removed from fleet catalog.`, 'error');
-    prependLog(`Admin removed rental equipment #${eqId}`, `Equipment: ${title}`);
-  }
-}
+function dismissEquipmentFlag(eqId) { return moderate('equipment_action', eqId, { sub_action: 'dismiss_flag' }); }
 
-function dismissEquipmentFlag(eqId, title) {
-  const card = document.getElementById(`eq-card-${eqId}`);
-  if (card) {
-    const alertBox = card.querySelector('.equipment-flag-alert');
-    if (alertBox) alertBox.remove();
-    card.classList.remove('flagged');
-    const actionsRow = card.querySelector('.equipment-actions-row');
-    if (actionsRow) {
-      actionsRow.innerHTML = `
-        <div class="equipment-actions-left">
-          <button type="button" class="btn-eq-approve" onclick="approveEquipmentListing('${eqId}', '${title}')"><span>&check;</span> Approve Listing</button>
-        </div>
-        <button type="button" class="btn-eq-remove-link" onclick="removeEquipmentListing('${eqId}', '${title}')">Remove Listing</button>
-      `;
-    }
-    showToast(`Flag dismissed for #${eqId}. Listing cleared for approval.`, 'success');
-    prependLog(`Admin dismissed flag on equipment #${eqId}`, title);
-  }
-}
-
-function refreshEquipmentQueue() {
-  const btn = document.getElementById('btn-refresh-eq');
-  if (btn) {
-    btn.innerHTML = '<span>⟳</span> Refreshing...';
-    setTimeout(() => {
-      btn.innerHTML = '<span>⟳</span> Refresh Queue';
-      showToast('Equipment moderation queue updated from Sri Lanka Fleet API.', 'success');
-    }, 600);
-  }
-}
+function refreshEquipmentQueue() { window.location.reload(); }
 
 // Reviews & Chat Moderation Filters Setup
 function setupReviewsFilters() {
@@ -515,54 +327,30 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Review Moderation Actions
-function approveReviewAction(revId) {
-  const card = document.getElementById(`review-card-${revId}`);
-  if (card) {
-    showToast(`Review #${revId} approved and verified for public display.`, 'success');
-    const keepBtn = card.querySelector('.btn-eq-approve');
-    if (keepBtn) {
-      keepBtn.textContent = '✓ Approved';
-      keepBtn.disabled = true;
-      keepBtn.style.background = '#F1F5F9';
-      keepBtn.style.color = '#475569';
-    }
-    prependLog(`Admin approved review #${revId}`, 'Rating verified and published');
-  }
-}
+function approveReviewAction(revId) { return moderate('review_action', revId, { sub_action: 'keep' }); }
 
-function hideReviewAction(revId) {
-  if (!confirm(`Are you sure you want to hide review #${revId} from public profile?`)) return;
+function hideReviewAction(revId) { if (confirm('Hide this review?')) return moderate('review_action', revId, { sub_action: 'hide' }); }
 
-  const card = document.getElementById(`review-card-${revId}`);
-  if (card) {
-    card.style.transition = 'all 0.3s ease';
-    card.style.opacity = '0';
-    setTimeout(() => card.remove(), 300);
-    showToast(`Review #${revId} hidden by moderator.`, 'error');
-    prependLog(`Admin hidden review #${revId}`, 'Moderator privacy/compliance override');
-  }
-}
-
-function openChatInvestigation(jobId, customer, provider, reason) {
+async function openChatInvestigation(reviewId, customer, provider, reason) {
   const modal = document.getElementById('chat-investigation-modal');
   if (!modal) return;
-
-  document.getElementById('modal-chat-job-id').textContent = jobId;
+  modal.classList.add('active');
   document.getElementById('modal-chat-customer').textContent = customer;
   document.getElementById('modal-chat-provider').textContent = provider;
   document.getElementById('modal-chat-reason').textContent = reason;
-
-  modal.classList.add('active');
+  const box = document.getElementById('modal-chat-messages'); box.textContent = 'Loading...';
+  try {
+    const result = await adminAction('review_chat', reviewId);
+    document.getElementById('modal-chat-job-id').textContent = result.data.requestId;
+    box.replaceChildren();
+    for (const message of result.data.messages || []) {
+      const p = document.createElement('p'); p.textContent = message.text || message.message || ''; box.append(p);
+    }
+    if (!box.childElementCount) box.textContent = 'No messages for this job.';
+  } catch (error) { box.textContent = error.message; }
 }
 
-function penalizeProvider(jobId) {
-  if (!confirm(`Issue formal SLA non-compliance warning and freeze pending payouts for ${jobId}?`)) return;
-
-  showToast(`Provider on ${jobId} penalized for off-platform payment solicitation.`, 'error');
-  prependLog(`Admin issued penalty for ${jobId}`, 'Off-platform payment solicitation violation');
-  const modal = document.getElementById('chat-investigation-modal');
-  if (modal) modal.classList.remove('active');
-}
+function penalizeProvider() { showToast('Review the provider account in Provider Approvals before applying a suspension.', 'info'); }
 
 
 
@@ -630,34 +418,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Reassign Category
-function reassignRequest(reqId, currentCat) {
-  const newCat = prompt(`Reassign Category for #${reqId} (Current: ${currentCat}):\nOptions: Plumbing, AC Repair, Electrical, Carpentry, Masonry`, currentCat);
-  if (!newCat || newCat === currentCat) return;
-
-  const row = document.getElementById(`service-row-${reqId}`);
-  if (row) {
-    const badge = row.querySelector('.ai-category-badge');
-    if (badge) {
-      badge.textContent = newCat;
-      showToast(`Request #${reqId} reassigned to "${newCat}". Manual override logged.`, 'success');
-      prependLog(`Admin reassigned request #${reqId}`, `Category changed from ${currentCat} to ${newCat}`);
-    }
-  }
+async function reassignRequest(reqId) {
+  const categoryId = prompt('Enter the active service category ID:');
+  if (categoryId && /^\d+$/.test(categoryId)) await moderate('reassign_category', reqId, { category_id: categoryId });
 }
 
 // Delete / Trash Request
-function deleteRequestRow(reqId) {
-  if (!confirm(`Are you sure you want to remove request #${reqId} from active queue?`)) return;
-
-  const row = document.getElementById(`service-row-${reqId}`);
-  if (row) {
-    row.style.transition = 'all 0.3s ease';
-    row.style.opacity = '0';
-    setTimeout(() => row.remove(), 300);
-    showToast(`Request #${reqId} deleted from moderation queue.`, 'error');
-    prependLog(`Admin deleted request #${reqId}`, 'Manual moderation purge');
-  }
-}
+function deleteRequestRow(reqId) { if (confirm('Remove this service request?')) return moderate('remove_listing', reqId); }
 
 // Inspect Request Modal
 function inspectRequestModal(reqId, title, customer, category, confidence, urgency) {
@@ -672,202 +439,6 @@ function inspectRequestModal(reqId, title, customer, category, confidence, urgen
   document.getElementById('modal-req-urgency').textContent = urgency;
 
   modal.classList.add('active');
-}
-
-// Equipment Rental Moderation Filter Setup
-function setupEquipmentFilters() {
-  const searchInput = document.getElementById('equipment-search-input');
-  const toolSelect = document.getElementById('equipment-tool-select');
-  const districtSelect = document.getElementById('equipment-district-select');
-  const cards = document.querySelectorAll('.equipment-card');
-
-  function applyEquipmentFilters() {
-    const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
-    const tool = toolSelect ? toolSelect.value : 'all';
-    const district = districtSelect ? districtSelect.value : 'all';
-
-    cards.forEach(card => {
-      const cardCategory = card.getAttribute('data-cat') || '';
-      const cardDistrict = card.getAttribute('data-district') || '';
-      const text = card.textContent.toLowerCase();
-
-      const matchesTool = (tool === 'all') || (cardCategory === tool);
-      const matchesDistrict = (district === 'all') || (cardDistrict === district);
-      const matchesQuery = (!query) || text.includes(query);
-
-      if (matchesTool && matchesDistrict && matchesQuery) {
-        card.style.display = '';
-      } else {
-        card.style.display = 'none';
-      }
-    });
-  }
-
-  if (searchInput) searchInput.addEventListener('input', applyEquipmentFilters);
-  if (toolSelect) toolSelect.addEventListener('change', applyEquipmentFilters);
-  if (districtSelect) districtSelect.addEventListener('change', applyEquipmentFilters);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  setupEquipmentFilters();
-});
-
-// Equipment Actions
-function approveEquipmentListing(eqId, title) {
-  const card = document.getElementById(`eq-card-${eqId}`);
-  if (card) {
-    showToast(`Equipment "${title}" (#${eqId}) approved for peer rental.`, 'success');
-    const approveBtn = card.querySelector('.btn-eq-approve');
-    if (approveBtn) {
-      approveBtn.textContent = '✓ Approved';
-      approveBtn.style.background = '#F1F5F9';
-      approveBtn.style.color = '#475569';
-      approveBtn.disabled = true;
-    }
-    prependLog(`Admin approved rental equipment #${eqId}`, title);
-  }
-}
-
-function removeEquipmentListing(eqId, title) {
-  if (!confirm(`Are you sure you want to remove equipment #${eqId} (${title}) from catalog?`)) return;
-
-  const card = document.getElementById(`eq-card-${eqId}`);
-  if (card) {
-    card.style.transition = 'all 0.35s ease';
-    card.style.opacity = '0';
-    card.style.transform = 'scale(0.96)';
-    setTimeout(() => card.remove(), 350);
-    showToast(`Equipment #${eqId} removed from fleet catalog.`, 'error');
-    prependLog(`Admin removed rental equipment #${eqId}`, `Equipment: ${title}`);
-  }
-}
-
-function dismissEquipmentFlag(eqId, title) {
-  const card = document.getElementById(`eq-card-${eqId}`);
-  if (card) {
-    const alertBox = card.querySelector('.equipment-flag-alert');
-    if (alertBox) alertBox.remove();
-    card.classList.remove('flagged');
-    const actionsRow = card.querySelector('.equipment-actions-row');
-    if (actionsRow) {
-      actionsRow.innerHTML = `
-        <div class="equipment-actions-left">
-          <button type="button" class="btn-eq-approve" onclick="approveEquipmentListing('${eqId}', '${title}')"><span>&check;</span> Approve Listing</button>
-        </div>
-        <button type="button" class="btn-eq-remove-link" onclick="removeEquipmentListing('${eqId}', '${title}')">Remove Listing</button>
-      `;
-    }
-    showToast(`Flag dismissed for #${eqId}. Listing cleared for approval.`, 'success');
-    prependLog(`Admin dismissed flag on equipment #${eqId}`, title);
-  }
-}
-
-function refreshEquipmentQueue() {
-  const btn = document.getElementById('btn-refresh-eq');
-  if (btn) {
-    btn.innerHTML = '<span>⟳</span> Refreshing...';
-    setTimeout(() => {
-      btn.innerHTML = '<span>⟳</span> Refresh Queue';
-      showToast('Equipment moderation queue updated from Sri Lanka Fleet API.', 'success');
-    }, 600);
-  }
-}
-
-// Reviews & Chat Moderation Filters Setup
-function setupReviewsFilters() {
-  const searchInput = document.getElementById('reviews-search-input');
-  const chipBtns = document.querySelectorAll('.filter-chip-btn');
-  const cards = document.querySelectorAll('.review-card-item');
-
-  let activeChip = 'all';
-
-  function applyReviewsFilter() {
-    const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
-
-    cards.forEach(card => {
-      const isFlagged = card.getAttribute('data-flagged') === '1';
-      const rating = parseFloat(card.getAttribute('data-rating') || '5');
-      const text = card.textContent.toLowerCase();
-
-      let matchesChip = true;
-      if (activeChip === 'flagged') matchesChip = isFlagged;
-      else if (activeChip === '5stars') matchesChip = (rating >= 4.9);
-      else if (activeChip === 'low') matchesChip = (rating <= 2.5);
-
-      const matchesQuery = (!query) || text.includes(query);
-
-      if (matchesChip && matchesQuery) {
-        card.style.display = 'flex';
-      } else {
-        card.style.display = 'none';
-      }
-    });
-  }
-
-  if (searchInput) searchInput.addEventListener('input', applyReviewsFilter);
-
-  chipBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      chipBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeChip = btn.getAttribute('data-chip') || 'all';
-      applyReviewsFilter();
-    });
-  });
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  setupReviewsFilters();
-});
-
-// Review Moderation Actions
-function approveReviewAction(revId) {
-  const card = document.getElementById(`review-card-${revId}`);
-  if (card) {
-    showToast(`Review #${revId} approved and verified for public display.`, 'success');
-    const keepBtn = card.querySelector('.btn-eq-approve');
-    if (keepBtn) {
-      keepBtn.textContent = '✓ Approved';
-      keepBtn.disabled = true;
-      keepBtn.style.background = '#F1F5F9';
-      keepBtn.style.color = '#475569';
-    }
-    prependLog(`Admin approved review #${revId}`, 'Rating verified and published');
-  }
-}
-
-function hideReviewAction(revId) {
-  if (!confirm(`Are you sure you want to hide review #${revId} from public profile?`)) return;
-
-  const card = document.getElementById(`review-card-${revId}`);
-  if (card) {
-    card.style.transition = 'all 0.3s ease';
-    card.style.opacity = '0';
-    setTimeout(() => card.remove(), 300);
-    showToast(`Review #${revId} hidden by moderator.`, 'error');
-    prependLog(`Admin hidden review #${revId}`, 'Moderator privacy/compliance override');
-  }
-}
-
-function openChatInvestigation(jobId, customer, provider, reason) {
-  const modal = document.getElementById('chat-investigation-modal');
-  if (!modal) return;
-
-  document.getElementById('modal-chat-job-id').textContent = jobId;
-  document.getElementById('modal-chat-customer').textContent = customer;
-  document.getElementById('modal-chat-provider').textContent = provider;
-  document.getElementById('modal-chat-reason').textContent = reason;
-
-  modal.classList.add('active');
-}
-
-function penalizeProvider(jobId) {
-  if (!confirm(`Issue formal SLA non-compliance warning and freeze pending payouts for ${jobId}?`)) return;
-
-  showToast(`Provider on ${jobId} penalized for off-platform payment solicitation.`, 'error');
-  prependLog(`Admin issued penalty for ${jobId}`, 'Off-platform payment solicitation violation');
-  const modal = document.getElementById('chat-investigation-modal');
-  if (modal) modal.classList.remove('active');
 }
 
 // ============================================================================
@@ -1019,6 +590,291 @@ function setupAuditLogsControls() {
 document.addEventListener('DOMContentLoaded', () => {
   setupAuditLogsControls();
 });
+
+// ============================================================================
+// Clean Printable PDF Report & Real CSV Export
+// ============================================================================
+function collectDashboardReportData() {
+  const metrics = [];
+  document.querySelectorAll('.metric-card').forEach(card => {
+    const title = card.querySelector('.metric-title')?.textContent?.trim() || '';
+    const value = card.querySelector('.metric-value')?.textContent?.trim() || '0';
+    if (title) metrics.push({ title, value });
+  });
+
+  const provinces = [];
+  document.querySelectorAll('.provincial-stat-box').forEach(box => {
+    const name = box.querySelector('.provincial-name')?.textContent?.trim() || '';
+    const count = box.querySelector('.provincial-count')?.textContent?.trim() || '0';
+    if (name) provinces.push({ name, count });
+  });
+
+  const pendingProviders = [];
+  document.querySelectorAll('.provider-item-card').forEach(card => {
+    const name = card.querySelector('.provider-name')?.textContent?.trim() || '';
+    const meta = card.querySelector('.provider-meta-row')?.textContent?.trim() || '';
+    const details = Array.from(card.querySelectorAll('.detail-val')).map(el => el.textContent.trim());
+    if (name) {
+      pendingProviders.push({
+        name,
+        meta,
+        phone: details[0] || '—',
+        experience: details[1] || '—',
+        nicStatus: details[2] || '—'
+      });
+    }
+  });
+
+  const recentLogs = [];
+  document.querySelectorAll('.log-timeline-entry').forEach(entry => {
+    const action = entry.querySelector('.log-action-text')?.textContent?.trim() || '';
+    const time = entry.querySelector('.log-timestamp')?.textContent?.trim() || '';
+    const detail = entry.querySelector('.log-subtext')?.textContent?.trim() || '';
+    if (action) recentLogs.push({ action, time, detail });
+  });
+
+  return { metrics, provinces, pendingProviders, recentLogs };
+}
+
+function downloadDashboardCSV() {
+  const data = collectDashboardReportData();
+  const rows = [
+    ['WedaLink Admin Dashboard Report'],
+    ['Generated At', new Date().toLocaleString()],
+    ['Generated By', 'A.K.N.M. Alahakoon'],
+    [],
+    ['SUMMARY METRICS'],
+    ['Metric', 'Count']
+  ];
+
+  data.metrics.forEach(m => rows.push([m.title, m.value]));
+  rows.push([], ['PROVIDERS BY PROVINCE'], ['Province', 'Count']);
+  data.provinces.forEach(p => rows.push([p.name, p.count]));
+
+  rows.push([], ['PENDING PROVIDER APPLICATIONS'], ['Name', 'Trade & Location', 'Phone', 'Experience', 'NIC Status']);
+  data.pendingProviders.forEach(p => rows.push([p.name, p.meta, p.phone, p.experience, p.nicStatus]));
+
+  rows.push([], ['RECENT ACTIVITY LOGS'], ['Action', 'Time', 'Details']);
+  data.recentLogs.forEach(l => rows.push([l.action, l.time, l.detail]));
+
+  const csvContent = rows
+    .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.download = `WedaLink_Dashboard_Report_${dateStr}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function generateDashboardReport() {
+  const data = collectDashboardReportData();
+  const generatedAt = new Date().toLocaleString();
+
+  const reportWin = window.open('', '_blank', 'width=900,height=750');
+  if (!reportWin) {
+    showToast('Please allow pop-ups to open the printable report.', 'error');
+    return;
+  }
+
+  const metricsHtml = data.metrics.map(m => `
+    <div class="kpi-box">
+      <div class="kpi-val">${m.value}</div>
+      <div class="kpi-lbl">${m.title}</div>
+    </div>
+  `).join('');
+
+  const providersHtml = data.pendingProviders.length
+    ? data.pendingProviders.map(p => `
+        <tr>
+          <td><strong>${p.name}</strong><br><small>${p.meta}</small></td>
+          <td>${p.phone}</td>
+          <td>${p.experience}</td>
+          <td>${p.nicStatus}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="4" style="text-align:center;color:#64748B;">No pending provider applications.</td></tr>';
+
+  const logsHtml = data.recentLogs.length
+    ? data.recentLogs.map(l => `
+        <tr>
+          <td>${l.action}</td>
+          <td>${l.detail || '—'}</td>
+          <td>${l.time}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="3" style="text-align:center;color:#64748B;">No recent activity logs.</td></tr>';
+
+  reportWin.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>WedaLink Admin Report - ${new Date().toISOString().slice(0, 10)}</title>
+      <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #0F172A; margin: 32px; background: #fff; }
+        .no-print { display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #E2E8F0; }
+        .btn { padding: 9px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A; }
+        .btn-primary { background: #1D4ED8; color: #fff; border-color: #1D4ED8; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0F172A; padding-bottom: 14px; margin-bottom: 24px; }
+        .header h1 { margin: 0 0 4px 0; font-size: 22px; }
+        .header p { margin: 0; font-size: 12px; color: #475569; }
+        .meta { text-align: right; font-size: 12px; color: #475569; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 26px; }
+        .kpi-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 14px; }
+        .kpi-val { font-size: 24px; font-weight: 700; color: #0F172A; }
+        .kpi-lbl { font-size: 12px; color: #475569; margin-top: 4px; }
+        h2 { font-size: 15px; margin: 22px 0 10px 0; color: #1E293B; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 18px; }
+        th, td { border: 1px solid #E2E8F0; padding: 9px 10px; text-align: left; }
+        th { background: #F8FAFC; font-weight: 600; color: #334155; }
+        @media print { .no-print { display: none !important; } body { margin: 12mm; } }
+      </style>
+    </head>
+    <body>
+      <div class="no-print">
+        <button class="btn" onclick="window.opener.downloadDashboardCSV()">Download CSV</button>
+        <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+
+      <div class="header">
+        <div>
+          <h1>WedaLink Operations Summary Report</h1>
+          <p>Admin Control Center &bull; Sri Lanka</p>
+        </div>
+        <div class="meta">
+          <div><strong>Generated:</strong> ${generatedAt}</div>
+          <div><strong>Admin:</strong> A.K.N.M. Alahakoon</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">${metricsHtml}</div>
+
+      <h2>Pending Provider Applications</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>Phone</th>
+            <th>Experience</th>
+            <th>NIC Status</th>
+          </tr>
+        </thead>
+        <tbody>${providersHtml}</tbody>
+      </table>
+
+      <h2>Recent Admin Activity</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Details</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>${logsHtml}</tbody>
+      </table>
+    </body>
+    </html>
+  `);
+  reportWin.document.close();
+}
+
+// ============================================================================
+// Export Service Listings Table to Real CSV
+// ============================================================================
+function exportServiceListingsCSV() {
+  const rows = [
+    ['Request ID', 'Posted', 'Customer', 'Location', 'Job Request', 'Category', 'Urgency', 'Status']
+  ];
+
+  const tableRows = document.querySelectorAll('#service-requests-table-body tr');
+  tableRows.forEach(tr => {
+    if (tr.style.display === 'none') return;
+    const cells = tr.querySelectorAll('td');
+    if (cells.length < 7) return;
+
+    const reqId = tr.querySelector('.req-id-code')?.textContent?.trim() || '';
+    const posted = tr.querySelector('.req-time-ago')?.textContent?.trim() || '';
+    const customer = tr.querySelector('.table-provider-name')?.textContent?.trim() || '';
+    const location = cells[4]?.textContent?.replace(/\s+/g, ' ').trim() || '';
+    const jobTitle = tr.querySelector('.job-title-line')?.textContent?.trim() || '';
+    const category = tr.querySelector('.ai-category-badge')?.textContent?.trim() || '';
+    const urgency = cells[5]?.textContent?.trim() || '';
+    const status = cells[6]?.textContent?.trim() || '';
+
+    rows.push([reqId, posted, customer, location, jobTitle, category, urgency, status]);
+  });
+
+  if (rows.length <= 1) {
+    showToast('No service requests available to export.', 'error');
+    return;
+  }
+
+  const csvContent = rows
+    .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.download = `WedaLink_Service_Listings_${dateStr}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast('Service listings CSV downloaded.', 'success');
+}
+
+function exportEquipmentCSV() {
+  const rows = [
+    ['Equipment ID', 'Title', 'Model', 'Category', 'Daily Rate', 'Owner', 'Location', 'Status']
+  ];
+
+  document.querySelectorAll('.equipment-card').forEach(card => {
+    if (card.style.display === 'none') return;
+    const id = card.id.replace('eq-card-', '');
+    const title = card.querySelector('.equipment-title')?.textContent?.trim() || '';
+    const model = card.querySelector('.equipment-model-sub')?.textContent?.trim() || '—';
+    const category = card.getAttribute('data-cat') || '';
+    const price = card.querySelector('.equipment-price-badge')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+    const metaVals = Array.from(card.querySelectorAll('.equipment-meta-val')).map(el => el.textContent.trim());
+
+    rows.push([id, title, model, category, price, metaVals[0] || '', metaVals[1] || '', metaVals[2] || '']);
+  });
+
+  if (rows.length <= 1) {
+    showToast('No equipment items available to export.', 'error');
+    return;
+  }
+
+  const csvContent = rows
+    .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `WedaLink_Equipment_Rentals_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast('Equipment rentals CSV downloaded.', 'success');
+}
+
+
+
 
 
 

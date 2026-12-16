@@ -548,7 +548,7 @@ def decide_equipment(
     admin: User,
     reason: Optional[str] = None,
 ) -> dict:
-    eq = db.get(Equipment, equipment_id)
+    eq = db.query(Equipment).filter(Equipment.equipment_id == equipment_id).with_for_update().populate_existing().first()
     valid_actions = {"approve", "dismiss_flag", "remove", "inspect_return"}
     if not eq or action not in valid_actions:
         raise HTTPException(status_code=404, detail="Equipment or action not found")
@@ -569,7 +569,6 @@ def decide_equipment(
         action_label = "Removed Equipment Listing"
         status_label = "suspended"
     else:  # inspect_return
-        eq.status = EquipmentStatus.AVAILABLE
         pending_res = (
             db.query(EquipmentReservation)
             .filter(
@@ -582,8 +581,15 @@ def decide_equipment(
         if pending_res:
             pending_res.status = ReservationStatus.RETURNED
             pending_res.returned_at = _utcnow()
+        elif eq.status != EquipmentStatus.RETURN_PENDING:
+            raise HTTPException(status_code=409, detail="No return is awaiting inspection")
+        eq.status = EquipmentStatus.AVAILABLE
         action_label = "Completed Return Inspection"
         status_label = "available"
+
+    from app.services.reservation_service import ReservationService
+    ReservationService._sync_equipment_status(db, eq)
+    status_label = eq.status.value
 
     _log_admin_action(
         db,

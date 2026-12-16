@@ -12,6 +12,7 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
     $email = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
 
@@ -24,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         if ($res['status'] === 200 && !empty($res['data']['access_token'])) {
+            session_regenerate_id(true);
             $_SESSION['admin_jwt'] = $res['data']['access_token'];
             $_SESSION['admin_user'] = $res['data']['user'] ?? [];
             header('Location: index.php');
@@ -44,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Sign In &bull; <?= htmlspecialchars(APP_NAME) ?></title>
@@ -168,6 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
 
     <form method="POST" action="login.php">
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
       <div class="form-group">
         <label for="email">Admin Email</label>
         <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" placeholder="admin@wedalink.lk" required autofocus>
