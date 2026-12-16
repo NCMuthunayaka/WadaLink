@@ -15,13 +15,24 @@ class Settings:
     DATABASE_URL = None
     JWT_SECRET_KEY = None
     JWT_ALGORITHM = "HS256"
-    CORS_ORIGINS = ["http://localhost:5173", "http://localhost:8081"]
+    DEFAULT_CORS_ORIGINS = [
+        "http://localhost:5173",
+        "http://localhost:8080",
+        "http://localhost:8081",
+        "http://localhost",
+    ]
+    CORS_ORIGINS: list[str] = DEFAULT_CORS_ORIGINS
 
     def __init__(self) -> None:
         self.DATABASE_URL = os.getenv("DATABASE_URL")
-        self.JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+        self.JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or os.getenv("SECRET_KEY")
         self.JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
         self.MEDIA_ROOT = os.getenv("MEDIA_ROOT", str(ENV_FILE.parent / "media"))
+        cors_raw = os.getenv("CORS_ORIGINS", "")
+        if cors_raw.strip():
+            self.CORS_ORIGINS = [origin.strip() for origin in cors_raw.split(",") if origin.strip()]
+        else:
+            self.CORS_ORIGINS = list(self.DEFAULT_CORS_ORIGINS)
         if not self.DATABASE_URL:
             raise RuntimeError("DATABASE_URL is missing from backend/.env")
         if not self.JWT_SECRET_KEY:
