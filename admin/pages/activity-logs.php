@@ -1,6 +1,6 @@
 <?php
 /**
- * WedaLink Control Center - Admin Activity Logs & Audit Trail
+ * WedaLink Control Center - Admin Activity Logs
  */
 declare(strict_types=1);
 
@@ -11,6 +11,7 @@ $currentPage = 'logs';
 $pendingCount = getPendingProvidersCount();
 $apiRes = wedalink_api('GET', '/admin/logs');
 $rawLogs = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+
 $auditLogs = array_map(static function (array $log): array {
     $createdAt = !empty($log['createdAt']) ? strtotime((string)$log['createdAt']) : false;
     $cat = (string)($log['category'] ?? 'moderation');
@@ -31,10 +32,9 @@ $auditLogs = array_map(static function (array $log): array {
         'timestamp_main' => $createdAt ? date('d M Y, h:i A', $createdAt) : 'Just now',
         'timestamp_sub' => 'UTC+5:30 Colombo',
         'date_range' => 'today',
-        'admin_name' => (string)($log['adminName'] ?? 'System Admin'),
-        'admin_initials' => (string)($log['adminInitials'] ?? 'AA'),
+        'admin_name' => (string)($log['adminName'] ?? ADMIN_NAME),
+        'admin_initials' => (string)($log['adminInitials'] ?? ADMIN_INITIALS),
         'admin_color' => 'blue',
-        'admin_role' => 'System Admin',
         'action_label' => (string)($log['actionLabel'] ?? 'Action'),
         'action_variant' => $variant,
         'action_icon' => $icon,
@@ -46,6 +46,24 @@ $auditLogs = array_map(static function (array $log): array {
         'status_variant' => $variant,
     ];
 }, $rawLogs);
+
+// Real database counts
+$totalLogs = count($auditLogs);
+$approvalsLogs = 0;
+$moderationLogs = 0;
+$reviewsLogs = 0;
+$suspensionsLogs = 0;
+
+foreach ($auditLogs as $item) {
+    match ($item['category']) {
+        'approvals' => $approvalsLogs++,
+        'reviews' => $reviewsLogs++,
+        'suspensions' => $suspensionsLogs++,
+        default => $moderationLogs++,
+    };
+}
+
+$adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
 
 function renderAuditActionIcon(string $icon): string {
     switch ($icon) {
@@ -70,7 +88,7 @@ function renderAuditActionIcon(string $icon): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Activity Logs &amp; Audit Trail &bull; <?= htmlspecialchars(APP_NAME) ?></title>
+  <title>Activity Logs &bull; <?= htmlspecialchars(APP_NAME) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -92,7 +110,7 @@ function renderAuditActionIcon(string $icon): string {
       </div>
     </div>
 
-    <div class="nav-eyebrow">CORE NAVIGATION</div>
+    <div class="nav-eyebrow">NAVIGATION</div>
 
     <nav class="sidebar-nav">
       <a href="../index.php" class="nav-link">
@@ -151,7 +169,7 @@ function renderAuditActionIcon(string $icon): string {
         <div class="user-profile-left">
           <div class="user-avatar-circle"><?= htmlspecialchars(ADMIN_INITIALS) ?></div>
           <div class="user-info">
-            <span class="user-name"><?= htmlspecialchars(ADMIN_NAME) ?></span>
+            <span class="user-name"><?= $adminDisplayName ?></span>
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
@@ -173,46 +191,23 @@ function renderAuditActionIcon(string $icon): string {
             <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </div>
-        <input type="text" class="search-input" id="topbar-audit-search" placeholder="Search providers, requests, equipment in Sri Lanka..." autocomplete="off">
+        <input type="text" class="search-input" id="topbar-audit-search" placeholder="Search providers, jobs, equipment..." autocomplete="off">
       </div>
 
       <div class="topbar-actions">
         <div class="status-pill">
           <span class="status-dot"></span>
-          <span>System Operational &bull; Sri Lanka</span>
+          <span><?= $adminDisplayName ?></span>
         </div>
-        <button class="icon-btn-round" title="View Notifications" onclick="showToast('Audit Vault synced with LK-WEST-1 cluster.', 'success');">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <span class="badge-dot"></span>
-        </button>
-        <button class="btn-admin-actions" onclick="showToast('Immutable audit verification complete.', 'success');">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          </svg>
-          <span>Admin Actions</span>
-        </button>
-        <button class="user-profile-button" title="Admin Profile">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 18px; height: 18px;">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </button>
       </div>
     </header>
 
     <main class="page-content">
-      <!-- Page Header Row -->
+      <!-- Clean Page Header Row -->
       <div class="page-header-row">
         <div class="header-title-group">
-          <div class="audit-vault-eyebrow">
-            <span class="audit-vault-dot"></span>
-            <span>AUDIT VAULT 0XLK-COLOMBO</span>
-            <span class="audit-eyebrow-sep">|</span>
-            <span class="audit-eyebrow-muted">Immutable Append-Only Log</span>
-          </div>
-          <h1>Admin Activity Logs &amp; Audit Trail</h1>
-          <p>Comprehensive, immutable record of all administrative decisions, provider verifications, and content moderation across Sri Lanka.</p>
+          <h1>Activity Logs</h1>
+          <p>History of admin approvals, moderation actions, and updates.</p>
         </div>
 
         <div class="audit-header-badges">
@@ -223,92 +218,47 @@ function renderAuditActionIcon(string $icon): string {
               </svg>
             </div>
             <div class="audit-stat-text">
-              <span class="audit-stat-value">128</span>
-              <span class="audit-stat-label">Events Logged (7D)</span>
-            </div>
-          </div>
-
-          <div class="audit-stat-badge">
-            <div class="audit-stat-icon slate">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
-              </svg>
-            </div>
-            <div class="audit-stat-text">
-              <span class="audit-stat-value">UTC+5:30</span>
-              <span class="audit-stat-label">LK Standard Time</span>
+              <span class="audit-stat-value"><?= $totalLogs ?></span>
+              <span class="audit-stat-label">Total Events</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 4 Summary KPI Cards -->
+      <!-- 4 Summary KPI Cards (Real Database Counts) -->
       <section class="audit-kpi-grid">
         <div class="audit-kpi-card">
           <div class="audit-kpi-info">
             <span class="audit-kpi-eyebrow">PROVIDER APPROVALS</span>
             <div class="audit-kpi-number-row">
-              <span class="audit-kpi-number">42</span>
-              <span class="audit-kpi-delta positive">+14% vs lw</span>
-            </div>
-            <span class="audit-kpi-sub">Western &amp; Central Provinces</span>
-          </div>
-          <div class="audit-kpi-ring ring-teal" style="--ring-pct: 74;">
-            <div class="audit-kpi-ring-inner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
-              </svg>
+              <span class="audit-kpi-number"><?= $approvalsLogs ?></span>
             </div>
           </div>
         </div>
 
         <div class="audit-kpi-card">
           <div class="audit-kpi-info">
-            <span class="audit-kpi-eyebrow">CATALOG MODERATION</span>
+            <span class="audit-kpi-eyebrow">LISTING MODERATION</span>
             <div class="audit-kpi-number-row">
-              <span class="audit-kpi-number">56</span>
-            </div>
-            <span class="audit-kpi-sub">Equipment &amp; Trade Requests</span>
-          </div>
-          <div class="audit-kpi-ring ring-blue" style="--ring-pct: 82;">
-            <div class="audit-kpi-ring-inner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line>
-              </svg>
+              <span class="audit-kpi-number"><?= $moderationLogs ?></span>
             </div>
           </div>
         </div>
 
         <div class="audit-kpi-card">
           <div class="audit-kpi-info">
-            <span class="audit-kpi-eyebrow">REPORTS &amp; FLAGS</span>
+            <span class="audit-kpi-eyebrow">REVIEWS MODERATED</span>
             <div class="audit-kpi-number-row">
-              <span class="audit-kpi-number">18</span>
-            </div>
-            <span class="audit-kpi-sub">Reviews sanitized &amp; resolved</span>
-          </div>
-          <div class="audit-kpi-ring ring-cyan" style="--ring-pct: 64;">
-            <div class="audit-kpi-ring-inner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>
-              </svg>
+              <span class="audit-kpi-number"><?= $reviewsLogs ?></span>
             </div>
           </div>
         </div>
 
         <div class="audit-kpi-card">
           <div class="audit-kpi-info">
-            <span class="audit-kpi-eyebrow">DISCIPLINARY ACTIONS</span>
+            <span class="audit-kpi-eyebrow">SUSPENSIONS</span>
             <div class="audit-kpi-number-row">
-              <span class="audit-kpi-number">12</span>
-            </div>
-            <span class="audit-kpi-sub">Warnings &amp; suspensions</span>
-          </div>
-          <div class="audit-kpi-ring ring-danger" style="--ring-pct: 42;">
-            <div class="audit-kpi-ring-inner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"></path><path d="m16 16 6-6"></path><path d="m8 8 6-6"></path><path d="m9 7 8 8"></path><path d="m21 11-8-8"></path>
-              </svg>
+              <span class="audit-kpi-number"><?= $suspensionsLogs ?></span>
             </div>
           </div>
         </div>
@@ -321,59 +271,39 @@ function renderAuditActionIcon(string $icon): string {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="audit-search-input" placeholder="Search by Log ID, Target Entity #, Provider name, or Keyword..." autocomplete="off">
+            <input type="text" id="audit-search-input" placeholder="Search by Log ID, name, or keyword..." autocomplete="off">
           </div>
 
-          <div class="audit-select-pill date-pill">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            <select id="audit-date-filter" aria-label="Filter by date range">
-              <option value="7d" selected>Last 7 Days (Today: LK UTC+5:30)</option>
-              <option value="today">Today Only (LK UTC+5:30)</option>
-              <option value="30d">Last 30 Days</option>
-              <option value="all">All Time</option>
-            </select>
-          </div>
-
-          <div class="audit-select-pill">
-            <select id="audit-admin-filter" aria-label="Filter by administrator">
-              <option value="all" selected>All Admins (System &amp; Moderators)</option>
-              <option value="A.K.N.M. Alahakoon">A.K.N.M. Alahakoon (System Admin)</option>
-              <option value="Marcus Vance">Marcus Vance (Moderator)</option>
-            </select>
-          </div>
-
-          <a href="../api/actions.php?action=export_audit_csv" class="btn-download-audit-csv" onclick="showToast('Generating signed Audit Trail CSV...', 'success');">
+          <a href="../api/actions.php?action=export_audit_csv" class="btn-download-audit-csv" onclick="showToast('Downloading Audit CSV...', 'success');">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span>Download Audit CSV</span>
+            <span>Export CSV</span>
           </a>
         </div>
 
         <div class="audit-action-types-row">
-          <span class="audit-action-types-label">ACTION TYPE:</span>
+          <span class="audit-action-types-label">FILTER:</span>
           <div class="audit-type-pills" id="audit-type-pills">
             <button type="button" class="audit-type-pill active" data-category="all">
-              <span>All Actions</span>
-              <span class="audit-pill-count">128</span>
+              <span>All</span>
+              <span class="audit-pill-count"><?= $totalLogs ?></span>
             </button>
             <button type="button" class="audit-type-pill" data-category="approvals">
-              <span>Provider Approvals</span>
-              <span class="audit-pill-count">42</span>
+              <span>Approvals</span>
+              <span class="audit-pill-count"><?= $approvalsLogs ?></span>
             </button>
             <button type="button" class="audit-type-pill" data-category="moderation">
-              <span>Listing Moderation</span>
-              <span class="audit-pill-count">56</span>
+              <span>Moderation</span>
+              <span class="audit-pill-count"><?= $moderationLogs ?></span>
             </button>
             <button type="button" class="audit-type-pill" data-category="reviews">
-              <span>Reviews Moderated</span>
-              <span class="audit-pill-count">18</span>
+              <span>Reviews</span>
+              <span class="audit-pill-count"><?= $reviewsLogs ?></span>
             </button>
             <button type="button" class="audit-type-pill" data-category="suspensions">
-              <span>Account Suspensions</span>
-              <span class="audit-pill-count">12</span>
+              <span>Suspensions</span>
+              <span class="audit-pill-count"><?= $suspensionsLogs ?></span>
             </button>
           </div>
         </div>
@@ -386,29 +316,27 @@ function renderAuditActionIcon(string $icon): string {
             <thead>
               <tr>
                 <th>LOG ID</th>
-                <th>TIMESTAMP (LK)</th>
-                <th>ADMIN NAME</th>
-                <th>ACTION PERFORMED</th>
-                <th>TARGET ENTITY &amp; TYPE</th>
-                <th>REASON / OPERATIONAL NOTES</th>
+                <th>DATE &amp; TIME</th>
+                <th>ADMIN</th>
+                <th>ACTION</th>
+                <th>TARGET</th>
+                <th>NOTES</th>
                 <th class="text-right">STATUS</th>
               </tr>
             </thead>
             <tbody id="audit-table-body">
+              <?php if (empty($auditLogs)): ?>
+                <tr>
+                  <td colspan="7" style="text-align:center; padding:24px; color:var(--secondary-text);">No activity logs recorded yet.</td>
+                </tr>
+              <?php endif; ?>
               <?php foreach ($auditLogs as $log): ?>
                 <tr class="audit-log-row"
                     data-category="<?= htmlspecialchars($log['category']) ?>"
                     data-admin="<?= htmlspecialchars($log['admin_name']) ?>"
                     data-range="<?= htmlspecialchars($log['date_range']) ?>">
                   <td>
-                    <div class="audit-log-id-cell">
-                      <span class="audit-hash-icon" title="Cryptographically signed entry">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                      </span>
-                      <span class="audit-log-id-text"><?= htmlspecialchars($log['log_id']) ?></span>
-                    </div>
+                    <span class="audit-log-id-text"><?= htmlspecialchars($log['log_id']) ?></span>
                   </td>
                   <td>
                     <div class="audit-cell-stack">
@@ -435,7 +363,7 @@ function renderAuditActionIcon(string $icon): string {
                     </div>
                   </td>
                   <td>
-                    <p class="audit-notes-text"><?= htmlspecialchars($log['notes']) ?></p>
+                    <p class="audit-notes-text"><?= htmlspecialchars($log['notes'] ?: '—') ?></p>
                   </td>
                   <td class="text-right">
                     <span class="audit-status-pill <?= htmlspecialchars($log['status_variant']) ?>">
@@ -449,49 +377,20 @@ function renderAuditActionIcon(string $icon): string {
         </div>
 
         <div class="audit-empty-state" id="audit-empty-state" style="display: none;">
-          <p>No audit log records match your current search or filter criteria.</p>
+          <p>No log records match your filter.</p>
         </div>
 
         <div class="audit-table-footer">
           <div class="audit-showing-text" id="audit-showing-text">
-            Showing <strong>1</strong> to <strong>7</strong> of <strong>128</strong> log records
+            Showing <strong><?= $totalLogs ?></strong> log records
           </div>
-          <div class="audit-pagination" id="audit-pagination">
-            <button type="button" class="audit-page-btn" id="audit-prev-btn" disabled>&lsaquo; Prev</button>
-            <button type="button" class="audit-page-num active" data-page="1">1</button>
-            <button type="button" class="audit-page-num" data-page="2">2</button>
-            <button type="button" class="audit-page-num" data-page="3" disabled title="Archive page">3</button>
-            <span class="audit-page-ellipsis">&hellip;</span>
-            <button type="button" class="audit-page-num" data-page="18" disabled title="Archive page">18</button>
-            <button type="button" class="audit-page-btn" id="audit-next-btn">Next &rsaquo;</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Bottom Cryptographic Integrity Banner -->
-      <section class="audit-integrity-banner">
-        <div class="audit-integrity-left">
-          <div class="audit-integrity-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-          </div>
-          <div class="audit-integrity-text">
-            <span class="audit-integrity-title">Cryptographic Integrity Guaranteed</span>
-            <span class="audit-integrity-hash">Merkle Root Hash: sha256:7f92b49c0d952e3995d18d4076e665ba188c3214a1</span>
-          </div>
-        </div>
-        <div class="audit-integrity-right">
-          Sri Lanka Data Sovereignty Zone (LK-WEST-1)
         </div>
       </section>
     </main>
   </div>
 </div>
 
-<!-- Toast Notification Container -->
 <div class="toast-container" id="toast-container"></div>
-
 <script src="../assets/js/admin.js"></script>
 </body>
 </html>
