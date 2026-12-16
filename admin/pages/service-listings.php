@@ -60,6 +60,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Service Listings &bull; <?= htmlspecialchars(APP_NAME) ?></title>
@@ -147,7 +148,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
+        <button class="logout-btn" title="Sign out" onclick="signOutAdmin()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
@@ -388,7 +389,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                         <button 
                           type="button" 
                           class="btn-action-inspect" 
-                          onclick="inspectRequestModal('<?= htmlspecialchars($req['id']) ?>', '<?= addslashes($req['title']) ?>', '<?= addslashes($req['customer_name']) ?>', '<?= addslashes($req['category']) ?>', '<?= addslashes($req['confidence']) ?>', '<?= addslashes($req['urgency']) ?>')"
+                          onclick="inspectRequestModal('<?= htmlspecialchars($req['id']) ?>', <?= htmlspecialchars(json_encode($req['title']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['customer_name']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['category']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['confidence']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['urgency']), ENT_QUOTES, "UTF-8") ?>)"
                         >
                           <span>Inspect</span>
                         </button>
@@ -417,7 +418,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                         <button 
                           type="button" 
                           class="btn-action-reassign" 
-                          onclick="reassignRequest('<?= htmlspecialchars($req['id']) ?>', '<?= addslashes($req['category']) ?>')"
+                          onclick="reassignRequest('<?= htmlspecialchars($req['id']) ?>', <?= htmlspecialchars(json_encode($req['category']), ENT_QUOTES, "UTF-8") ?>)"
                         >
                           <span>&#8644;</span> Reassign
                         </button>

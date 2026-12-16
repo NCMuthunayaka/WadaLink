@@ -5,16 +5,35 @@
  */
 declare(strict_types=1);
 
-$sessionDir = __DIR__ . '/../sessions';
+$sessionDir = getenv('WEDALINK_SESSION_DIR') ?: sys_get_temp_dir() . '/wedalink-sessions';
 if (!is_dir($sessionDir)) {
-    @mkdir($sessionDir, 0777, true);
+    @mkdir($sessionDir, 0700, true);
 }
 if (is_dir($sessionDir) && is_writable($sessionDir)) {
     @session_save_path($sessionDir);
 }
 
 if (session_status() === PHP_SESSION_NONE) {
-    @session_start();
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => getenv('SESSION_COOKIE_SECURE') === 'true']);
+    session_start();
+}
+
+function csrfToken(): string
+{
+    if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf_token'];
+}
+
+function requireCsrf(): void
+{
+    $token = (string)($_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['csrf_token'] ?? '');
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals(csrfToken(), $token)) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => 'Invalid request token. Reload and try again.']);
+        exit;
+    }
 }
 
 date_default_timezone_set('Asia/Colombo');
@@ -102,6 +121,9 @@ function wedalink_api(string $method, string $path, ?array $body = null, bool $r
     $curlErr = curl_error($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
+    if ($status === 401 || $status === 403) {
+        unset($_SESSION['admin_jwt'], $_SESSION['admin_user']);
+    }
 
     if ($raw === false) {
         return [

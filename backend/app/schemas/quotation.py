@@ -15,6 +15,8 @@ class QuotationResponse(BaseModel):
     id: str
     requestId: str
     providerId: str
+    providerName: str | None = None
+    lineItems: list[dict] = Field(default_factory=list)
     pricingType: str
     amount: float
     hourlyRate: float | None = None
@@ -30,6 +32,8 @@ def quotation_response(quotation):
     return {
         'id': str(quotation.quotation_id), 'requestId': str(quotation.request_id),
         'providerId': str(quotation.provider_id), 'pricingType': 'fixed',
+        'providerName': quotation.provider.user.full_name,
+        'lineItems': [],
         'amount': float(quotation.proposed_price), 'hourlyRate': None,
         'estimatedDurationMinutes': round(duration * 60),
         'arrivalWindow': {'from': quotation.available_from.isoformat() if quotation.available_from else None, 'to': None},

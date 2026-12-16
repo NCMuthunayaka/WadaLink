@@ -56,6 +56,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Provider Approvals &bull; <?= htmlspecialchars(APP_NAME) ?></title>
@@ -143,7 +144,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
+        <button class="logout-btn" title="Sign out" onclick="signOutAdmin()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
@@ -398,14 +399,14 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                         <button 
                           type="button" 
                           class="btn-tbl-approve" 
-                          onclick="approveProvider(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>')"
+                          onclick="approveProvider(<?= $p['id'] ?>, <?= htmlspecialchars(json_encode($p['name']), ENT_QUOTES, "UTF-8") ?>)"
                         >
                           <span>&check;</span> Approve
                         </button>
                         <button 
                           type="button" 
                           class="btn-tbl-reject" 
-                          onclick="rejectProvider(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>')"
+                          onclick="rejectProvider(<?= $p['id'] ?>, <?= htmlspecialchars(json_encode($p['name']), ENT_QUOTES, "UTF-8") ?>)"
                         >
                           <span>&times;</span> Reject
                         </button>
@@ -413,7 +414,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                           type="button" 
                           class="btn-tbl-view" 
                           title="View Details" 
-                          onclick="viewProviderModal('<?= addslashes($p['name']) ?>', '<?= addslashes($p['nic']) ?>', '<?= addslashes($p['trade']) ?>', '<?= addslashes($p['experience']) ?>', '<?= addslashes($p['phone']) ?>', '<?= addslashes($p['city'] ?: $p['location']) ?>', 'Pending')"
+                          onclick="viewProviderModal(<?= htmlspecialchars(json_encode($p['name']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['nic']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['trade']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['experience']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['phone']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['city'] ?: $p['location']), ENT_QUOTES, "UTF-8") ?>, 'Pending')"
                         >
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -424,14 +425,14 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                         <button 
                           type="button" 
                           class="btn-tbl-profile" 
-                          onclick="viewProviderModal('<?= addslashes($p['name']) ?>', '<?= addslashes($p['nic']) ?>', '<?= addslashes($p['trade']) ?>', '<?= addslashes($p['experience']) ?>', '<?= addslashes($p['phone']) ?>', '<?= addslashes($p['city'] ?: $p['location']) ?>', 'Approved')"
+                          onclick="viewProviderModal(<?= htmlspecialchars(json_encode($p['name']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['nic']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['trade']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['experience']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['phone']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($p['city'] ?: $p['location']), ENT_QUOTES, "UTF-8") ?>, 'Approved')"
                         >
                           <span>View</span>
                         </button>
                         <button 
                           type="button" 
                           class="btn-tbl-suspend" 
-                          onclick="suspendProvider(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>')"
+                          onclick="suspendProvider(<?= $p['id'] ?>, <?= htmlspecialchars(json_encode($p['name']), ENT_QUOTES, "UTF-8") ?>)"
                         >
                           <span>Suspend</span>
                         </button>

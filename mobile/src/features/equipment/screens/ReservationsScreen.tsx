@@ -21,6 +21,8 @@ import { formatCurrency, formatShortDate } from '@/utils/format';
 import type { RootStackParamList } from '@/navigation/types';
 
 interface Rental {
+  related_request_id?: number | null;
+  overdue?: boolean;
   id: number;
   equipment_name: string;
   start_date: string;
@@ -78,7 +80,7 @@ export default function ReservationsScreen() {
     <Text color={colors.textSecondary}>{provider ? 'Review requests and manage each handover.' : 'Your equipment bookings and next steps.'}</Text>
     <View style={s.row}>{['Upcoming', 'Active', 'Past'].map(tab => <Chip key={tab} label={tab} selected={filter === tab} onPress={() => { if (busy === undefined) { setFilter(tab); setConfirmation(undefined); } }} />)}</View>
     {!!message && <Notice text={message} />}
-    {r.loading ? <LoadingState label="Loading reservations…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><StateArtwork kind="bookings" /><Text variant="headlineSm">No {filter.toLowerCase()} rentals</Text><Text color={colors.textSecondary}>Bookings will appear here as they progress.</Text></Card> : items.map(item => {
+    {r.loading ? <LoadingState label="Loading reservations…" /> : r.error ? <Notice text={r.error} retry={() => void r.reload()} /> : !items.length ? <Card style={styles.empty}><StateArtwork kind="bookings" /><Text variant="headlineSm">No {filter.toLowerCase()} rentals</Text><Text color={colors.textSecondary}>Bookings will appear here as they progress.</Text>{!provider ? <Button label="Browse equipment" onPress={() => navigation.navigate('EquipmentCatalog')} /> : null}</Card> : items.map(item => {
       const next = action[item.status];
       const stage = stages.indexOf(item.status);
       const cancelled = item.status === 'cancelled';
@@ -86,6 +88,8 @@ export default function ReservationsScreen() {
       return <Card key={item.id} style={s.card}>
         <View style={styles.between}><Text variant="labelMd" color={cancelled ? colors.danger : completed ? colors.secondary : colors.primary}>{labels[item.status] ?? item.status}</Text><Text variant="bodySm" color={colors.textSecondary}>#{item.id}</Text></View>
         <Text variant="headlineSm">{item.equipment_name}</Text>
+        {item.overdue ? <Notice text="This rental is overdue. Contact the other party to arrange its return." /> : null}
+        {item.related_request_id && !provider ? <Button label="View related job" variant="outline" onPress={() => navigation.navigate('JobDetail', { requestId: String(item.related_request_id) })} /> : null}
         <View style={styles.meta}><Icon name="event" color={colors.textSecondary} /><Text>{formatShortDate(item.start_date)} {new Date(item.start_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – {formatShortDate(item.end_date)} {new Date(item.end_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text></View>
         {provider && item.renter_name ? <Text color={colors.textSecondary}>Renter: {item.renter_name}{item.renter_phone ? ` · ${item.renter_phone}` : ''}</Text> : null}
         {!provider && item.owner_name ? <Text color={colors.textSecondary}>Owner: {item.owner_business_name || item.owner_name}{item.owner_business_name ? ` · ${item.owner_name}` : ''}</Text> : null}

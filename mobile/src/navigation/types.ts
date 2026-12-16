@@ -29,6 +29,7 @@ export type CustomerStackParamList = {
 };
 
 export type RootStackParamList = {
+  BookingConfirmation: { requestId: string; quotationId: string };
   MatchingProviders: { requestId: string };
   PublicProviderProfile: { providerId: string; requestId?: string };
   QuotationComparison: { requestId: string };
@@ -38,8 +39,8 @@ export type RootStackParamList = {
   Chat: { requestId: string };
   Reviews: { requestId?: string; reservationId?: string };
   Notifications: undefined;
-  EquipmentCatalog: { query?: string } | undefined;
-  EquipmentDetail: { equipmentId: string };
+  EquipmentCatalog: { query?: string; requestId?: string } | undefined;
+  EquipmentDetail: { equipmentId: string; requestId?: string };
   EquipmentForm: { equipmentId?: string } | undefined;
   Reservations: undefined;
 

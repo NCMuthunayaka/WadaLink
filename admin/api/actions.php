@@ -10,6 +10,10 @@ requireAdminAuth(true);
 $action = (string)($_GET['action'] ?? '');
 $id = (string)($_GET['id'] ?? '');
 
+if (!in_array($action, ['export_csv', 'export_audit_csv', 'review_chat', 'get_stats'], true)) {
+    requireCsrf();
+}
+
 if ($action === 'export_csv') {
     $res = wedalink_api('GET', '/admin/providers/export', null, true);
     if ($res['status'] === 401) {

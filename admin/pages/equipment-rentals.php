@@ -43,6 +43,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Equipment Rentals &bull; <?= htmlspecialchars(APP_NAME) ?></title>
@@ -130,7 +131,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
+        <button class="logout-btn" title="Sign out" onclick="signOutAdmin()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
@@ -286,7 +287,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                     <button 
                       type="button" 
                       class="btn-eq-dismiss" 
-                      onclick="dismissEquipmentFlag('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                      onclick="dismissEquipmentFlag('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                     >
                       <span>&check;</span> Dismiss Flag
                     </button>
@@ -294,7 +295,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                   <button 
                     type="button" 
                     class="btn-eq-remove-soft" 
-                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                   >
                     <span>&oslash;</span> Remove
                   </button>
@@ -303,7 +304,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                     <button 
                       type="button" 
                       class="btn-eq-approve"
-                      onclick="approveEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                      onclick="approveEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                     >
                       <span>&check;</span> Approve
                     </button>
@@ -312,7 +313,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                   <button 
                     type="button" 
                     class="btn-eq-remove-link"
-                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                   >
                     Remove
                   </button>

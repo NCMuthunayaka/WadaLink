@@ -75,6 +75,7 @@ export default function ActiveJobScreen({ route, navigation }: NativeStackScreen
       <Card style={s.card}><Button size="lg" variant="outline" label="Open job chat" icon="chat-bubble-outline" onPress={() => navigation.navigate('Chat', { requestId: item.id })} /></Card>
       <Card style={s.card}><View style={styles.sectionTitle}><Text variant="headlineSm">Safety checklist</Text><Text variant="labelSm" color={colors.secondary}>{checks.filter(Boolean).length}/3 done</Text></View>{['Safety kit checked', 'Main breaker or equipment isolated', 'Site condition recorded'].map((label, index) => <Button key={label} size="lg" variant={checks[index] ? 'secondary' : 'outline'} label={`${checks[index] ? '✓ ' : ''}${label}`} onPress={() => setChecks((current) => current.map((value, itemIndex) => itemIndex === index ? !value : value))} />)}</Card>
       {item.status === 'assigned' ? <Button size="lg" loading={busy} label="Start diagnostic work" icon="play-arrow" onPress={() => void transition('start')} /> : item.status === 'in_progress' ? <Button size="lg" loading={busy} label="Mark job completed" icon="check-circle" onPress={() => void transition('complete')} /> : null}
+      {item.status === 'completed' ? <Button label="Review customer" variant="outline" onPress={() => navigation.navigate('Reviews', { requestId: route.params.requestId })} /> : null}
       {!!message && <Notice text={message} />}
     </> : null}
   </FeaturePage>;

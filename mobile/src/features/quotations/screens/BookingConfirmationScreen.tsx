@@ -1,17 +1,18 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { formatCurrency } from '@/utils/format';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Icon from '@/components/ui/Icon';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
-import type { CustomerStackParamList } from '@/navigation/types';
+import type { RootStackParamList } from '@/navigation/types';
 import { useGetAppointmentForRequestQuery } from '@/services/api/appointments';
 import { useGetQuotationsQuery } from '@/services/api/quotations';
 
-type Props = NativeStackScreenProps<CustomerStackParamList, 'BookingConfirmation'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'BookingConfirmation'>;
 
 export default function BookingConfirmationScreen({ navigation, route }: Props) {
   const { requestId, quotationId } = route.params;
@@ -25,7 +26,7 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
   return (
     <View style={styles.root}>
       <ScreenHeader title="Booking confirmed" onBack={() => navigation.goBack()} />
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.successIcon}>
           <Icon name="check-circle" size={42} color={colors.secondary} />
         </View>
@@ -44,8 +45,8 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
           {appointment.data ? <View style={styles.row}><Text color={colors.textSecondary}>Booking reference</Text><Text variant="labelLg">#{appointment.data.id}</Text></View> : null}
           {appointment.data ? <View style={styles.row}><Text color={colors.textSecondary}>Status</Text><Text variant="labelLg">{appointment.data.status.replaceAll('_', ' ')}</Text></View> : null}
           <View style={styles.row}><Text color={colors.textSecondary}>Provider</Text><Text variant="labelLg">{quote?.providerName ?? 'Selected provider'}</Text></View>
-          <View style={styles.row}><Text color={colors.textSecondary}>Agreed price</Text><Text variant="headlineSm" color={colors.primary}>{quote ? `$${quote.amount.toFixed(2)}` : 'Confirmed'}</Text></View>
-          <View style={styles.row}><Text color={colors.textSecondary}>Estimated duration</Text><Text variant="labelLg">{quote ? `${quote.estimatedDurationMinutes} minutes` : 'Provider will confirm'}</Text></View>
+          <View style={styles.row}><Text color={colors.textSecondary}>Agreed price</Text><Text variant="headlineSm" color={colors.primary}>{quote ? formatCurrency(quote.amount) : 'Confirmed'}</Text></View>
+          <View style={styles.row}><Text color={colors.textSecondary}>Estimated duration</Text><Text variant="labelLg">{quote && quote.estimatedDurationMinutes > 0 ? `${quote.estimatedDurationMinutes} minutes` : 'Provider will confirm'}</Text></View>
           {appointmentTime ? <View style={styles.row}><Text color={colors.textSecondary}>Provider availability</Text><Text variant="labelLg">{appointmentTime}</Text></View> : null}
           {appointment.data?.preferredDate ? <View style={styles.row}><Text color={colors.textSecondary}>Requested date</Text><Text variant="labelLg">{appointment.data.preferredDate}{appointment.data.preferredTimeSlot ? ` · ${appointment.data.preferredTimeSlot}` : ''}</Text></View> : null}
           {quote?.notes ? <Text color={colors.textSecondary}>{quote.notes}</Text> : null}
@@ -59,10 +60,11 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
         </Card>
 
         <View style={styles.actions}>
-          <Button label="View job details" size="lg" fullWidth onPress={() => navigation.navigate('CustomerTabs', { screen: 'Jobs' })} />
+          <Button label="View job details" size="lg" fullWidth onPress={() => navigation.navigate('JobDetail', { requestId })} />
+          <Button label="Open job chat" size="lg" variant="outline" fullWidth onPress={() => navigation.navigate('Chat', { requestId })} />
           <Button label="Back to quotations" size="lg" variant="outline" fullWidth onPress={() => navigation.goBack()} />
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
