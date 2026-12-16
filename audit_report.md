@@ -1,10 +1,14 @@
 # Implementation checkpoint - 2026-12-16
 
-**Paused at the user's request before continuing priorities 2-8.** See [work-checkpoint.md](docs/work-checkpoint.md) for the current priority-by-priority status, configuration and resume commands.
+**Priority 2 user-flow implementation updated; functional testing deferred at the user's request.** See [work-checkpoint.md](docs/work-checkpoint.md) for the current priority-by-priority status, configuration and resume commands.
 
 - Priority 1 is complete: classifier model path corrected; duplicate admin functions removed.
-- Latest validation: **130 backend tests passed, 4 skipped** (3 browser cases and 1 PostgreSQL contention case); admin lint/build pass; mobile typecheck/lint pass with 17 warnings; all 14 PHP application files pass syntax checks; Docker Compose configuration and patch whitespace checks pass.
+- Previous checkpoint validation (before the latest flow changes): **130 backend tests passed, 4 skipped** (3 browser cases and 1 PostgreSQL contention case); admin lint/build pass; mobile typecheck/lint pass with 17 warnings; all 14 PHP application files pass syntax checks; Docker Compose configuration and patch whitespace checks pass.
 - Follow-up implementation includes job-linked rentals, overdue reminders, moderation API wiring, CSRF/session protections, phone redaction, request throttling, Resend/Expo opt-in delivery queue, and Docker/CI scaffolding.
+- Latest flow changes: quotation response fields now match the mobile screen; selection errors and duplicate taps are handled; booking confirmation works from both navigation stacks and opens the job/chat; provider submission has a saved state and optional duration; completed work links to reviews; rentals show overdue state and related customer jobs. Account-status refresh failures are visible.
+- Notifications now include related request IDs and open the relevant job, quotation, chat or rentals screen. Sending a chat message creates a notification for the other participant; blank messages are rejected. Booking rejects providers who are no longer approved/active.
+- PHP provider/listing moderation reloads persisted state and counters; refresh now reloads data; toast text is rendered safely. No fabricated verification log entries are inserted by these actions.
+- Static checks for these changes: mobile typecheck passes; mobile lint has 0 errors and 16 existing warnings; admin lint/JavaScript syntax and changed Python syntax pass. Backend, browser, device and PostgreSQL tests were **not rerun** for this change. Priority 2 is not marked release-verified.
 - Confirmed scope: existing 23 categories, Resend email, Expo push, lockboxes pending vendor/API details, Docker preparation with hosting deferred.
 - Live integrations, browser/device journeys, PostgreSQL contention, deployment execution, independent AI evaluation and submission evidence remain unfinished. No revised completion percentage is claimed before those checks.
 
