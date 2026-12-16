@@ -38,8 +38,8 @@ export type RootStackParamList = {
   Chat: { requestId: string };
   Reviews: { requestId?: string; reservationId?: string };
   Notifications: undefined;
-  EquipmentCatalog: { query?: string } | undefined;
-  EquipmentDetail: { equipmentId: string };
+  EquipmentCatalog: { query?: string; requestId?: string } | undefined;
+  EquipmentDetail: { equipmentId: string; requestId?: string };
   EquipmentForm: { equipmentId?: string } | undefined;
   Reservations: undefined;
 

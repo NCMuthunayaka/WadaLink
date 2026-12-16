@@ -44,10 +44,11 @@ interface ReservationReceipt {
 
 export function EquipmentCatalogScreen({ fleet = false }: { fleet?: boolean }) {
   const route = useRoute();
-  const initialQuery = (route.params as { query?: string } | undefined)?.query ?? '';
-  return <EquipmentCatalog key={route.key + initialQuery} fleet={fleet} initialQuery={initialQuery} />;
+  const params = route.params as { query?: string; requestId?: string } | undefined;
+  const initialQuery = params?.query ?? '';
+  return <EquipmentCatalog key={route.key + initialQuery} fleet={fleet} initialQuery={initialQuery} requestId={params?.requestId} />;
 }
-function EquipmentCatalog({ fleet, initialQuery }: { fleet: boolean; initialQuery: string }) {
+function EquipmentCatalog({ fleet, initialQuery, requestId }: { fleet: boolean; initialQuery: string; requestId?: string }) {
   const [search, setSearch] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery);
   const [available, setAvailable] = useState(false);
@@ -78,7 +79,7 @@ function EquipmentCatalog({ fleet, initialQuery }: { fleet: boolean; initialQuer
       <Text variant="headlineSm">{item.name}</Text>
       <View style={styles.price}><Text variant="headlineSm" color={colors.primary}>{formatCurrency(item.price_per_day)}</Text><Text color={colors.textSecondary}>/ day</Text></View>
       <Text variant="bodySm" color={colors.textSecondary}>Refundable deposit {formatCurrency(item.deposit)}</Text>
-      <Button label="View equipment" variant="secondary" onPress={() => nav.navigate('EquipmentDetail', { equipmentId: String(item.id) })} />
+      <Button label="View equipment" variant="secondary" onPress={() => nav.navigate('EquipmentDetail', { equipmentId: String(item.id), requestId })} />
       {fleet && <Button variant="outline" label="Edit listing" onPress={() => nav.navigate('EquipmentForm', { equipmentId: String(item.id) })} />}
     </Card>)}
     {!fleet && !r.loading && !r.error && items.length === limit && limit < 100 && <Button label="Load more equipment" variant="outline" onPress={() => setLimit(100)} />}
@@ -131,6 +132,7 @@ export function EquipmentDetailScreen({ route, navigation }: NativeStackScreenPr
     try {
       const result = await http.post<ReservationReceipt>('/reservations/', {
         equipment_id: Number(id),
+        related_request_id: route.params.requestId ? Number(route.params.requestId) : undefined,
         start_date: start + 'T' + startTime + ':00',
         end_date: end + 'T' + endTime + ':00',
         handover_method: handoverMethod,
@@ -184,6 +186,7 @@ export function EquipmentDetailScreen({ route, navigation }: NativeStackScreenPr
         </Card>}
         {step === 'review' && <Card style={s.card}>
           <Text variant="headlineSm">Booking summary</Text>
+          {route.params.requestId ? <Text>For service request #{route.params.requestId}</Text> : null}
           <Text>{start} {startTime} to {end} {endTime}</Text><Text variant="bodySm" color={colors.textSecondary}>{days} rental {days === 1 ? 'day' : 'days'}</Text>
           <PriceLine label="Rental subtotal" amount={days * item.price_per_day} total />
           <PriceLine label="Refundable deposit" amount={item.deposit} />
