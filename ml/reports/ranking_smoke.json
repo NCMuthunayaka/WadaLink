@@ -20,21 +20,21 @@
         {
           "provider_id": 2,
           "relevance": 3,
-          "score": 0.5499999999999999,
+          "score": 0.585,
           "price": 10.0,
           "category": "Plumbing"
         },
         {
           "provider_id": 3,
           "relevance": 1,
-          "score": 0.5275,
+          "score": 0.5625,
           "price": 40.0,
           "category": "Plumbing"
         },
         {
           "provider_id": 4,
           "relevance": 0,
-          "score": 0.4775,
+          "score": 0.5125,
           "price": 90.0,
           "category": "Plumbing"
         }
@@ -58,21 +58,21 @@
         {
           "provider_id": 2,
           "relevance": 0,
-          "score": 0.5499999999999999,
+          "score": 0.585,
           "price": 10.0,
           "category": "Plumbing"
         },
         {
           "provider_id": 3,
           "relevance": 1,
-          "score": 0.5275,
+          "score": 0.5625,
           "price": 40.0,
           "category": "Plumbing"
         },
         {
           "provider_id": 4,
           "relevance": 3,
-          "score": 0.4775,
+          "score": 0.5125,
           "price": 90.0,
           "category": "Plumbing"
         }
