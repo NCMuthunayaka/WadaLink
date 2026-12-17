@@ -36,7 +36,7 @@ export default function EquipmentManagementScreen() {
     <ScreenHeader title="Your equipment" right={<Button label="Alerts" variant="ghost" icon="notifications-none" onPress={() => navigation.navigate('Notifications')} />} />
     <FlatList data={items} keyExtractor={item => item.id} refreshing={isRefreshing} onRefresh={refetch} contentContainerStyle={styles.list}
       ListHeaderComponent={<>
-        <View style={styles.intro}><Text variant="headlineLg">Hello, {user?.name.split(' ')[0] ?? 'there'}</Text><Text color={colors.textSecondary}>Keep your equipment ready for the next rental.</Text>{!!feedback && <Text accessibilityLiveRegion="polite" color={colors.primary}>{feedback}</Text>}</View>
+        <View style={styles.intro}><Text variant="headlineLg">Hello, {user?.name.split(' ')[0] ?? 'there'}</Text><Text color={colors.textSecondary}>Keep your equipment ready for the next rental.</Text>{!!feedback && <Text accessibilityLiveRegion="polite" color={colors.primary}>{feedback}</Text>}{items.some((item) => item.approvalStatus === 'pending' || item.approvalStatus === 'rejected') ? <Text color="#92400E">{items.filter((item) => item.approvalStatus === 'pending').length} pending admin approval · {items.filter((item) => item.approvalStatus === 'rejected').length} rejected</Text> : null}</View>
         <StatsRow stats={stats} />
         <View style={styles.actions}><Button label="Add equipment" icon="add" onPress={() => navigation.navigate('EquipmentForm')} /><Button label="Manage reservations" variant="outline" icon="event" onPress={() => navigation.navigate('Reservations')} /></View>
         <FilterTabs tabs={filterCounts} active={activeFilter} onSelect={filter => dispatch(setFilter(filter))} />

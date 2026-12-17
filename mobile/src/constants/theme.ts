@@ -61,7 +61,7 @@ export const colors = {
   // Text
   textPrimary: '#131B2E',
   textSecondary: '#434655',
-  textMuted: '#737686',
+  textMuted: '#525D71', // Contrast-adjusted secondary/muted text from V2 handoff
   textDisabled: '#94A3B8',
   textInverse: '#FFFFFF',
 
@@ -222,14 +222,14 @@ export const shadow = {
 // ─── Equipment status (existing) ─────────────────────────────────────────────
 
 export const statusColors: Record<string, { bg: string; text: string; dot: string }> = {
-  available: { bg: colors.successLight, text: colors.revenuePositive, dot: colors.success },
-  reserved: { bg: colors.dangerLight, text: '#B91C1C', dot: colors.danger },
-  in_rent: { bg: colors.primaryLight, text: colors.primaryDark, dot: colors.primary },
-  return_pending: { bg: colors.warningLight, text: colors.warningText, dot: colors.warning },
-  maintenance: { bg: colors.borderLight, text: colors.textSecondary, dot: colors.textMuted },
-  unavailable: { bg: colors.borderLight, text: colors.textSecondary, dot: colors.textMuted },
-  suspended: { bg: colors.dangerLight, text: colors.danger, dot: colors.danger },
-  inspection: { bg: colors.warningLight, text: colors.warningText, dot: colors.warning },
+  available: { bg: '#E0F7ED', text: '#00604F', dot: colors.secondary },
+  reserved: { bg: '#FFE8E8', text: '#9B2424', dot: colors.danger },
+  in_rent: { bg: '#E8F0FF', text: '#16478E', dot: colors.primary },
+  return_pending: { bg: '#FFF3DA', text: '#774705', dot: colors.warning },
+  maintenance: { bg: '#E7EFF5', text: colors.textSecondary, dot: colors.textMuted },
+  unavailable: { bg: '#E7EFF5', text: colors.textSecondary, dot: colors.textMuted },
+  suspended: { bg: '#FFE8E8', text: '#9B2424', dot: colors.danger },
+  inspection: { bg: '#FFF3DA', text: '#774705', dot: colors.warning },
 };
 
 export const statusLabels: Record<string, string> = {

@@ -1,12 +1,13 @@
 import React, { useRef } from 'react';
-import { ImageBackground, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '@/components/ui/Button';
-import BrandSymbol from '@/components/ui/BrandSymbol';
+import { BrandWordmark } from '@/components/ui/BrandSymbol';
 import Text from '@/components/ui/Text';
+import Icon from '@/components/ui/Icon';
 import { colors, radius, spacing } from '@/constants/theme';
 import { glass, GlassFormContext, useGlassForm } from '@/components/ui/FormAppearance';
 
@@ -25,7 +26,7 @@ export default function AuthLayout({ title, subtitle, topRight, children, photog
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={[styles.background, !photographic && { backgroundColor: colors.bg }]}>
         {photographic && <BlurTargetView ref={backgroundRef} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -43,10 +44,7 @@ export default function AuthLayout({ title, subtitle, topRight, children, photog
       >
         <View style={styles.topRow}>
         <View style={styles.brand}>
-          <View style={styles.logo}>
-            <BrandSymbol size={28} color={colors.onPrimary} />
-          </View>
-          <Text variant="headlineSm" color={photographic ? colors.onPrimary : colors.textPrimary}>WadaLink</Text>
+          <BrandWordmark height={36} />
         </View>
         {topRight}
         </View>
@@ -95,11 +93,20 @@ export function AuthFooter({
   );
 }
 
+export function AuthBackAction({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Go back" style={styles.backAction}>
+      <Icon name="arrow-back" size={18} color={colors.onPrimary} />
+      <Text variant="labelMd" color={colors.onPrimary}>Back</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.dark },
   background: { flex: 1, overflow: 'hidden' },
   photo: { width: '100%', height: '100%', overflow: 'hidden' },
-  content: { paddingHorizontal: spacing.base, gap: spacing.xl, flexGrow: 1, width: '100%', maxWidth: 560, alignSelf: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 14, gap: spacing.xl, flexGrow: 1, width: '100%', maxWidth: 490, alignSelf: 'center', justifyContent: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.base },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   logo: {
@@ -111,10 +118,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   panel: {
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    backgroundColor: 'rgba(11,33,59,0.875)',
     borderRadius: radius.xl,
     overflow: 'hidden',
-    padding: spacing.lg,
+    padding: 16,
     gap: spacing.base,
     borderWidth: 1,
     borderColor: glass.border,
@@ -130,4 +137,5 @@ const styles = StyleSheet.create({
   title: { marginTop: spacing.sm },
   subtitle: { marginTop: -spacing.sm },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  backAction: { minWidth: 72, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.58)', backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
 });

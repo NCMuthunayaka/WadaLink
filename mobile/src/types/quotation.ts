@@ -1,7 +1,7 @@
 import type { ID, ISODate } from './common';
 
 export type PricingType = 'fixed' | 'hourly';
-export type QuoteStatus = 'pending' | 'accepted' | 'declined' | 'expired' | 'withdrawn';
+export type QuoteStatus = 'pending' | 'submitted' | 'accepted' | 'declined' | 'rejected' | 'expired' | 'withdrawn';
 
 export interface QuoteLineItem {
   id: ID;
@@ -20,7 +20,7 @@ export interface Quotation {
   hourlyRate?: number;
   lineItems: QuoteLineItem[];
   estimatedDurationMinutes: number;
-  arrivalWindow: { from: ISODate; to: ISODate };
+  arrivalWindow: { from: ISODate | null; to: ISODate | null };
   notes?: string;
   status: QuoteStatus;
   submittedAt: ISODate;

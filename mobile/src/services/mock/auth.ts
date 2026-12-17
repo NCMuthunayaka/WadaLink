@@ -79,6 +79,30 @@ export const mockAuthGateway: AuthGateway = {
     return { token: TOKEN_PREFIX + user.id, user: clone(user) };
   },
 
+  async loginWithGoogle(input) {
+    await delay(400);
+    if (!input.idToken) {
+      throw mockError(401, 'Missing Google token');
+    }
+    const existing = accounts[0];
+    return { token: TOKEN_PREFIX + existing.user.id, user: clone(existing.user) };
+  },
+
+  async forgotPassword() {
+    await delay(300);
+    return { message: 'If an active account exists for this email, a password reset code has been sent.' };
+  },
+
+  async resetPassword(input) {
+    await delay(300);
+    const account = accounts.find((a) => a.user.email.toLowerCase() === input.email.trim().toLowerCase());
+    if (!account || input.code !== '123456') {
+      throw mockError(400, 'Invalid or expired reset code');
+    }
+    account.password = input.newPassword;
+    return { message: 'Password updated successfully. You can now log in.' };
+  },
+
   async me() {
     await delay(250);
     return clone(accountFromToken(authToken.get()).user);

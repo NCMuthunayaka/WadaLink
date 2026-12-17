@@ -6,8 +6,9 @@ import type { AuthRole } from '@/types/auth';
 export type AuthStackParamList = {
   Landing: undefined;
   RoleSelection: undefined;
-  Login: { role?: AuthRole } | undefined;
+  Login: { role?: AuthRole; email?: string } | undefined;
   Register: { role?: AuthRole } | undefined;
+  ForgotPassword: { role?: AuthRole; email?: string } | undefined;
 };
 
 export type CustomerTabParamList = {
@@ -29,6 +30,7 @@ export type CustomerStackParamList = {
 };
 
 export type RootStackParamList = {
+  BookingConfirmation: { requestId: string; quotationId: string };
   MatchingProviders: { requestId: string };
   PublicProviderProfile: { providerId: string; requestId?: string };
   QuotationComparison: { requestId: string };
@@ -38,8 +40,8 @@ export type RootStackParamList = {
   Chat: { requestId: string };
   Reviews: { requestId?: string; reservationId?: string };
   Notifications: undefined;
-  EquipmentCatalog: { query?: string } | undefined;
-  EquipmentDetail: { equipmentId: string };
+  EquipmentCatalog: { query?: string; requestId?: string } | undefined;
+  EquipmentDetail: { equipmentId: string; requestId?: string };
   EquipmentForm: { equipmentId?: string } | undefined;
   Reservations: undefined;
 

@@ -16,6 +16,9 @@ export interface MatchScoreBreakdown {
 
 /** One ranked provider for a request (provider_scores joined with provider data). */
 export interface MatchedProvider {
+  reasons?: string[];
+  missingFactors?: string[];
+  availabilityStatus?: string;
   providerId: ID;
   name: string;
   photoUrl?: string;
@@ -23,20 +26,26 @@ export interface MatchedProvider {
   experienceYears: number;
   /** Average of the provider's reviews. */
   rating: number;
+  averageRating?: number | null;
   reviewCount: number;
   verified: boolean;
-  distanceKm: number;
-  responseMinutes: number;
-  hourlyRate?: number;
-  estimatedPrice?: number;
+  distanceKm?: number | null;
+  responseMinutes?: number | null;
+  hourlyRate?: number | null;
+  estimatedPrice?: number | null;
   /** rank_position, 1 = best */
   rank: number;
+  weightedRank?: number;
   score: MatchScoreBreakdown;
 }
 
 export interface MatchResult {
   requestId: ID;
+  preference?: string;
+  rankingVersion?: string;
+  matchingStatus?: string;
   /** Weights the ranking used, summing to 1. Shown in the "transparent AI" banner. */
   weights: Record<MatchComponent, number>;
+  priceOnlyProviderIds?: ID[];
   providers: MatchedProvider[];
 }

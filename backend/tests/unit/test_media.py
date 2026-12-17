@@ -1,8 +1,12 @@
 import base64
 
+from datetime import datetime, timedelta
+
 from app.core.config import settings
+from app.core.security import create_access_token, hash_password
 from app.models.provider import ApprovalStatus, Provider
-from tests.m1.helpers import API, bearer, post_job, register, register_provider
+from app.models.user import AccountStatus, User, UserRole
+from tests.m1.helpers import API, bearer, post_job, provider_setup, register, register_provider
 
 
 _PIXEL_PNG = base64.b64decode(
@@ -79,3 +83,71 @@ def test_image_upload_rejects_unsupported_media_type(client, monkeypatch, tmp_pa
         headers=bearer(customer["access_token"]),
     )
     assert response.status_code == 415
+
+
+def test_equipment_photo_visibility_for_owner_admin_and_after_approval(
+    client, session_factory, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(settings, "MEDIA_ROOT", str(tmp_path))
+    with session_factory() as db:
+        admin = User(
+            full_name="Media Admin",
+            email="media-admin@example.com",
+            password_hash=hash_password("Admin@1234"),
+            role=UserRole.ADMIN,
+            account_status=AccountStatus.ACTIVE,
+        )
+        db.add(admin)
+        db.commit()
+        admin_headers = bearer(create_access_token(subject=str(admin.user_id), extra_claims={"role": "admin"}))
+
+    owner_token, _ = provider_setup(client, session_factory, [], email="eq-media-owner@example.com", approved=True)
+    customer_token = register(client, "eq-media-customer@example.com").json()["access_token"]
+    owner_headers, customer_headers = bearer(owner_token), bearer(customer_token)
+
+    created = client.post(
+        f"{API}/equipment/",
+        headers=owner_headers,
+        json={"name": "Bosch Grinder", "category": "Tools", "price_per_day": 950},
+    )
+    assert created.status_code == 201, created.text
+    equipment_id = created.json()["id"]
+
+    # Simulate common mobile image/jpg content type on PNG bytes; backend normalizes via magic bytes.
+    upload = client.post(
+        f"{API}/media/upload",
+        data={"entity_type": "equipment", "entity_id": equipment_id},
+        files={"file": ("grinder.png", _PIXEL_PNG, "image/jpg")},
+        headers=owner_headers,
+    )
+    assert upload.status_code == 201, upload.text
+    media_url = upload.json()["url"]
+    assert media_url.startswith("/api/v1/media/public/")
+
+    patched = client.patch(f"{API}/equipment/{equipment_id}", headers=owner_headers, json={"image_url": media_url})
+    assert patched.status_code == 200
+    assert patched.json()["image_url"] == media_url
+
+    # While equipment is pending approval: owner and admin can see the photo, public/customers get 404.
+    assert client.get(media_url).status_code == 404
+    assert client.get(media_url, headers=customer_headers).status_code == 404
+    assert client.get(media_url, headers=owner_headers).content == _PIXEL_PNG
+    assert client.get(media_url, headers=admin_headers).content == _PIXEL_PNG
+    assert len(client.get(f"{API}/media/equipment/{equipment_id}", headers=owner_headers).json()) == 1
+    assert len(client.get(f"{API}/media/equipment/{equipment_id}", headers=admin_headers).json()) == 1
+
+    # Once approved: customers see image_url in catalog, reservation response, and public media endpoint.
+    assert client.post(f"{API}/admin/equipment/{equipment_id}/approve", headers=admin_headers).status_code == 200
+    public_img = client.get(media_url)
+    assert public_img.status_code == 200
+    assert public_img.content == _PIXEL_PNG
+    assert client.get(f"{API}/equipment/").json()[0]["image_url"] == media_url
+
+    start = (datetime.now() + timedelta(days=2)).replace(microsecond=0)
+    booking = client.post(
+        f"{API}/reservations/",
+        headers=customer_headers,
+        json={"equipment_id": equipment_id, "start_date": start.isoformat(), "end_date": (start + timedelta(days=1)).isoformat()},
+    )
+    assert booking.status_code == 201, booking.text
+    assert booking.json()["equipment_image_url"] == media_url

@@ -68,6 +68,25 @@ def get_current_user(
     return user
 
 
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Return active authenticated user when valid bearer token is sent, otherwise None."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        subject = payload.get("sub")
+        if not isinstance(subject, str) or not subject.isdigit():
+            return None
+        user_id = int(subject)
+    except (jwt.InvalidTokenError, ValueError, TypeError):
+        return None
+    user = db.query(User).filter(User.user_id == user_id, User.account_status == "active").first()
+    return user
+
+
 def require_role(*allowed_roles: str) -> Callable:
     """
     Create a dependency that permits only specified user roles.

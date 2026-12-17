@@ -13,6 +13,15 @@ $pendingCount = getPendingProvidersCount();
   <div class="nav-eyebrow">CORE NAVIGATION</div>
 
   <nav class="sidebar-nav">
+    <a href="ai.php" class="nav-link <?= ($currentPage === 'ai') ? 'active' : '' ?>">
+      <div class="nav-link-content">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span>AI Management</span>
+      </div>
+    </a>
     <!-- Overview & Stats -->
     <a href="index.php" class="nav-link <?= ($currentPage === 'overview') ? 'active' : '' ?>">
       <div class="nav-link-content">
@@ -106,7 +115,7 @@ $pendingCount = getPendingProvidersCount();
           <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
         </div>
       </div>
-      <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='logout.php';">
+      <button class="logout-btn" title="Sign out" onclick="signOutAdmin()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
           <polyline points="16 17 21 12 16 7"></polyline>

@@ -1,4 +1,4 @@
-source,accuracy
-claude,0.7624
-gemini,0.8141
-gpt,0.8588
+source,support,accuracy
+claude,1486,0.8102
+gemini,946,0.8182
+gpt,1462,0.8810

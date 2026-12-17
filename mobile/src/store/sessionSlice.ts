@@ -1,9 +1,10 @@
+import { disablePush } from '@/services/push';
 import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
 import { authGateway } from '@/services/api/auth';
 import { toApiError, type ApiError } from '@/services/api/helpers';
 import { authToken } from '@/services/api/session';
 import { tokenStorage } from '@/services/tokenStorage';
-import type { LoginInput, RegisterInput } from '@/types/auth';
+import type { GoogleLoginInput, LoginInput, RegisterInput } from '@/types/auth';
 import type { User } from '@/types/user';
 import { api } from './api';
 
@@ -71,6 +72,19 @@ export const register = createAsyncThunk<User, RegisterInput, ThunkConfig>(
   },
 );
 
+export const loginWithGoogle = createAsyncThunk<User, GoogleLoginInput, ThunkConfig>(
+  'session/loginWithGoogle',
+  async (input, { rejectWithValue }) => {
+    try {
+      const { token, user } = await authGateway.loginWithGoogle(input);
+      await startSession(token);
+      return user;
+    } catch (e) {
+      return rejectWithValue(toApiError(e));
+    }
+  },
+);
+
 /** Re-read the user, e.g. to see whether a pending provider was approved. */
 export const refreshUser = createAsyncThunk<User, void, ThunkConfig>(
   'session/refreshUser',
@@ -84,6 +98,7 @@ export const refreshUser = createAsyncThunk<User, void, ThunkConfig>(
 );
 
 export const logout = createAsyncThunk<void, void>('session/logout', async (_, { dispatch }) => {
+  try { await disablePush(); } catch { /* Generic push content contains no account data; retry removal from preferences when online. */ }
   authToken.set(null);
   await tokenStorage.clear();
   // Drop cached server data so the next account never sees the previous one's.
@@ -110,7 +125,7 @@ const sessionSlice = createSlice({
         state.status = 'signedOut';
       })
       .addMatcher(
-        isAnyOf(login.fulfilled, register.fulfilled, refreshUser.fulfilled),
+        isAnyOf(login.fulfilled, register.fulfilled, loginWithGoogle.fulfilled, refreshUser.fulfilled),
         (state, action) => {
           state.user = action.payload;
           state.status = 'signedIn';

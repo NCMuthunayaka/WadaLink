@@ -310,6 +310,7 @@ def seed() -> None:
                         pickup_location="Kurunegala Town Hub",
                         condition_description="Recently serviced, includes 3 SDS-plus bits",
                         status=EquipmentStatus.AVAILABLE,
+                        approval_status=ApprovalStatus.APPROVED,
                         lockbox_pin="4829",
                     ),
                     Equipment(
@@ -325,6 +326,7 @@ def seed() -> None:
                         pickup_location="Colombo 07 Lockbox",
                         condition_description="Calibrated 2026, True-RMS AC/DC",
                         status=EquipmentStatus.IN_RENT,
+                        approval_status=ApprovalStatus.APPROVED,
                         lockbox_pin="9104",
                     ),
                     Equipment(
@@ -338,6 +340,7 @@ def seed() -> None:
                         location="Nugegoda",
                         district="Colombo",
                         status=EquipmentStatus.RETURN_PENDING,
+                        approval_status=ApprovalStatus.PENDING,
                         is_flagged=True,
                         flag_reason="Missing safety inspection certificate",
                     ),

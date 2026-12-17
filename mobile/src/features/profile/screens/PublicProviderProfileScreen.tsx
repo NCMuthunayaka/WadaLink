@@ -91,15 +91,24 @@ export default function PublicProviderProfileScreen({
           ) : null}
 
           <Card style={s.card}>
-            <Text variant="headlineSm">About this provider</Text>
+            <Text variant="headlineSm">About</Text>
             <Text color={colors.textSecondary}>
               {item.bio?.trim() || 'This provider has not added a service description yet.'}
             </Text>
             <View style={styles.facts}>
-              <Text variant="labelMd">{item.experienceYears} years of experience</Text>
-              <Text variant="labelMd">{item.serviceRadiusKm} km service radius</Text>
+              <View style={styles.factRow}>
+                <Text color={colors.textMuted}>Experience</Text>
+                <Text variant="labelLg">{item.experienceYears} years</Text>
+              </View>
+              <View style={styles.factRow}>
+                <Text color={colors.textMuted}>Service radius</Text>
+                <Text variant="labelLg">{item.serviceRadiusKm} km</Text>
+              </View>
               {item.hourlyRate !== null ? (
-                <Text variant="labelMd">{formatCurrency(item.hourlyRate)} / hour</Text>
+                <View style={[styles.factRow, styles.factRowLast]}>
+                  <Text color={colors.textMuted}>Hourly rate</Text>
+                  <Text variant="labelLg" color={colors.primary}>{formatCurrency(item.hourlyRate)} / hr</Text>
+                </View>
               ) : null}
             </View>
           </Card>
@@ -150,7 +159,16 @@ export default function PublicProviderProfileScreen({
 const styles = {
   identity: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.md },
   identityText: { flex: 1, gap: spacing.xs },
-  facts: { gap: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.borderStrong },
+  facts: { paddingTop: spacing.xs },
+  factRow: {
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+    alignItems: 'center' as const,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  factRowLast: { borderBottomWidth: 0 },
   categories: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm },
   gallery: { gap: spacing.sm },
   galleryImage: { width: 176, height: 144, borderRadius: 12, backgroundColor: colors.surfaceLow },

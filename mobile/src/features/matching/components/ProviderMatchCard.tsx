@@ -107,6 +107,9 @@ export default function ProviderMatchCard({
 
       {expanded ? (
         <View style={styles.breakdown}>
+          {provider.reasons?.map(reason => <Text key={reason} variant="bodySm">{reason}</Text>)}
+          {provider.missingFactors?.length ? <Text variant="bodySm">Not recorded: {provider.missingFactors.join(', ')}. These factors receive a neutral score.</Text> : null}
+          {provider.availabilityStatus ? <Text variant="bodySm">{provider.availabilityStatus}</Text> : null}
           <Text variant="bodySm" color={colors.textSecondary}>Each factor contributes according to its weight. Missing information can affect the score.</Text>
           {COMPONENT_ORDER.map((component) => (
             <ScoreBar

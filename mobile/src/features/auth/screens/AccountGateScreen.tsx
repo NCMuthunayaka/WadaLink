@@ -1,32 +1,32 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import StateArtwork, { type StateArtworkKind } from '@/components/common/StateArtwork';
 import Button from '@/components/ui/Button';
-import Icon, { type IconName } from '@/components/ui/Icon';
 import Text from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, spacing } from '@/constants/theme';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout, refreshUser, selectUser } from '@/store/sessionSlice';
 import { getAccessState, type AccessState } from '@/utils/access';
 
 interface Gate {
-  icon: IconName;
+  artwork: StateArtworkKind;
   title: string;
   message: string;
 }
 
 const GATES: Partial<Record<AccessState, Gate>> = {
   provider_pending: {
-    icon: 'hourglass-top',
+    artwork: 'pending',
     title: 'Application under review',
     message: 'Your provider account is waiting for approval. You can start taking jobs as soon as it is approved.',
   },
   suspended: {
-    icon: 'lock',
+    artwork: 'restricted',
     title: 'Account suspended',
     message: 'This account is suspended. Contact WedaLink support to restore access.',
   },
   admin: {
-    icon: 'admin-panel-settings',
+    artwork: 'restricted',
     title: 'Admin account',
     message: 'Admin accounts are managed from the web console and cannot use the mobile app.',
   },
@@ -36,6 +36,7 @@ export default function AccountGateScreen() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
   const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
 
   const access = user ? getAccessState(user) : null;
   const gate = access ? GATES[access] : undefined;
@@ -43,11 +44,12 @@ export default function AccountGateScreen() {
 
   const checkStatus = async () => {
     setChecking(true);
+    setError('');
     try {
       await dispatch(refreshUser()).unwrap();
       // If the account was approved, the root navigator moves on by itself.
     } catch {
-      // Keep showing the gate; the person can try again.
+      setError('Could not refresh your account status. Please try again.');
     } finally {
       setChecking(false);
     }
@@ -55,9 +57,7 @@ export default function AccountGateScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.iconWrap}>
-        <Icon name={gate.icon} size={36} color={colors.primary} />
-      </View>
+      <StateArtwork kind={gate.artwork} size={140} />
       <Text variant="headlineMd" style={styles.center}>
         {gate.title}
       </Text>
@@ -66,6 +66,7 @@ export default function AccountGateScreen() {
       </Text>
 
       <View style={styles.actions}>
+        {error ? <Text color={colors.danger}>{error}</Text> : null}
         {access === 'provider_pending' ? (
           <Button label="Check status" icon="refresh" size="lg" fullWidth loading={checking} onPress={checkStatus} />
         ) : null}
@@ -83,15 +84,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.md,
     backgroundColor: colors.bg,
-  },
-  iconWrap: {
-    width: 80,
-    height: 80,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primaryLight,
-    marginBottom: spacing.sm,
   },
   center: { textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: spacing.lg },

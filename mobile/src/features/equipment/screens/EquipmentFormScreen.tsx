@@ -11,7 +11,7 @@ import { colors } from '@/constants/theme';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { http } from '@/services/api/client';
 import { toApiError } from '@/services/api/helpers';
-import { resolveMediaUrl, uploadImage } from '@/services/api/media';
+import { uploadImage } from '@/services/api/media';
 import type { RootStackParamList } from '@/navigation/types';
 import { EquipmentPhoto, type Equipment } from './EquipmentFlowScreens';
 
@@ -47,7 +47,7 @@ const LABELS: Record<keyof EquipmentFormValues, string> = {
   name: 'Equipment name',
   category: 'Category',
   description: 'Description and condition',
-  image_url: 'Equipment photo URL (https://)',
+  image_url: 'Equipment photo URL (optional)',
   price_per_day: 'Daily rental price',
   deposit: 'Security deposit',
   delivery_fee: 'Delivery fee',
@@ -125,11 +125,14 @@ export default function EquipmentFormScreen({
         setSavedEquipmentId(created.data.id);
       }
 
+      let coverUpdated = false;
       for (const asset of images) {
         const uploaded = await uploadImage('equipment', equipmentId, asset);
-        const imageUrl = resolveMediaUrl(uploaded.url);
-        await http.patch(`/equipment/${equipmentId}`, { image_url: imageUrl });
-        setForm((current) => ({ ...current, image_url: imageUrl }));
+        if (!coverUpdated) {
+          await http.patch(`/equipment/${equipmentId}`, { image_url: uploaded.url });
+          setForm((current) => ({ ...current, image_url: uploaded.url }));
+          coverUpdated = true;
+        }
         setImages((current) => current.filter((item) => item.uri !== asset.uri));
       }
       navigation.goBack();
@@ -148,6 +151,7 @@ export default function EquipmentFormScreen({
   return (
     <FeaturePage title={id ? 'Edit equipment' : 'List your equipment'}>
       <Text>Add the important details in three short steps.</Text>
+      <Notice text="New equipment listings and edited details go through admin approval before appearing to customers." />
       <View style={s.stepper} accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>
         {steps.map((item, index) => <Pressable key={item.title} onPress={() => index <= step && setStep(index)} style={s.stepItem} accessibilityRole="button"><View style={[s.stepDot, index <= step && s.stepDotActive]}><Text variant="labelSm" color={index <= step ? colors.textInverse : colors.textMuted}>{index + 1}</Text></View><Text variant="labelSm" color={index === step ? colors.textPrimary : colors.textMuted}>{item.title}</Text></Pressable>)}
       </View>
@@ -179,7 +183,7 @@ export default function EquipmentFormScreen({
             !validNumber(form.deposit, true) ||
             !validNumber(form.delivery_fee, true) ||
             !validNumber(form.delivery_radius, true) ||
-            (!!form.image_url && !form.image_url.startsWith('https://'))
+            (!!form.image_url.trim() && !/^(https?:\/\/|\/api\/v1\/media\/)/i.test(form.image_url.trim()))
           }
           onPress={() => void save()}
         />}

@@ -89,6 +89,11 @@ require_once __DIR__ . '/includes/sidebar.php';
         </div>
         <div class="metric-value"><?= (int)($stats['activeEquipment'] ?? 0) ?></div>
         <div class="metric-title">Equipment Rentals</div>
+        <?php if (!empty($stats['pendingEquipmentApprovals'])): ?>
+          <a href="pages/equipment-rentals.php?status=pending" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#B45309;text-decoration:underline;">
+            <?= (int)$stats['pendingEquipmentApprovals'] ?> pending approval &rarr;
+          </a>
+        <?php endif; ?>
       </article>
 
       <article class="metric-card">
@@ -213,7 +218,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <button 
                   type="button" 
                   class="btn-reject-action" 
-                  onclick="rejectProvider(<?= $pid ?>, '<?= addslashes($pName) ?>')"
+                  onclick="rejectProvider(<?= $pid ?>, <?= htmlspecialchars(json_encode($pName), ENT_QUOTES, "UTF-8") ?>)"
                 >
                   <span>&times;</span>
                   <span>Reject</span>
@@ -221,7 +226,7 @@ require_once __DIR__ . '/includes/sidebar.php';
                 <button 
                   type="button" 
                   class="btn-approve-action" 
-                  onclick="approveProvider(<?= $pid ?>, '<?= addslashes($pName) ?>')"
+                  onclick="approveProvider(<?= $pid ?>, <?= htmlspecialchars(json_encode($pName), ENT_QUOTES, "UTF-8") ?>)"
                 >
                   <span>&check;</span>
                   <span>Approve</span>

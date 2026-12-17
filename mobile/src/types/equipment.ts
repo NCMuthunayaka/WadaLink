@@ -10,6 +10,8 @@ export type EquipmentStatus =
   | 'suspended'
   | 'inspection';
 
+export type EquipmentApprovalStatus = 'pending' | 'approved' | 'rejected';
+
 export type EquipmentCondition = 'like_new' | 'good' | 'worksite';
 
 export type FilterTab = 'all' | EquipmentStatus;
@@ -88,6 +90,8 @@ export interface Equipment {
   deliveryFee?: number;
   deliveryRadius?: number;   // miles
   status: EquipmentStatus;
+  approvalStatus?: EquipmentApprovalStatus;
+  rejectionReason?: string;
   statusDetail?: string;     // e.g. "Ready for dispatch", "Return in 2h 40m"
   tags?: string[];           // e.g. ["Trailer option", "Ready", "2-day min", "Dual Batteries"]
   description?: string;

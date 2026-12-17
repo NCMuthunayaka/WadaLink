@@ -12,6 +12,7 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
     $email = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
 
@@ -24,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         if ($res['status'] === 200 && !empty($res['data']['access_token'])) {
+            session_regenerate_id(true);
             $_SESSION['admin_jwt'] = $res['data']['access_token'];
             $_SESSION['admin_user'] = $res['data']['user'] ?? [];
             header('Location: index.php');
@@ -33,6 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $detail = $res['data']['detail'] ?? null;
         if ($res['status'] === 0) {
             $error = 'Unable to reach FastAPI backend at ' . API_BASE_URL . '.';
+        } elseif ($res['status'] >= 500) {
+            $error = 'Backend or database is waking up. Please try signing in again.';
         } elseif (is_string($detail) && $detail !== '') {
             $error = $detail;
         } else {
@@ -44,9 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Sign In &bull; <?= htmlspecialchars(APP_NAME) ?></title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">

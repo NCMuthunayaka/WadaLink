@@ -41,7 +41,7 @@ def retrain(validation, approved=None):
         rows += extra
     labels = {}
     for row in rows:
-        key = row['text'].strip().casefold()
+        key = ' '.join(row['text'].casefold().split())
         if key in labels and labels[key]['category'] != row['category']:
             raise ValueError('Conflicting duplicate labels require review')
         labels[key] = row
@@ -49,7 +49,7 @@ def retrain(validation, approved=None):
     valid = read_rows(validation)
     if any(r.get('provenance', '').startswith('synthetic') for r in valid):
         raise ValueError('Synthetic regression labels cannot authorize model promotion')
-    if any(r['text'].strip().casefold() in labels for r in valid):
+    if any(' '.join(r['text'].casefold().split()) in labels for r in valid):
         raise ValueError('Validation overlaps training data')
     if 'other' not in {r['category'] for r in rows}:
         raise ValueError('Reviewed other training examples are required')
@@ -63,9 +63,7 @@ def retrain(validation, approved=None):
     version = OUTPUT.with_name(f'candidate-{datetime.now():%Y%m%d%H%M%S%f}.joblib')
     joblib.dump({'model': candidate, 'vectorizer': candidate.named_steps['tfidf'], 'examples': texts}, version)
     accepted = new_score >= old_score
-    version.with_suffix('.json').write_text(json.dumps({'macro_f1': new_score, 'previous_macro_f1': old_score, 'promoted': accepted}))
-    if accepted:
-        promote(version)
+    version.with_suffix('.json').write_text(json.dumps({'macro_f1': new_score, 'previous_macro_f1': old_score, 'eligible': accepted, 'promoted': False}))
     return accepted
 
 
@@ -78,6 +76,6 @@ if __name__ == "__main__":
     if args.rollback:
         promote(args.rollback)
     elif args.validation:
-        print({'promoted': retrain(args.validation, args.approved)})
+        print({'eligible_candidate': retrain(args.validation, args.approved), 'promoted': False})
     else:
         parser.error('--validation or --rollback is required')

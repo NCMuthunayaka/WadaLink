@@ -13,8 +13,18 @@ $apiRes = wedalink_api('GET', '/admin/equipment');
 $rawEquipment = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
 
 $totalDailyRate = 0.0;
-$equipmentFleet = array_map(static function (array $eq) use (&$totalDailyRate): array {
+$pendingEquipmentCount = 0;
+$initialApprovalFilter = (string)($_GET['status'] ?? 'all');
+if (!in_array($initialApprovalFilter, ['all', 'pending', 'approved', 'rejected', 'flagged'], true)) {
+    $initialApprovalFilter = 'all';
+}
+
+$equipmentFleet = array_map(static function (array $eq) use (&$totalDailyRate, &$pendingEquipmentCount): array {
     $status = (string)($eq['status'] ?? 'available');
+    $approvalStatus = (string)($eq['approvalStatus'] ?? 'approved');
+    if ($approvalStatus === 'pending') {
+        $pendingEquipmentCount++;
+    }
     $uiStatus = $status === 'return_pending' ? 'inspection' : $status;
     $rate = (float)($eq['dailyRate'] ?? 0);
     $totalDailyRate += $rate;
@@ -25,13 +35,18 @@ $equipmentFleet = array_map(static function (array $eq) use (&$totalDailyRate): 
         'model' => (string)($eq['model'] ?? ''),
         'category' => (string)($eq['category'] ?? 'General'),
         'price' => 'LKR ' . number_format($rate, 0),
-        'image' => (string)($eq['imageUrl'] ?: 'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80'),
+        'image' => resolveAdminMediaUrl(
+            $eq['imageUrl'] ?? null,
+            'https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80'
+        ),
         'owner' => (string)($eq['ownerName'] ?? 'Provider'),
         'location' => (string)($eq['location'] ?? 'Sri Lanka'),
         'district' => (string)($eq['district'] ?? ''),
-        'meta_label' => 'Status',
-        'meta_val' => ucwords(str_replace('_', ' ', $status)),
+        'meta_label' => 'Approval',
+        'meta_val' => ucwords(str_replace('_', ' ', $approvalStatus)) . ' · ' . ucwords(str_replace('_', ' ', $status)),
         'status' => $uiStatus,
+        'approval_status' => $approvalStatus,
+        'rejection_reason' => (string)($eq['rejectionReason'] ?? ''),
         'is_flagged' => !empty($eq['isFlagged']),
         'flag_reason' => (string)($eq['flagReason'] ?? ''),
     ];
@@ -43,12 +58,14 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Equipment Rentals &bull; <?= htmlspecialchars(APP_NAME) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
   <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body>
@@ -70,6 +87,14 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
             <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
           </svg>
           <span>Overview &amp; Stats</span>
+        </div>
+      </a>
+      <a href="../ai.php" class="nav-link">
+        <div class="nav-link-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"></path>
+          </svg>
+          <span>AI Management</span>
         </div>
       </a>
       <a href="provider-approvals.php" class="nav-link">
@@ -135,7 +160,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
+        <button class="logout-btn" title="Sign out" onclick="signOutAdmin()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
@@ -215,6 +240,14 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
             <option value="Kurunegala">Kurunegala</option>
             <option value="Gampaha">Gampaha</option>
           </select>
+
+          <select class="table-select" id="equipment-approval-select">
+            <option value="all" <?= $initialApprovalFilter === 'all' ? 'selected' : '' ?>>All Approvals</option>
+            <option value="pending" <?= $initialApprovalFilter === 'pending' ? 'selected' : '' ?>>Pending Approval (<?= $pendingEquipmentCount ?>)</option>
+            <option value="approved" <?= $initialApprovalFilter === 'approved' ? 'selected' : '' ?>>Approved</option>
+            <option value="rejected" <?= $initialApprovalFilter === 'rejected' ? 'selected' : '' ?>>Rejected</option>
+            <option value="flagged" <?= $initialApprovalFilter === 'flagged' ? 'selected' : '' ?>>Flagged</option>
+          </select>
         </div>
       </section>
 
@@ -229,13 +262,21 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
             id="eq-card-<?= htmlspecialchars($eq['id']) ?>"
             data-cat="<?= htmlspecialchars($eq['category']) ?>"
             data-district="<?= htmlspecialchars($eq['district']) ?>"
+            data-approval="<?= htmlspecialchars($eq['approval_status']) ?>"
           >
             <div class="equipment-image-container">
               <img src="<?= htmlspecialchars($eq['image']) ?>" alt="<?= htmlspecialchars($eq['title']) ?>">
               
-              <?php if ($eq['is_flagged']): ?>
-                <div style="position: absolute; top: 12px; left: 12px; display: flex; gap: 6px;">
-                  <span class="equipment-cat-pill flagged-pill">&#9888; Flagged</span>
+              <?php if ($eq['is_flagged'] || $eq['approval_status'] !== 'approved'): ?>
+                <div style="position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap;">
+                  <?php if ($eq['approval_status'] === 'pending'): ?>
+                    <span class="equipment-cat-pill" style="background: #FEF3C7; color: #92400E;">Pending Approval</span>
+                  <?php elseif ($eq['approval_status'] === 'rejected'): ?>
+                    <span class="equipment-cat-pill" style="background: #FEE2E2; color: #991B1B;">Rejected</span>
+                  <?php endif; ?>
+                  <?php if ($eq['is_flagged']): ?>
+                    <span class="equipment-cat-pill flagged-pill">&#9888; Flagged</span>
+                  <?php endif; ?>
                   <span class="equipment-cat-pill"><?= htmlspecialchars($eq['category']) ?></span>
                 </div>
               <?php else: ?>
@@ -261,6 +302,11 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                   <div class="equipment-flag-alert">
                     <span>&#9888;</span>
                     <span><?= htmlspecialchars($eq['flag_reason']) ?></span>
+                  </div>
+                <?php elseif ($eq['approval_status'] === 'rejected' && !empty($eq['rejection_reason'])): ?>
+                  <div class="equipment-flag-alert">
+                    <span>&times;</span>
+                    <span>Rejected: <?= htmlspecialchars($eq['rejection_reason']) ?></span>
                   </div>
                 <?php endif; ?>
 
@@ -291,7 +337,7 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                     <button 
                       type="button" 
                       class="btn-eq-dismiss" 
-                      onclick="dismissEquipmentFlag('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                      onclick="dismissEquipmentFlag('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                     >
                       <span>&check;</span> Dismiss Flag
                     </button>
@@ -299,25 +345,47 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
                   <button 
                     type="button" 
                     class="btn-eq-remove-soft" 
-                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                   >
                     <span>&oslash;</span> Remove
                   </button>
-                <?php else: ?>
+                <?php elseif ($eq['approval_status'] !== 'approved'): ?>
                   <div class="equipment-actions-left">
                     <button 
                       type="button" 
                       class="btn-eq-approve"
-                      onclick="approveEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                      onclick="approveEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                     >
                       <span>&check;</span> Approve
                     </button>
                   </div>
 
+                  <?php if ($eq['approval_status'] === 'pending'): ?>
+                    <button 
+                      type="button" 
+                      class="btn-eq-remove-soft"
+                      onclick="rejectEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
+                    >
+                      <span>&times;</span> Reject
+                    </button>
+                  <?php else: ?>
+                    <button 
+                      type="button" 
+                      class="btn-eq-remove-link"
+                      onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
+                    >
+                      Remove
+                    </button>
+                  <?php endif; ?>
+                <?php else: ?>
+                  <div class="equipment-actions-left">
+                    <span class="badge badge-approved" style="font-size: 12px; color: #166534; font-weight: 600;">&#10003; Approved</span>
+                  </div>
+
                   <button 
                     type="button" 
                     class="btn-eq-remove-link"
-                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', '<?= addslashes($eq['title']) ?>')"
+                    onclick="removeEquipmentListing('<?= htmlspecialchars($eq['id']) ?>', <?= htmlspecialchars(json_encode($eq['title']), ENT_QUOTES, "UTF-8") ?>)"
                   >
                     Remove
                   </button>

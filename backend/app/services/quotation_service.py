@@ -7,7 +7,7 @@ from app.models.provider import ApprovalStatus, Provider
 from app.models.quotation import Quotation, QuotationStatus
 from app.models.service_request import RequestStatus, ServiceRequest
 from app.models.service_appointment import AppointmentStatus, ServiceAppointment
-from app.models.user import User
+from app.models.user import AccountStatus, User
 from app.schemas.quotation import QuotationCreate, quotation_response
 
 
@@ -69,6 +69,9 @@ def select(db: Session, request_id: int, quotation_id: int, user: User):
         raise HTTPException(409, 'Only open requests may select a provider')
     if quote.status != QuotationStatus.SUBMITTED:
         raise HTTPException(409, 'Only submitted quotations may be selected')
+    provider = db.get(Provider, quote.provider_id)
+    if not provider or provider.approval_status != ApprovalStatus.APPROVED or provider.user.account_status != AccountStatus.ACTIVE:
+        raise HTTPException(409, 'This provider is no longer available for booking')
     for item in db.query(Quotation).filter(Quotation.request_id == request_id):
         item.status = QuotationStatus.ACCEPTED if item.quotation_id == quotation_id else QuotationStatus.REJECTED
     request.selected_provider_id = quote.provider_id

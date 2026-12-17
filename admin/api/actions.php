@@ -7,8 +7,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../includes/config.php';
 requireAdminAuth(true);
 
-$action = (string)($_GET['action'] ?? '');
-$id = (string)($_GET['id'] ?? '');
+$param = static fn (string $key, mixed $default = null): mixed => $_POST[$key] ?? $_GET[$key] ?? $default;
+$action = (string)$param('action', '');
+$id = (string)$param('id', '');
+
+if (!in_array($action, ['export_csv', 'export_audit_csv', 'review_chat', 'get_stats'], true)) {
+    requireCsrf();
+}
 
 if ($action === 'export_csv') {
     $res = wedalink_api('GET', '/admin/providers/export', null, true);
@@ -50,7 +55,7 @@ if ($action === 'approve_provider' && $id !== '') {
     ];
 } elseif ($action === 'reject_provider' && $id !== '') {
     $providerId = (int)$id;
-    $reason = (string)($_GET['reason'] ?? 'Incomplete documentation');
+    $reason = (string)$param('reason', 'Incomplete documentation');
     $res = wedalink_api('POST', "/admin/providers/{$providerId}/reject", ['reason' => $reason]);
     $ok = $res['status'] === 200;
     $response = [
@@ -59,7 +64,7 @@ if ($action === 'approve_provider' && $id !== '') {
     ];
 } elseif ($action === 'suspend_provider' && $id !== '') {
     $providerId = (int)$id;
-    $reason = (string)($_GET['reason'] ?? 'Compliance audit suspension');
+    $reason = (string)$param('reason', 'Compliance audit suspension');
     $res = wedalink_api('POST', "/admin/providers/{$providerId}/suspend", ['reason' => $reason]);
     $ok = $res['status'] === 200;
     $response = [
@@ -81,7 +86,7 @@ if ($action === 'approve_provider' && $id !== '') {
     ];
 } elseif ($action === 'reassign_category' && $id !== '') {
     $requestId = (int)preg_replace('/\D+/', '', $id);
-    $categoryId = (int)($_GET['category_id'] ?? 0);
+    $categoryId = (int)$param('category_id', 0);
     $res = wedalink_api('PATCH', "/admin/service-requests/{$requestId}/category", ['category_id' => $categoryId]);
     $ok = $res['status'] === 200;
     $response = [
@@ -91,7 +96,7 @@ if ($action === 'approve_provider' && $id !== '') {
     ];
 } elseif ($action === 'flag_request' && $id !== '') {
     $requestId = (int)preg_replace('/\D+/', '', $id);
-    $reason = (string)($_GET['reason'] ?? 'Flagged by admin');
+    $reason = (string)$param('reason', 'Flagged by admin');
     $res = wedalink_api('POST', "/admin/service-requests/{$requestId}/flag", ['reason' => $reason]);
     $ok = $res['status'] === 200;
     $response = [
@@ -100,8 +105,10 @@ if ($action === 'approve_provider' && $id !== '') {
     ];
 } elseif ($action === 'equipment_action' && $id !== '') {
     $equipmentId = (int)preg_replace('/\D+/', '', $id);
-    $subAction = (string)($_GET['sub_action'] ?? 'approve');
-    $res = wedalink_api('POST', "/admin/equipment/{$equipmentId}/{$subAction}");
+    $subAction = (string)$param('sub_action', 'approve');
+    $reason = trim((string)$param('reason', ''));
+    $body = $reason !== '' ? ['reason' => $reason] : null;
+    $res = wedalink_api('POST', "/admin/equipment/{$equipmentId}/{$subAction}", $body);
     $ok = $res['status'] === 200;
     $response = [
         'success' => $ok,
@@ -109,8 +116,8 @@ if ($action === 'approve_provider' && $id !== '') {
     ];
 } elseif ($action === 'review_action' && $id !== '') {
     $reviewId = (int)preg_replace('/\D+/', '', $id);
-    $subAction = (string)($_GET['sub_action'] ?? 'keep');
-    $reason = $_GET['reason'] ?? null;
+    $subAction = (string)$param('sub_action', 'keep');
+    $reason = $param('reason');
     $body = $reason !== null ? ['reason' => (string)$reason] : null;
     $res = wedalink_api('POST', "/admin/reviews/{$reviewId}/{$subAction}", $body);
     $ok = $res['status'] === 200;

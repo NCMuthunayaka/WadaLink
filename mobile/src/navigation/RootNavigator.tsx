@@ -8,6 +8,7 @@ import PublicProviderProfileScreen from '@/features/profile/screens/PublicProvid
 import React, { useEffect } from 'react';
 import MatchingProvidersScreen from '@/features/matching/screens/MatchingProvidersScreen';
 import QuotationComparisonScreen from '@/features/quotations/screens/QuotationComparisonScreen';
+import BookingConfirmationScreen from '@/features/quotations/screens/BookingConfirmationScreen';
 import { EquipmentCatalogScreen, EquipmentDetailScreen } from '@/features/equipment/screens/EquipmentFlowScreens';
 import EquipmentFormScreen from '@/features/equipment/screens/EquipmentFormScreen';
 import ReservationsScreen from '@/features/equipment/screens/ReservationsScreen';
@@ -56,6 +57,7 @@ export default function RootNavigator() {
         <Stack.Screen name="MatchingProviders" component={MatchingProvidersScreen} />
         <Stack.Screen name="PublicProviderProfile" component={PublicProviderProfileScreen} />
         <Stack.Screen name="QuotationComparison" component={QuotationComparisonScreen} />
+        <Stack.Screen name="BookingConfirmation" component={BookingConfirmationScreen} />
         <Stack.Screen name="JobDetail" component={JobDetailScreen} />
         <Stack.Screen name="ActiveJob" component={ActiveJobScreen} />
         <Stack.Screen name="Chat" component={ChatScreen} />

@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class ReservationCreate(BaseModel):
     equipment_id: int
+    related_request_id: Optional[int] = Field(default=None, gt=0)
     start_date: datetime
     end_date: datetime
     handover_method: Literal["pickup", "delivery"] = "pickup"
@@ -32,7 +33,10 @@ class ReservationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     equipment_id: int
+    related_request_id: Optional[int] = None
+    overdue: bool = False
     equipment_name: Optional[str] = None
+    equipment_image_url: Optional[str] = None
     renter_id: int
     renter_name: Optional[str] = None
     start_date: datetime

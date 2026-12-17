@@ -20,10 +20,13 @@ from .equipment import Equipment, EquipmentStatus
 from .equipment_reservation import EquipmentReservation, ReservationStatus
 from .message import Message
 from .notification import DeliveryStatus, Notification, NotificationChannel
+from .notification_delivery import NotificationPreference, PushDevice, NotificationDelivery
+from .password_reset import PasswordResetToken
 from .review import Review
 from .admin_log import AdminLog
 from .media_asset import MediaAsset
 from .ai_review import CategoryProposal, LabeledRequest, ReviewQueueStatus, UnmatchedRequest, ModelRegistry
+from .ai_job import AITrainingJob
 
 __all__ = [
     "Base",
@@ -33,6 +36,7 @@ __all__ = [
     "EquipmentReservation", "Message", "Notification", "Review", "AdminLog", "MediaAsset",
     "ProviderScopeChange",
     "JobDispatchEvent",
+    "PasswordResetToken",
     # enums
     "UserRole", "AccountStatus", "ApprovalStatus", "UrgencyLevel", "RequestStatus",
     "ClassificationStatus", "QuotationStatus", "EquipmentStatus",

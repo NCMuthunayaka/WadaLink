@@ -1,17 +1,19 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Card from '@/components/ui/Card';
+import StateArtwork from '@/components/common/StateArtwork';
 import Button from '@/components/ui/Button';
+import Card from '@/components/ui/Card';
 import Icon from '@/components/ui/Icon';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
-import { colors, radius, spacing } from '@/constants/theme';
-import type { CustomerStackParamList } from '@/navigation/types';
+import { colors, spacing } from '@/constants/theme';
+import type { RootStackParamList } from '@/navigation/types';
 import { useGetAppointmentForRequestQuery } from '@/services/api/appointments';
 import { useGetQuotationsQuery } from '@/services/api/quotations';
+import { formatCurrency } from '@/utils/format';
 
-type Props = NativeStackScreenProps<CustomerStackParamList, 'BookingConfirmation'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'BookingConfirmation'>;
 
 export default function BookingConfirmationScreen({ navigation, route }: Props) {
   const { requestId, quotationId } = route.params;
@@ -25,57 +27,144 @@ export default function BookingConfirmationScreen({ navigation, route }: Props) 
   return (
     <View style={styles.root}>
       <ScreenHeader title="Booking confirmed" onBack={() => navigation.goBack()} />
-      <View style={styles.content}>
-        <View style={styles.successIcon}>
-          <Icon name="check-circle" size={42} color={colors.secondary} />
-        </View>
-        <Text variant="headlineMd" style={styles.center}>Your provider is booked</Text>
-        <Text color={colors.textSecondary} style={styles.center}>
-          Your request is now assigned. The provider can see the job and will use the arrival window below.
-        </Text>
-
+      <ScrollView contentContainerStyle={styles.content}>
         <Card style={styles.card}>
-          <Text variant="labelSm" color={colors.secondary}>BOOKING SUMMARY</Text>
-          {appointment.isLoading ? <Text color={colors.textSecondary}>Loading the saved booking details…</Text> : null}
-          {appointment.isError ? <View style={styles.appointmentError}>
-            <Text color={colors.danger}>Booking details could not be loaded.</Text>
-            <Button label="Retry" size="sm" variant="outline" onPress={() => void appointment.refetch()} />
-          </View> : null}
-          {appointment.data ? <View style={styles.row}><Text color={colors.textSecondary}>Booking reference</Text><Text variant="labelLg">#{appointment.data.id}</Text></View> : null}
-          {appointment.data ? <View style={styles.row}><Text color={colors.textSecondary}>Status</Text><Text variant="labelLg">{appointment.data.status.replaceAll('_', ' ')}</Text></View> : null}
-          <View style={styles.row}><Text color={colors.textSecondary}>Provider</Text><Text variant="labelLg">{quote?.providerName ?? 'Selected provider'}</Text></View>
-          <View style={styles.row}><Text color={colors.textSecondary}>Agreed price</Text><Text variant="headlineSm" color={colors.primary}>{quote ? `$${quote.amount.toFixed(2)}` : 'Confirmed'}</Text></View>
-          <View style={styles.row}><Text color={colors.textSecondary}>Estimated duration</Text><Text variant="labelLg">{quote ? `${quote.estimatedDurationMinutes} minutes` : 'Provider will confirm'}</Text></View>
-          {appointmentTime ? <View style={styles.row}><Text color={colors.textSecondary}>Provider availability</Text><Text variant="labelLg">{appointmentTime}</Text></View> : null}
-          {appointment.data?.preferredDate ? <View style={styles.row}><Text color={colors.textSecondary}>Requested date</Text><Text variant="labelLg">{appointment.data.preferredDate}{appointment.data.preferredTimeSlot ? ` · ${appointment.data.preferredTimeSlot}` : ''}</Text></View> : null}
-          {quote?.notes ? <Text color={colors.textSecondary}>{quote.notes}</Text> : null}
+          <View style={styles.heroHeader}>
+            <StateArtwork kind="confirmed" size={94} />
+            <Text variant="headlineMd" style={styles.center}>
+              Booking confirmed
+            </Text>
+            <Text color={colors.textSecondary} style={styles.center}>
+              Your request is now assigned. The provider can see the job and arrival window below.
+            </Text>
+          </View>
+
+          {appointment.isLoading ? (
+            <Text color={colors.textSecondary}>Loading the saved booking details…</Text>
+          ) : null}
+          {appointment.isError ? (
+            <View style={styles.appointmentError}>
+              <Text color={colors.danger}>Booking details could not be loaded.</Text>
+              <Button label="Retry" size="sm" variant="outline" onPress={() => void appointment.refetch()} />
+            </View>
+          ) : null}
+
+          <View style={styles.details}>
+            {appointment.data ? (
+              <DetailRow label="Booking reference" value={`#${appointment.data.id}`} />
+            ) : null}
+            <DetailRow label="Provider" value={quote?.providerName ?? 'Selected provider'} />
+            <DetailRow
+              label="Agreed price"
+              value={quote ? formatCurrency(quote.amount) : 'Confirmed'}
+              highlight
+            />
+            {appointment.data?.preferredDate ? (
+              <DetailRow
+                label="Requested date"
+                value={`${appointment.data.preferredDate}${appointment.data.preferredTimeSlot ? ` · ${appointment.data.preferredTimeSlot}` : ''}`}
+              />
+            ) : null}
+            {appointmentTime ? (
+              <DetailRow label="Provider availability" value={appointmentTime} />
+            ) : null}
+            <DetailRow
+              label="Estimated duration"
+              value={
+                quote && quote.estimatedDurationMinutes > 0
+                  ? `${quote.estimatedDurationMinutes} minutes`
+                  : 'Provider will confirm'
+              }
+            />
+            {appointment.data ? (
+              <DetailRow label="Status" value={appointment.data.status.replaceAll('_', ' ')} last />
+            ) : null}
+          </View>
+
+          {quote?.notes ? (
+            <View style={styles.notesBox}>
+              <Text variant="labelMd">Included work</Text>
+              <Text variant="bodySm" color={colors.textSecondary}>
+                {quote.notes}
+              </Text>
+            </View>
+          ) : null}
         </Card>
 
         <Card variant="ai" style={styles.notice}>
           <Icon name="info-outline" size={22} color={colors.accentDark} />
           <Text style={styles.noticeText} color={colors.textSecondary}>
-            Payment and escrow are not connected yet. No payment has been charged. The booking is recorded so you can continue the conversation.
+            No payment has been charged in the app. Your booking is confirmed so you can coordinate directly in job chat.
           </Text>
         </Card>
 
         <View style={styles.actions}>
-          <Button label="View job details" size="lg" fullWidth onPress={() => navigation.navigate('CustomerTabs', { screen: 'Jobs' })} />
-          <Button label="Back to quotations" size="lg" variant="outline" fullWidth onPress={() => navigation.goBack()} />
+          <Button
+            label="View job"
+            size="lg"
+            fullWidth
+            onPress={() => navigation.navigate('JobDetail', { requestId })}
+          />
+          <Button
+            label="Open chat"
+            size="lg"
+            variant="outline"
+            fullWidth
+            onPress={() => navigation.navigate('Chat', { requestId })}
+          />
         </View>
-      </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  highlight = false,
+  last = false,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+  last?: boolean;
+}) {
+  return (
+    <View style={[styles.row, !last && styles.rowDivider]}>
+      <Text color={colors.textMuted}>{label}</Text>
+      <Text variant="labelLg" color={highlight ? colors.primary : colors.textPrimary} style={styles.rowValue}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.base, gap: spacing.lg },
-  successIcon: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.secondaryContainer, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  content: {
+    padding: spacing.base,
+    gap: spacing.lg,
+    paddingBottom: spacing.xxxl,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
+  heroHeader: { alignItems: 'center', gap: spacing.xs, paddingBottom: spacing.sm },
   center: { textAlign: 'center' },
   card: { gap: spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  details: { marginTop: spacing.xs },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowValue: { textAlign: 'right', flexShrink: 1 },
+  notesBox: { gap: 4, paddingTop: spacing.xs },
   appointmentError: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   notice: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   noticeText: { flex: 1, lineHeight: 21 },
-  actions: { gap: spacing.sm, marginTop: spacing.sm },
+  actions: { gap: spacing.sm },
 });
