@@ -114,11 +114,11 @@ class MatchingService:
                 "experience": (min(1, (provider.experience_years or 0) / 20) + min(1, completed_count / 100)) / 2,
             }
             total = sum(components[k] * WEIGHTS[k] for k in WEIGHTS)
-            results.append((total, provider, user, rating, count, distance, components))
+            results.append((total, provider, user, rating, ranked_rating, count, distance, components))
         results.sort(key=lambda row: row[0], reverse=True)
         price_baseline = [provider.provider_id for provider in price_only([row[1] for row in results])[:20]]
         response = []
-        for rank, (total, provider, user, rating, count, distance, components) in enumerate(results[:20], 1):
+        for rank, (total, provider, user, rating, ranked_rating, count, distance, components) in enumerate(results[:20], 1):
             existing = existing_scores.get(provider.provider_id)
             score = existing or ProviderScore(request_id=request.request_id, provider_id=provider.provider_id)
             score.rating_score = components["rating"]
