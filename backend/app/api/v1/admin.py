@@ -8,7 +8,7 @@ from app.core.dependencies import require_role
 from app.models.equipment import Equipment
 from app.models.service_request import ServiceRequest
 from app.models.user import User
-from app.schemas.admin_schema import AdminDecisionRequest, ReassignCategoryRequest
+from app.schemas.admin_schema import AdminDecisionRequest, ReassignCategoryRequest, AdminCreateRequest
 from app.schemas.profile_schema import ProviderScopeReview
 from app.services import admin_service, profile_service
 
@@ -267,4 +267,27 @@ def export_admin_logs(
         content=csv_content,
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": "attachment; filename=wedalink_audit_logs.csv"},
+    )
+
+@router.get("/admins")
+def list_admins(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_role("admin")),
+):
+    return admin_service.list_admins(db)
+
+
+@router.post("/admins", status_code=201)
+def create_admin(
+    payload: AdminCreateRequest,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_role("admin")),
+):
+    return admin_service.create_admin(
+        db,
+        full_name=payload.full_name,
+        email=payload.email,
+        password=payload.password,
+        phone=payload.phone,
+        created_by=admin,
     )
