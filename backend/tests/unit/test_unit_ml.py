@@ -87,14 +87,20 @@ def test_ml_evaluate_leave_one_source_out_and_worst_predictions():
     data = [
         {"text": "leaking kitchen pipe water faucet", "category": "Plumbing", "source": "a"},
         {"text": "broken toilet drain pipe leak", "category": "Plumbing", "source": "b"},
+        {"text": "bathroom shower tap leaking water", "category": "Plumbing", "source": "a"},
+        {"text": "sink drain clogged with water backup", "category": "Plumbing", "source": "b"},
+        {"text": "water heater pipe dripping overnight", "category": "Plumbing", "source": "a"},
         {"text": "tripping circuit breaker electrical socket", "category": "Electrical", "source": "a"},
         {"text": "sparking electrical outlet wire fuse", "category": "Electrical", "source": "b"},
+        {"text": "ceiling light switch stopped working", "category": "Electrical", "source": "a"},
+        {"text": "wiring fault in main distribution breaker", "category": "Electrical", "source": "b"},
+        {"text": "power socket flickering near living room", "category": "Electrical", "source": "a"},
     ]
     loso = ml_evaluate.leave_one_source_out(data)
     assert [row["source"] for row in loso] == ["a", "b"]
     assert all(0.0 <= row["accuracy"] <= 1.0 for row in loso)
 
     worst = ml_evaluate.worst_predictions(data)
-    assert len(worst) == 4
+    assert len(worst) == 2
     confidences = [item["confidence"] for item in worst]
     assert confidences == sorted(confidences)

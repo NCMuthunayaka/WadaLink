@@ -8,7 +8,7 @@ from app.models.equipment import Equipment, EquipmentStatus
 from app.models.equipment_reservation import EquipmentReservation, ReservationStatus
 from app.models.customer import Customer
 from app.models.notification import Notification
-from app.models.provider import Provider
+from app.models.provider import ApprovalStatus, Provider
 from app.models.user import User
 from app.models.service_request import ServiceRequest, RequestStatus
 from app.schemas.equipment_reservation import ReservationCreate, ReservationResponse, ReservationStatusUpdate
@@ -71,6 +71,9 @@ class ReservationService:
         )
         if not equipment:
             raise HTTPException(status_code=404, detail="Equipment not found")
+        owner_provider = db.get(Provider, equipment.owner_provider_id)
+        if equipment.approval_status != ApprovalStatus.APPROVED or not owner_provider or owner_provider.approval_status != ApprovalStatus.APPROVED:
+            raise HTTPException(status_code=409, detail="Equipment is pending admin approval and cannot be reserved yet")
         if equipment.status in {
             EquipmentStatus.MAINTENANCE,
             EquipmentStatus.UNAVAILABLE,
@@ -281,6 +284,7 @@ class ReservationService:
             overdue=(row.status in {ReservationStatus.IN_RENT, ReservationStatus.RETURN_PENDING}
                      and row.end_datetime.replace(tzinfo=None) < datetime.now(timezone.utc).replace(tzinfo=None)),
             equipment_name=equipment.equipment_name if equipment else None,
+            equipment_image_url=equipment.image_url if equipment else None,
             renter_id=row.renter_customer_id,
             renter_name=renter_name,
             start_date=row.start_datetime,

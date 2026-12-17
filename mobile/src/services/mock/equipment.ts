@@ -113,7 +113,12 @@ export const mockEquipmentGateway: EquipmentGateway = {
 
   async create(input) {
     await delay(300);
-    const created: Equipment = { status: 'available', ...input, id: String(nextId++) };
+    const created: Equipment = {
+      status: 'available',
+      approvalStatus: 'pending',
+      ...input,
+      id: String(nextId++),
+    };
     items = [created, ...items];
     return clone(created);
   },

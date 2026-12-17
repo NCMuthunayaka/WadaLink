@@ -35,6 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $detail = $res['data']['detail'] ?? null;
         if ($res['status'] === 0) {
             $error = 'Unable to reach FastAPI backend at ' . API_BASE_URL . '.';
+        } elseif ($res['status'] >= 500) {
+            $error = 'Backend or database is waking up. Please try signing in again.';
         } elseif (is_string($detail) && $detail !== '') {
             $error = $detail;
         } else {
@@ -170,7 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
       <div class="form-group">
         <label for="email">Admin Email</label>
-        <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" placeholder="admin@wedalink.lk" required autofocus>
+        <input id="email" name="email" type="email" value="<?= htmlspecialchars($email) ?>" placeholder="admin@wadalink.lk" required autofocus>
       </div>
       <div class="form-group">
         <label for="password">Password</label>

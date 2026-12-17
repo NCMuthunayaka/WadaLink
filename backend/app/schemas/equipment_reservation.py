@@ -36,6 +36,7 @@ class ReservationResponse(BaseModel):
     related_request_id: Optional[int] = None
     overdue: bool = False
     equipment_name: Optional[str] = None
+    equipment_image_url: Optional[str] = None
     renter_id: int
     renter_name: Optional[str] = None
     start_date: datetime

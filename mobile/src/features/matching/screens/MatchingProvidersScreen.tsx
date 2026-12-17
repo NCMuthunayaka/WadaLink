@@ -19,14 +19,23 @@ import { describeWeights } from '../labels';
 
 type ToggleKey = 'within5km' | 'topRated' | 'verifiedOnly';
 
+const PREFERENCE_OPTIONS = [
+  { key: 'balanced', label: 'Balanced' },
+  { key: 'nearest', label: 'Nearest' },
+  { key: 'affordable', label: 'Lowest price' },
+  { key: 'quality', label: 'Top rated' },
+  { key: 'urgent', label: 'Fastest response' },
+] as const;
+
 export default function MatchingProvidersScreen({
   navigation,
   route,
 }: CustomerStackScreenProps<'MatchingProviders'>) {
   const { requestId } = route.params;
   const rootNavigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const { data, isLoading, isError, isFetching, refetch } = useGetMatchesQuery(requestId);
   const [filters, setFilters] = useState<MatchFilters>(DEFAULT_FILTERS);
+  const [preference, setPreference] = useState('balanced');
+  const { data, isLoading, isError, isFetching, refetch } = useGetMatchesQuery({ requestId, preference, sort: filters.sort === 'price' ? 'price' : 'recommended' });
 
   const visible = useMemo(() => applyMatchFilters(data?.providers ?? [], filters), [data, filters]);
   const badges = useMemo(() => badgesFor(data?.providers ?? []), [data]);
@@ -44,7 +53,7 @@ export default function MatchingProvidersScreen({
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <View style={styles.root}>
         {header}
@@ -79,7 +88,23 @@ export default function MatchingProvidersScreen({
         </View>
       </Card>
 
+      {isError ? (
+        <ErrorState
+          title="Could not refresh matches"
+          message="Showing previously loaded providers. Tap retry to refresh."
+          onRetry={() => void refetch()}
+        />
+      ) : null}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        {PREFERENCE_OPTIONS.map((item) => (
+          <Chip
+            key={item.key}
+            label={item.label}
+            selected={preference === item.key}
+            onPress={() => setPreference(item.key)}
+          />
+        ))}
         <Chip
           label="Best Match"
           style={styles.filterChip}

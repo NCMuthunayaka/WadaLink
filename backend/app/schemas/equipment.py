@@ -56,6 +56,8 @@ class EquipmentResponse(EquipmentBase):
     id: int
     owner_id: int
     status: str
+    approval_status: str = "pending"
+    rejection_reason: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     active_rental: Optional[ActiveRentalInfo] = None

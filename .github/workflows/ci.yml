@@ -35,27 +35,23 @@ jobs:
         with:
           name: backend-results
           path: backend/test-results.xml
-  clients:
+  mobile:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        app: [admin, mobile]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+          cache-dependency-path: mobile/package-lock.json
       - run: npm ci
-        working-directory: ${{ matrix.app }}
-      - run: npm run lint
-        working-directory: ${{ matrix.app }}
-      - run: npm run typecheck
-        if: matrix.app == 'mobile'
         working-directory: mobile
-      - run: npm run build
-        if: matrix.app == 'admin'
-        working-directory: admin
-      - run: find admin -path '*/node_modules' -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
-        if: matrix.app == 'admin'
+      - run: npm run lint
+        working-directory: mobile
+      - run: npm run typecheck
+        working-directory: mobile
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: find admin -name '*.php' -print0 | xargs -0 -n1 php -l

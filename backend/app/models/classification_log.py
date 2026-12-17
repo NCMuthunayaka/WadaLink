@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -28,6 +28,7 @@ class ClassificationLog(Base):
             name="chk_cl_confidence",
         ),
         Index("idx_cl_request", "request_id", "created_at"),
+        Index("idx_cl_request_hash", "request_id", "input_hash"),
     )
 
     classification_id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True, autoincrement=True)
@@ -47,6 +48,12 @@ class ClassificationLog(Base):
     model_name: Mapped[Optional[str]] = mapped_column(String(100))
     model_version: Mapped[Optional[str]] = mapped_column(String(100))
     layer: Mapped[Optional[str]] = mapped_column(String(50))
+    decision_state: Mapped[Optional[str]] = mapped_column(String(40))
+    mechanism: Mapped[Optional[str]] = mapped_column(String(50))
+    layers_attempted: Mapped[Optional[List[Dict[str, Any]]]] = mapped_column(JSON)
+    taxonomy_version: Mapped[Optional[str]] = mapped_column(String(40))
+    policy_version: Mapped[Optional[str]] = mapped_column(String(40))
+    input_hash: Mapped[Optional[str]] = mapped_column(String(64))
     confidence_score: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 4))
     input_text: Mapped[Optional[str]] = mapped_column(Text)
     output_json: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON)

@@ -38,6 +38,8 @@ export interface Equipment {
   delivery_radius?: number;
   tags?: string[];
   status: string;
+  approval_status?: string;
+  rejection_reason?: string | null;
   pickup_location?: string;
   return_location?: string;
 }
@@ -157,6 +159,12 @@ function EquipmentCatalog({
         <Button variant="outline" icon="event" label="My reservations" onPress={() => nav.navigate('Reservations')} />
       </View>
 
+      {fleet && items.some((i) => i.approval_status === 'pending' || i.approval_status === 'rejected') ? (
+        <Notice
+          text={`${items.filter((i) => i.approval_status === 'pending').length} pending admin approval · ${items.filter((i) => i.approval_status === 'rejected').length} rejected. Only approved listings appear to customers.`}
+        />
+      ) : null}
+
       <Text variant="labelMd" color={colors.textSecondary}>
         {r.loading ? 'Updating results…' : `${items.length} ${items.length === 1 ? 'listing' : 'listings'}`}
       </Text>
@@ -190,6 +198,16 @@ function EquipmentCatalog({
               <View style={styles.photoBadge}>
                 <StatusBadge status={(item.status as EquipmentStatus) || 'available'} size="sm" />
               </View>
+              {item.approval_status && item.approval_status !== 'approved' ? (
+                <View style={[styles.approvalBadge, item.approval_status === 'rejected' ? styles.approvalRejected : styles.approvalPending]}>
+                  <Text
+                    variant="labelSm"
+                    color={item.approval_status === 'rejected' ? '#991B1B' : '#92400E'}
+                  >
+                    {item.approval_status === 'rejected' ? 'REJECTED' : 'PENDING APPROVAL'}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <View style={styles.between}>
               <Text variant="labelMd" color={colors.textSecondary}>{item.category}</Text>
@@ -202,6 +220,15 @@ function EquipmentCatalog({
             <Text variant="bodySm" color={colors.textSecondary}>
               Refundable deposit {formatCurrency(item.deposit)}
             </Text>
+            {item.approval_status === 'pending' ? (
+              <Text variant="bodySm" color="#92400E">
+                Waiting for admin approval before customers can view or book this equipment.
+              </Text>
+            ) : item.approval_status === 'rejected' ? (
+              <Text variant="bodySm" color="#991B1B">
+                Rejected by admin{item.rejection_reason ? `: ${item.rejection_reason}` : '. Update details and save to resubmit.'}
+              </Text>
+            ) : null}
             <View style={s.row}>
               <Button
                 label="View details"
@@ -210,7 +237,7 @@ function EquipmentCatalog({
                 onPress={() => nav.navigate('EquipmentDetail', { equipmentId: String(item.id), requestId })}
               />
               <Button
-                label="Edit listing"
+                label={item.approval_status === 'rejected' ? 'Edit & resubmit' : 'Edit listing'}
                 variant="outline"
                 style={styles.flexBtn}
                 onPress={() => nav.navigate('EquipmentForm', { equipmentId: String(item.id) })}
@@ -350,6 +377,7 @@ export function EquipmentDetailScreen({
       : '';
   const days = rentalDays(start, end);
   const unavailable = item && ['maintenance', 'unavailable', 'suspended'].includes(item.status);
+  const notApproved = Boolean(item?.approval_status && item.approval_status !== 'approved');
   const canDeliver = Number(item?.delivery_radius ?? 0) > 0;
 
   async function continueFromDates() {
@@ -493,8 +521,31 @@ export function EquipmentDetailScreen({
                   <View style={styles.photoBadge}>
                     <StatusBadge status={(item.status as EquipmentStatus) || 'available'} size="sm" />
                   </View>
+                  {item.approval_status && item.approval_status !== 'approved' ? (
+                    <View
+                      style={[
+                        styles.approvalBadge,
+                        item.approval_status === 'rejected' ? styles.approvalRejected : styles.approvalPending,
+                      ]}
+                    >
+                      <Text
+                        variant="labelSm"
+                        color={item.approval_status === 'rejected' ? '#991B1B' : '#92400E'}
+                      >
+                        {item.approval_status === 'rejected' ? 'REJECTED' : 'PENDING APPROVAL'}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               )}
+
+              {step === 'details' && item.approval_status === 'pending' ? (
+                <Notice text="This equipment is waiting for admin approval and is hidden from customers until approved." />
+              ) : step === 'details' && item.approval_status === 'rejected' ? (
+                <Notice
+                  text={`This equipment was rejected by admin${item.rejection_reason ? `: ${item.rejection_reason}` : '.'} Edit details and save to resubmit.`}
+                />
+              ) : null}
 
               <Card style={s.card}>
                 <Text variant="labelMd" color={colors.textSecondary}>
@@ -536,8 +587,8 @@ export function EquipmentDetailScreen({
               {step === 'details' && (
                 customer ? (
                   <Button
-                    label={unavailable ? 'Currently unavailable' : 'Choose dates'}
-                    disabled={!!unavailable}
+                    label={notApproved ? 'Awaiting admin approval' : unavailable ? 'Currently unavailable' : 'Choose dates'}
+                    disabled={!!unavailable || notApproved}
                     size="lg"
                     fullWidth
                     onPress={() => setStep('dates')}
@@ -545,7 +596,7 @@ export function EquipmentDetailScreen({
                 ) : (
                   <View style={s.row}>
                     <Button
-                      label="Edit listing"
+                      label={item.approval_status === 'rejected' ? 'Edit & resubmit' : 'Edit listing'}
                       style={styles.flexBtn}
                       onPress={() => navigation.navigate('EquipmentForm', { equipmentId: String(item.id) })}
                     />
@@ -782,6 +833,16 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: spacing.base, padding: spacing.xl },
   center: { textAlign: 'center' },
   photoBadge: { position: 'absolute', left: 8, top: 8 },
+  approvalBadge: {
+    position: 'absolute',
+    right: 8,
+    top: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+  approvalPending: { backgroundColor: '#FEF3C7' },
+  approvalRejected: { backgroundColor: '#FEE2E2' },
   flexBtn: { flex: 1 },
   catalogGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
   catalogCard: { width: '48.5%', padding: 0, overflow: 'hidden' },

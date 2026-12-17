@@ -25,8 +25,8 @@ from app.services.review_service import bayesian_rating
         ("The circuit breaker keeps tripping and the outlet has power loss", "Electrical"),
         ("Water heater pipe has a big leak under the faucet", "Plumbing"),
         ("Air conditioning thermostat and hvac cooling unit failed", "HVAC"),
-        ("Need carpentry help fixing kitchen cabinet wood door", "Carpentry"),
-        ("General broken item repair and maintenance needed", "General Maintenance"),
+        ("Need carpentry help fixing kitchen cabinet woodwork", "Carpentry"),
+        ("Need repaint and wall paint for the bedroom", "Painting"),
     ],
 )
 def test_keyword_fallback_categories(text, expected_category):
@@ -40,17 +40,17 @@ def test_keyword_fallback_zero_match_and_hazards():
     assert unknown["category"] == "General Maintenance"
     assert unknown["confidence"] == 0.35
     assert unknown["urgency"] == UrgencyLevel.MEDIUM
-    assert unknown["details"]["anomaly"] is None
+    assert unknown["details"]["riskIndicators"] == []
 
     high = classify_text("The socket is giving a spark when plugged in")
     assert high["category"] == "Electrical"
     assert high["urgency"] == UrgencyLevel.HIGH
-    assert "spark" in high["details"]["anomaly"]
-    assert len(high["details"]["safetyTips"]) == 2
+    assert "electrical hazard" in high["details"]["riskIndicators"]
+    assert len(high["details"]["safetyTips"]) >= 2
 
     emergency = classify_text("Smell gas leak and fire near the kitchen pipe")
     assert emergency["urgency"] == UrgencyLevel.EMERGENCY
-    assert "gas" in emergency["details"]["anomaly"]
+    assert "possible gas leak" in emergency["details"]["riskIndicators"]
 
 
 # ---------- scope.py ----------

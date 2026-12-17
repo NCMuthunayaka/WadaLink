@@ -91,6 +91,19 @@ function getLoginRedirectUrl(): string
         : 'login.php';
 }
 
+function resolveAdminMediaUrl(?string $url, string $fallback = ''): string
+{
+    $trimmed = trim((string)$url);
+    if ($trimmed === '') {
+        return $fallback;
+    }
+    if (preg_match('#^(?:https?://[^/]+)?(/api/v1(/media/[A-Za-z0-9/_-]+))$#', $trimmed, $matches)) {
+        $prefix = str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/pages/') ? '../api/media.php' : 'api/media.php';
+        return $prefix . '?path=' . rawurlencode($matches[2]);
+    }
+    return $trimmed;
+}
+
 /**
  * Call the FastAPI backend via cURL with the admin JWT stored in $_SESSION.
  */
@@ -150,9 +163,11 @@ function wedalink_api(string $method, string $path, ?array $body = null, bool $r
  */
 function requireAdminAuth(bool $isJson = false): void
 {
-    if (!empty($_SESSION['admin_jwt'])) {
+    $role = (string)($_SESSION['admin_user']['role'] ?? '');
+    if (!empty($_SESSION['admin_jwt']) && $role === 'admin') {
         return;
     }
+    unset($_SESSION['admin_jwt'], $_SESSION['admin_user']);
 
     if ($isJson) {
         http_response_code(401);

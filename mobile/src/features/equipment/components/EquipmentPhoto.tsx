@@ -3,26 +3,29 @@ import { ActivityIndicator, Image, StyleSheet, View, type StyleProp, type ViewSt
 import StateArtwork from '@/components/common/StateArtwork';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
+import { mediaImageSource } from '@/services/api/media';
 
 /** Category artwork must never impersonate a listing photo. */
 export default function EquipmentPhoto({ url, name, style }: { url?: string; name: string; style?: StyleProp<ViewStyle> }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const [loadedUrl, setLoadedUrl] = useState<string>();
-  const visible = !!url && failedUrl !== url;
+  const resolvedSource = url ? mediaImageSource(url) : undefined;
+  const resolvedUri = resolvedSource?.uri;
+  const visible = !!resolvedUri && failedUrl !== resolvedUri;
   return (
     <View style={[styles.frame, style]}>
-      {visible ? (
+      {visible && resolvedSource && resolvedUri ? (
         <>
           <Image
-            key={url}
-            source={{ uri: url }}
+            key={resolvedUri}
+            source={resolvedSource}
             accessibilityLabel={name}
             style={styles.image}
             resizeMode="cover"
-            onLoad={() => setLoadedUrl(url)}
-            onError={() => setFailedUrl(url)}
+            onLoad={() => setLoadedUrl(resolvedUri)}
+            onError={() => setFailedUrl(resolvedUri)}
           />
-          {loadedUrl !== url && (
+          {loadedUrl !== resolvedUri && (
             <ActivityIndicator
               style={StyleSheet.absoluteFill}
               color={colors.primary}
