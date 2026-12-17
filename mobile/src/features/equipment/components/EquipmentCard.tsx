@@ -38,7 +38,21 @@ export default function EquipmentCard({
   onBookings,
   onCheckIn,
 }: EquipmentCardProps) {
-  const { id, name, category, pricePerDay, deposit, deliveryFee, deliveryRadius, status, tags, description, activeRental } = item;
+  const {
+    id,
+    name,
+    category,
+    pricePerDay,
+    deposit,
+    deliveryFee,
+    deliveryRadius,
+    status,
+    approvalStatus,
+    rejectionReason,
+    tags,
+    description,
+    activeRental,
+  } = item;
 
   return (
     <View style={styles.card}>
@@ -68,6 +82,18 @@ export default function EquipmentCard({
           {/* Status badge */}
           <View style={styles.badgeRow}>
             <StatusBadge status={status} size="sm" />
+            {approvalStatus && approvalStatus !== 'approved' ? (
+              <View
+                style={[
+                  styles.approvalPill,
+                  approvalStatus === 'rejected' ? styles.approvalRejected : styles.approvalPending,
+                ]}
+              >
+                <Text style={approvalStatus === 'rejected' ? styles.approvalRejectedText : styles.approvalPendingText}>
+                  {approvalStatus === 'rejected' ? 'REJECTED' : 'PENDING APPROVAL'}
+                </Text>
+              </View>
+            ) : null}
             {!!activeRental?.dueTime && (
               <Text style={styles.dueTime}>{activeRental.dueTime}</Text>
             )}
@@ -144,6 +170,26 @@ export default function EquipmentCard({
         </View>
       )}
 
+      {approvalStatus && approvalStatus !== 'approved' ? (
+        <View
+          style={[
+            styles.approvalBanner,
+            approvalStatus === 'rejected' ? styles.approvalRejected : styles.approvalPending,
+          ]}
+        >
+          <Text
+            style={[
+              styles.approvalBannerText,
+              approvalStatus === 'rejected' ? styles.approvalRejectedText : styles.approvalPendingText,
+            ]}
+          >
+            {approvalStatus === 'rejected'
+              ? `Rejected by admin${rejectionReason ? `: ${rejectionReason}` : '. Edit and save to resubmit.'}`
+              : 'Waiting for admin approval before customers can view or book this item.'}
+          </Text>
+        </View>
+      ) : null}
+
       {/* ── Action buttons ───────────────────────────────────── */}
       <View style={styles.actions}>
         {status === 'reserved' && (
@@ -170,7 +216,7 @@ export default function EquipmentCard({
         {status === 'available' && (
           <>
             <Button
-              label="Edit Listing"
+              label={approvalStatus === 'rejected' ? 'Edit & Resubmit' : 'Edit Listing'}
               icon="edit"
               onPress={() => onEditListing?.(id)}
               variant="outline"
@@ -356,6 +402,21 @@ const styles = StyleSheet.create({
     borderTopColor: colors.borderLight,
     paddingTop: spacing.md,
   },
+  approvalPill: {
+    borderRadius: radius.pill,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  approvalPending: { backgroundColor: '#FEF3C7' },
+  approvalRejected: { backgroundColor: '#FEE2E2' },
+  approvalPendingText: { fontSize: 9, fontWeight: fontWeight.bold, color: '#92400E' },
+  approvalRejectedText: { fontSize: 9, fontWeight: fontWeight.bold, color: '#991B1B' },
+  approvalBanner: {
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  approvalBannerText: { fontSize: fontSize.xs, lineHeight: 16 },
   actionBtn: {
     flex: 1,
   },

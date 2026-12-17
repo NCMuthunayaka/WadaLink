@@ -48,6 +48,7 @@ interface ProviderDashboard {
   responseRate?: number;
   earnings?: number;
   available?: boolean;
+  approvalStatus?: string;
 }
 
 interface ProviderReservation {
@@ -312,6 +313,16 @@ export default function JobsScreen({
               </View>
             </View>
           </View>
+
+          {dashboardData.data?.approvalStatus && dashboardData.data.approvalStatus !== 'approved' ? (
+            <Notice
+              text={
+                dashboardData.data.approvalStatus === 'rejected'
+                  ? 'Your provider account was not approved yet. Update your profile details or contact support.'
+                  : 'Your provider account is pending admin approval. Customers will be able to find you once an admin approves your profile.'
+              }
+            />
+          ) : null}
 
           <View style={styles.sectionBlock}>
             <SectionHeader

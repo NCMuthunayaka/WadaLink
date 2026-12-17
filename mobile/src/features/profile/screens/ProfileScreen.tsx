@@ -16,7 +16,7 @@ import { useRemote } from '@/hooks/useRemote';
 import type { RootStackParamList } from '@/navigation/types';
 import { http } from '@/services/api/client';
 import { toApiError } from '@/services/api/helpers';
-import { resolveMediaUrl, uploadImage, type UploadedMedia } from '@/services/api/media';
+import { mediaImageSource, uploadImage, type UploadedMedia } from '@/services/api/media';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logout, restoreSession, selectUser } from '@/store/sessionSlice';
 import CategoryProposalForm from '../components/CategoryProposalForm';
@@ -343,7 +343,7 @@ export default function ProfileScreen() {
                 {providerGallery.data.map((photo) => (
                   <Image
                     key={photo.id}
-                    source={{ uri: resolveMediaUrl(photo.url) }}
+                    source={mediaImageSource(photo.url)}
                     style={styles.galleryThumb}
                     accessibilityLabel="Provider service photo"
                   />

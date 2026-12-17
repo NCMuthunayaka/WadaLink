@@ -20,12 +20,14 @@ import { toApiError } from '@/services/api/helpers';
 import { useAppSelector } from '@/store/hooks';
 import { selectUser } from '@/store/sessionSlice';
 import { formatCurrency, formatShortDate } from '@/utils/format';
+import EquipmentPhoto from '../components/EquipmentPhoto';
 
 interface Rental {
   related_request_id?: number | null;
   overdue?: boolean;
   id: number;
   equipment_name: string;
+  equipment_image_url?: string | null;
   start_date: string;
   end_date: string;
   total_price: number;
@@ -171,6 +173,9 @@ export default function ReservationsScreen() {
           </View>
 
           <Text variant="headlineMd">{item.equipment_name}</Text>
+          {item.equipment_image_url ? (
+            <EquipmentPhoto url={item.equipment_image_url} name={item.equipment_name} style={styles.detailPhoto} />
+          ) : null}
           {nextHint ? (
             <Text color={colors.textSecondary}>
               <Text variant="labelLg">Next step: </Text>
@@ -384,6 +389,9 @@ export default function ReservationsScreen() {
                     </View>
                     <Text variant="bodySm" color={colors.textSecondary}>#{item.id}</Text>
                   </View>
+                  {item.equipment_image_url ? (
+                    <EquipmentPhoto url={item.equipment_image_url} name={item.equipment_name} style={styles.cardPhoto} />
+                  ) : null}
                   <Text variant="headlineSm">{item.equipment_name}</Text>
                   <View style={styles.meta}>
                     <Icon name="event" size={18} color={colors.textSecondary} />
@@ -469,4 +477,6 @@ const styles = StyleSheet.create({
   stageDotDone: { backgroundColor: colors.secondary },
   confirmation: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceLow },
   actions: { gap: spacing.sm },
+  cardPhoto: { height: 140 },
+  detailPhoto: { height: 180 },
 });
