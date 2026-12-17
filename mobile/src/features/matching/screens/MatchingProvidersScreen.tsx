@@ -25,8 +25,9 @@ export default function MatchingProvidersScreen({
 }: CustomerStackScreenProps<'MatchingProviders'>) {
   const { requestId } = route.params;
   const rootNavigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const { data, isLoading, isError, isFetching, refetch } = useGetMatchesQuery(requestId);
   const [filters, setFilters] = useState<MatchFilters>(DEFAULT_FILTERS);
+  const [preference, setPreference] = useState('balanced');
+  const { data, isLoading, isError, isFetching, refetch } = useGetMatchesQuery({ requestId, preference, sort: filters.sort === 'price' ? 'price' : 'recommended' });
 
   const visible = useMemo(() => applyMatchFilters(data?.providers ?? [], filters), [data, filters]);
   const badges = useMemo(() => badgesFor(data?.providers ?? []), [data]);
@@ -80,6 +81,7 @@ export default function MatchingProvidersScreen({
       </Card>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        {['balanced', 'affordable', 'urgent', 'quality'].map(value => <Chip key={value} label={value} selected={preference === value} onPress={() => setPreference(value)} />)}
         <Chip
           label="Best Match"
           style={styles.filterChip}

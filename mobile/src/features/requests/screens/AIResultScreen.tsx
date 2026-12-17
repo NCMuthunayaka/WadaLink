@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorState from '@/components/common/ErrorState';
@@ -9,9 +9,10 @@ import Card from '@/components/ui/Card';
 import Icon, { type IconName } from '@/components/ui/Icon';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
+import Input from '@/components/ui/Input';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { CustomerStackScreenProps } from '@/navigation/types';
-import { useGetCategoriesQuery, useGetClassificationQuery, useGetMatchesQuery } from '@/services/api/requests';
+import { useGetCategoriesQuery, useGetClassificationQuery, useGetMatchesQuery, useClarifyRequestMutation, useConfirmClassificationMutation } from '@/services/api/requests';
 import { formatCurrencyRange, formatDistance, formatDurationRange, formatResponse } from '@/utils/format';
 import { categoryIcon } from '../categoryIcon';
 import FlowProgress from '../components/FlowProgress';
@@ -44,6 +45,9 @@ function Stat({ icon, label, value }: { icon: IconName; label: string; value: st
 
 export default function AIResultScreen({ navigation, route }: CustomerStackScreenProps<'AIResult'>) {
   const { requestId } = route.params;
+  const [answer, setAnswer] = useState('');
+  const [clarify, clarificationState] = useClarifyRequestMutation();
+  const [confirm, confirmationState] = useConfirmClassificationMutation();
   const insets = useSafeAreaInsets();
   const classification = useGetClassificationQuery(requestId, { refetchOnMountOrArgChange: true });
   const categories = useGetCategoriesQuery();
@@ -142,6 +146,25 @@ export default function AIResultScreen({ navigation, route }: CustomerStackScree
           ) : null}
               {resolved && !manual && !adminReviewed ? <Text variant="bodyMd" color={colors.textSecondary}>We used your description to suggest this. Confirm it before viewing providers.</Text> : null}
         </Card>
+
+        {c.details.subcategory ? <Card><Text variant="labelLg">Suggested specialization: {c.details.subcategory.name}</Text><Text variant="bodySm">You can confirm the category alone if this specialization is uncertain.</Text></Card> : null}
+        {resolved && categories.data?.find(category => String(category.id) === String(c.categoryId))?.subcategories?.length ? <Card style={styles.hero}>
+          <Text variant="labelLg">Choose or correct specialization</Text>
+          {categories.data.find(category => String(category.id) === String(c.categoryId))?.subcategories?.map(child => <Button key={child.id} label={child.name} variant="outline" disabled={confirmationState.isLoading} onPress={() => void confirm({ requestId, categoryId: String(c.categoryId), subcategoryId: String(child.id) })} />)}
+        </Card> : null}
+        <Card><Text variant="bodyMd">Your urgency: {c.details.customerUrgency ?? 'Not recorded'} · AI suggestion: {c.predictedUrgency}</Text><Text variant="bodySm">{c.details.urgencyReason}</Text><Text variant="bodySm">{c.details.estimateReason}</Text></Card>
+        {!resolved && c.details.clarification && !manualReview ? <Card style={styles.hero}>
+          <Text variant="headlineSm">{c.details.clarification.question}</Text>
+          {c.details.clarification.options.map(option => <Button key={option} label={option} variant="outline" onPress={() => setAnswer(option)} />)}
+          <Input label="Additional details" value={answer} onChangeText={setAnswer} maxLength={1000} multiline />
+          <Button label="Update analysis" disabled={answer.trim().length < 2 || clarificationState.isLoading} onPress={() => void clarify({ requestId, answer })} />
+          {clarificationState.isError ? <Text variant="bodySm">Unable to clarify. Choose a category manually or wait for review.</Text> : null}
+        </Card> : null}
+        {resolved && !manual && !adminReviewed ? <Card style={styles.hero}>
+          <Button label="Confirm category" disabled={confirmationState.isLoading} onPress={() => void confirm({ requestId, categoryId: String(c.categoryId) })} />
+          {c.details.subcategory?.id ? <Button label="Confirm category and specialization" variant="outline" disabled={confirmationState.isLoading} onPress={() => void confirm({ requestId, categoryId: String(c.categoryId), subcategoryId: String(c.details.subcategory?.id) })} /> : null}
+          {confirmationState.isError ? <Text variant="bodySm">Could not save confirmation. Please try again.</Text> : null}
+        </Card> : null}
 
         {!resolved && !manualReview && suggestions.length > 0 ? <Card style={styles.hero}>
           <Text variant="headlineSm">Suggested categories</Text>

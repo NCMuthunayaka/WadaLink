@@ -16,6 +16,9 @@ export interface MatchScoreBreakdown {
 
 /** One ranked provider for a request (provider_scores joined with provider data). */
 export interface MatchedProvider {
+  reasons?: string[];
+  missingFactors?: string[];
+  availabilityStatus?: string;
   providerId: ID;
   name: string;
   photoUrl?: string;
