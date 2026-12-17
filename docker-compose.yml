@@ -1,1 +1,86 @@
-# backend + MySQL (mobile app runs via Expo, admin via Vite)
+name: wedalink
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: wedalink
+      POSTGRES_USER: wedalink
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in root .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U wedalink -d wedalink"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: &backend_env
+      DATABASE_URL: postgresql+psycopg://wedalink:${POSTGRES_PASSWORD}@postgres:5432/wedalink
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in root .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:8081}
+      MEDIA_ROOT: /workspace/backend/media
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: *backend_env
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - media_data:/workspace/backend/media
+      - ./ml/models:/workspace/ml/models:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+  notifications:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: *backend_env
+    command: [python, -m, app.scripts.deliver_notifications]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  overdue:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: *backend_env
+    command: [python, -m, app.scripts.notify_overdue]
+    profiles: [maintenance]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  admin:
+    build:
+      context: .
+      dockerfile: admin/Dockerfile.php
+    environment:
+      WEDALINK_API_URL: http://api:8000/api/v1
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres_data:
+  media_data:
