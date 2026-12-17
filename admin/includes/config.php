@@ -150,9 +150,11 @@ function wedalink_api(string $method, string $path, ?array $body = null, bool $r
  */
 function requireAdminAuth(bool $isJson = false): void
 {
-    if (!empty($_SESSION['admin_jwt'])) {
+    $role = (string)($_SESSION['admin_user']['role'] ?? '');
+    if (!empty($_SESSION['admin_jwt']) && $role === 'admin') {
         return;
     }
+    unset($_SESSION['admin_jwt'], $_SESSION['admin_user']);
 
     if ($isJson) {
         http_response_code(401);

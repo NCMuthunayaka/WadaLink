@@ -92,6 +92,14 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
           <span>Overview &amp; Stats</span>
         </div>
       </a>
+      <a href="../ai.php" class="nav-link">
+        <div class="nav-link-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"></path>
+          </svg>
+          <span>AI Management</span>
+        </div>
+      </a>
       <a href="provider-approvals.php" class="nav-link">
         <div class="nav-link-content">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
