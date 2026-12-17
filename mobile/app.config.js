@@ -3,7 +3,13 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
-    plugins: [...(config.plugins || []).filter(plugin => plugin !== 'expo-notifications'), 'expo-notifications'],
+    plugins: [
+      ...(config.plugins || []).filter(
+        plugin => plugin !== 'expo-notifications' && plugin !== 'expo-web-browser',
+      ),
+      'expo-notifications',
+      'expo-web-browser',
+    ],
     ios: {
       ...config.ios,
       ...(mapsApiKey
@@ -17,6 +23,7 @@ module.exports = ({ config }) => {
     },
     android: {
       ...config.android,
+      softwareKeyboardLayoutMode: 'resize',
       ...(mapsApiKey
         ? {
             config: {

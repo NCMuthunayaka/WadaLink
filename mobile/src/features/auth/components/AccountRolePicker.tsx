@@ -7,8 +7,8 @@ import type { AuthRole } from '@/types/auth';
 import { glass, useGlassForm } from '@/components/ui/FormAppearance';
 
 const options: { role: AuthRole; title: string; description: string; icon: IconName }[] = [
-  { role: 'customer', title: 'Customer', description: 'Find services or rent equipment', icon: 'home-repair-service' },
-  { role: 'provider', title: 'Provider', description: 'Offer services and equipment', icon: 'engineering' },
+  { role: 'customer', title: 'Customer', description: 'Find services or rent equipment', icon: 'service-request' },
+  { role: 'provider', title: 'Provider', description: 'Offer services and equipment', icon: 'equipment-reservations' },
 ];
 
 export default function AccountRolePicker({ value, onChange, disabled = false }: { value: AuthRole; onChange: (role: AuthRole) => void; disabled?: boolean }) {
@@ -31,7 +31,7 @@ export default function AccountRolePicker({ value, onChange, disabled = false }:
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  option: { flexGrow: 1, flexBasis: 160, minHeight: 88, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
+  option: { flex: 1, minWidth: 0, minHeight: 88, padding: 9, gap: 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, backgroundColor: colors.surface },
   selected: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1, flexShrink: 1 },

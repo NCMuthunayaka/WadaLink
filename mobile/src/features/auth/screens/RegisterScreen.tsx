@@ -7,13 +7,16 @@ import FormError from '@/components/common/FormError';
 import Button from '@/components/ui/Button';
 import FormInput from '@/components/ui/FormInput';
 import Icon from '@/components/ui/Icon';
+import ServicePicker from '../components/ServicePicker';
+import Chip from '@/components/ui/Chip';
 import Text from '@/components/ui/Text';
 import { spacing } from '@/constants/theme';
 import { glass } from '@/components/ui/FormAppearance';
 import type { AuthStackParamList } from '@/navigation/types';
 import { useAppDispatch } from '@/store/hooks';
 import { register } from '@/store/sessionSlice';
-import AuthLayout, { AuthFooter } from '../components/AuthLayout';
+import AuthLayout, { AuthBackAction, AuthFooter } from '../components/AuthLayout';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import { authErrorMessage } from '../authErrors';
 import { registerSchema, type RegisterForm } from '../schemas';
 import { useGetCategoriesQuery } from '@/services/api/requests';
@@ -27,6 +30,7 @@ export default function RegisterScreen({
   const dispatch = useAppDispatch();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const serviceCategories = useGetCategoriesQuery(undefined, { skip: role !== 'provider' });
 
   const {
@@ -75,6 +79,7 @@ export default function RegisterScreen({
   return (
     <AuthLayout
       title="Create Your Account"
+      topRight={<AuthBackAction onPress={() => navigation.goBack()} />}
       subtitle={
         role === 'provider'
             ? 'Join the network. New provider accounts may be reviewed before you can take jobs.'
@@ -119,32 +124,26 @@ export default function RegisterScreen({
           <Text variant="bodySm" color={glass.muted}>
             Choose at least one. These services define your initial provider scope.
           </Text>
-          {serviceCategories.isLoading ? <Text color={glass.muted}>Loading services…</Text> : null}
-          {serviceCategories.isError ? (
-            <View style={styles.servicesError}>
-              <Text variant="bodySm" color={glass.error}>Services could not be loaded.</Text>
-              <Button label="Retry" size="sm" variant="outline" onPress={() => void serviceCategories.refetch()} />
+          <Button label="Choose services" variant="outline" onPress={() => setPickerOpen(true)} disabled={isSubmitting} />
+          <View style={styles.selectedServices}>
+            <Text variant="labelSm" color={glass.muted}>
+              {selectedServices.length} selected
+            </Text>
+            <View style={styles.selectedChips}>
+              {selectedServices.map((id) => {
+                const category = serviceCategories.data?.find((item) => String(item.id) === id);
+                return category ? (
+                  <Chip
+                    key={id}
+                    label={category.name}
+                    selected
+                    onPress={() => setSelectedServices((current) => current.filter((value) => value !== id))}
+                  />
+                ) : null;
+              })}
             </View>
-          ) : null}
-          <View style={styles.serviceOptions}>
-            {serviceCategories.data?.map((category) => {
-              const id = String(category.id);
-              const selected = selectedServices.includes(id);
-              return (
-                <Button
-                  key={id}
-                  label={category.name}
-                  icon={selected ? 'check-circle' : 'add-circle-outline'}
-                  size="sm"
-                  variant={selected ? 'secondary' : 'outline'}
-                  disabled={isSubmitting}
-                  onPress={() => setSelectedServices((current) =>
-                    selected ? current.filter((value) => value !== id) : [...current, id],
-                  )}
-                />
-              );
-            })}
           </View>
+          <ServicePicker visible={pickerOpen} categories={serviceCategories.data ?? []} selected={selectedServices} onChange={setSelectedServices} onClose={() => setPickerOpen(false)} loading={serviceCategories.isLoading} error={serviceCategories.isError} retry={() => void serviceCategories.refetch()} />
         </View>
       ) : null}
       <FormInput
@@ -189,6 +188,20 @@ export default function RegisterScreen({
       <FormError message={submitError} />
 
       <Button label="Create Account" size="lg" fullWidth loading={isSubmitting} onPress={onSubmit} />
+      <GoogleAuthButton
+        label="Sign up with Google"
+        role={role}
+        serviceCategoryIds={role === 'provider' ? selectedServices.map(Number) : undefined}
+        disabled={isSubmitting}
+        onBeforePrompt={() => {
+          if (role === 'provider' && selectedServices.length === 0) {
+            setSubmitError('Choose at least one service you provide before continuing with Google.');
+            return false;
+          }
+          return true;
+        }}
+        onError={setSubmitError}
+      />
       <AuthFooter
         text="Already have an account?"
         action="Sign In"
@@ -203,6 +216,9 @@ const styles = StyleSheet.create({
   checkGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: spacing.xs, marginTop: spacing.xs },
   checkItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   mismatch: { marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
+  selectedServices: { gap: spacing.xs },
+  selectedChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  serviceResults: { maxHeight: 220, flexGrow: 0 },
   phoneHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: -spacing.sm, marginBottom: spacing.md, paddingHorizontal: spacing.xs },
   phoneHintText: { flex: 1 },
   services: { gap: spacing.sm, marginBottom: spacing.md },
