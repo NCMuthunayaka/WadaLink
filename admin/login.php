@@ -12,31 +12,36 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim((string)($_POST['email'] ?? ''));
-    $password = (string)($_POST['password'] ?? '');
-
-    if ($email === '' || $password === '') {
-        $error = 'Please enter both email and password.';
+    $csrfToken = (string)($_POST['csrf_token'] ?? '');
+    if (!verifyCsrfToken($csrfToken)) {
+        $error = 'Invalid security token. Please refresh the page and try again.';
     } else {
-        $res = wedalink_api('POST', '/auth/admin/login', [
-            'email' => $email,
-            'password' => $password,
-        ]);
+        $email = trim((string)($_POST['email'] ?? ''));
+        $password = (string)($_POST['password'] ?? '');
 
-        if ($res['status'] === 200 && !empty($res['data']['access_token'])) {
-            $_SESSION['admin_jwt'] = $res['data']['access_token'];
-            $_SESSION['admin_user'] = $res['data']['user'] ?? [];
-            header('Location: index.php');
-            exit;
-        }
-
-        $detail = $res['data']['detail'] ?? null;
-        if ($res['status'] === 0) {
-            $error = 'Unable to reach FastAPI backend at ' . API_BASE_URL . '.';
-        } elseif (is_string($detail) && $detail !== '') {
-            $error = $detail;
+        if ($email === '' || $password === '') {
+            $error = 'Please enter both email and password.';
         } else {
-            $error = 'Invalid admin credentials.';
+            $res = wedalink_api('POST', '/auth/admin/login', [
+                'email' => $email,
+                'password' => $password,
+            ]);
+
+            if ($res['status'] === 200 && !empty($res['data']['access_token'])) {
+                $_SESSION['admin_jwt'] = $res['data']['access_token'];
+                $_SESSION['admin_user'] = $res['data']['user'] ?? [];
+                header('Location: index.php');
+                exit;
+            }
+
+            $detail = $res['data']['detail'] ?? null;
+            if ($res['status'] === 0) {
+                $error = 'Unable to reach FastAPI backend at ' . API_BASE_URL . '.';
+            } elseif (is_string($detail) && $detail !== '') {
+                $error = $detail;
+            } else {
+                $error = 'Invalid admin credentials.';
+            }
         }
     }
 }
@@ -326,6 +331,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
 
       <form method="POST" action="login.php">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
         <div class="form-group">
           <label for="email">Email address</label>
           <input
