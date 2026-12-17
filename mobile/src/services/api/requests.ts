@@ -20,7 +20,7 @@ export interface RequestsGateway {
   createRequest(input: NewRequestInput): Promise<ServiceRequest>;
   updateRequest(id: string, input: NewRequestInput): Promise<ServiceRequest>;
   getClassification(requestId: string): Promise<AIClassification>;
-  getMatches(requestId: string): Promise<MatchResult>;
+  getMatches(requestId: string, preference?: string, sort?: string): Promise<MatchResult>;
 }
 
 const httpRequestsGateway: RequestsGateway = {
@@ -37,8 +37,8 @@ const httpRequestsGateway: RequestsGateway = {
       return (await http.post<AIClassification>(`/requests/${requestId}/classify`)).data;
     }
   },
-  getMatches: async (requestId) => {
-    const result = (await http.get<MatchResult>(`/requests/${requestId}/matches`)).data;
+  getMatches: async (requestId, preference = 'balanced', sort = 'recommended') => {
+    const result = (await http.get<MatchResult>(`/requests/${requestId}/matches`, { params: { preference, sort } })).data;
     const scale = (value: number) => Math.round(value * 1000) / 10;
     return {
       ...result,
@@ -102,9 +102,17 @@ export const requestsApi = api.injectEndpoints({
       providesTags: (_result, _error, requestId) => [{ type: 'Request', id: requestId }],
     }),
 
-    getMatches: build.query<MatchResult, string>({
-      queryFn: (requestId) => toResult(() => gateway.getMatches(requestId)),
-      providesTags: (_result, _error, requestId) => [{ type: 'Request', id: requestId }],
+    clarifyRequest: build.mutation<AIClassification, { requestId: string; answer: string }>({
+      queryFn: ({ requestId, answer }) => toResult(async () => (await http.post<AIClassification>(`/requests/${requestId}/clarify`, { answer })).data),
+      invalidatesTags: (_result, _error, { requestId }) => [{ type: 'Request', id: requestId }],
+    }),
+    confirmClassification: build.mutation<AIClassification, { requestId: string; categoryId: string; subcategoryId?: string }>({
+      queryFn: ({ requestId, ...body }) => toResult(async () => (await http.post<AIClassification>(`/requests/${requestId}/classification/feedback`, body)).data),
+      invalidatesTags: (_result, _error, { requestId }) => [{ type: 'Request', id: requestId }],
+    }),
+    getMatches: build.query<MatchResult, string | { requestId: string; preference: string; sort: string }>({
+      queryFn: (arg) => toResult(() => typeof arg === 'string' ? gateway.getMatches(arg) : gateway.getMatches(arg.requestId, arg.preference, arg.sort)),
+      providesTags: (_result, _error, arg) => [{ type: 'Request', id: typeof arg === 'string' ? arg : arg.requestId }],
     }),
   }),
 });
@@ -118,4 +126,6 @@ export const {
   useUpdateRequestMutation,
   useGetClassificationQuery,
   useGetMatchesQuery,
+  useClarifyRequestMutation,
+  useConfirmClassificationMutation,
 } = requestsApi;

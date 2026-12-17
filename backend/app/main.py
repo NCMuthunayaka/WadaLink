@@ -45,3 +45,11 @@ def health(db: Session = Depends(get_db)):
     """Application and database connectivity probe."""
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "connected"}
+
+
+@app.get('/health/ai')
+def ai_health():
+    from app.services.classification_service import ClassificationService
+    health = ClassificationService.pipeline.health()
+    return {'status': 'ready' if health['modelAvailable'] else 'degraded',
+            'modelAvailable': health['modelAvailable'], 'modelVersion': health['modelVersion']}

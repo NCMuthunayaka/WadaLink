@@ -14,6 +14,7 @@ $pendingCount = getPendingProvidersCount();
   <div class="nav-eyebrow">CORE NAVIGATION</div>
 
   <nav class="sidebar-nav">
+    <a href="ai.php" class="nav-link <?= ($currentPage === 'ai') ? 'active' : '' ?>"><div class="nav-link-content"><span>AI Management</span></div></a>
     <!-- Overview & Stats -->
     <a href="index.php" class="nav-link <?= ($currentPage === 'overview') ? 'active' : '' ?>">
       <div class="nav-link-content">

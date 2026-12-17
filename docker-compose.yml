@@ -21,7 +21,7 @@ services:
     environment: &backend_env
       DATABASE_URL: postgresql+psycopg://wedalink:${POSTGRES_PASSWORD}@postgres:5432/wedalink
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in root .env}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080,http://localhost:8081}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:8081}
       MEDIA_ROOT: /workspace/backend/media
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
@@ -80,14 +80,6 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    restart: unless-stopped
-  ai-admin:
-    build:
-      context: .
-      dockerfile: admin/Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api/v1}
-    ports: ["127.0.0.1:5173:80"]
     restart: unless-stopped
 volumes:
   postgres_data:

@@ -6,6 +6,7 @@ export interface ServiceCategory {
   name: string;
   description?: string;
   parentId?: ID;
+  subcategories?: { id: ID; name: string }[];
 }
 
 export interface PopularServiceCategory extends ServiceCategory {
@@ -75,6 +76,12 @@ export interface AIClassification {
   confidence: number;
   status: ClassificationStatus;
   details: {
+    subcategory?: { id?: number; name: string; confidence: number; registered?: boolean };
+    clarification?: { question: string; options: string[] };
+    clarificationAttempts?: number;
+    customerUrgency?: string;
+    urgencyReason?: string;
+    estimateReason?: string;
     categories?: string[];
     reason?: string;
     riskHeadline?: string;

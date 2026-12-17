@@ -26,6 +26,7 @@ from .review import Review
 from .admin_log import AdminLog
 from .media_asset import MediaAsset
 from .ai_review import CategoryProposal, LabeledRequest, ReviewQueueStatus, UnmatchedRequest, ModelRegistry
+from .ai_job import AITrainingJob
 
 __all__ = [
     "Base",

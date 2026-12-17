@@ -136,7 +136,7 @@ export default function CreateRequestScreen({
     const categoryName = categories.data?.find((c) => c.id === values.categoryId)?.name ?? 'Service';
     const input: NewRequestInput = {
       categoryId: values.categoryId || undefined,
-      manualReview: requestId ? undefined : searchMode === 'exact' ? true : manualReview,
+      manualReview: requestId ? undefined : manualReview && !values.categoryId,
       title: deriveTitle(categoryName, values.description),
       description: values.description,
       urgency: values.urgency,

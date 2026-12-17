@@ -14,6 +14,8 @@ from train import DATA, OUTPUT, ROOT
 
 def calibrate(validation, output, apply=False):
     rows = read_rows(validation)
+    if apply and any(r.get('provenance', '').startswith('synthetic') for r in rows):
+        raise ValueError('Synthetic scenarios cannot authorize runtime threshold changes')
     artifact = joblib.load(OUTPUT)
     training = {r['text'].strip().casefold() for r in read_rows(DATA)}
     if any(r['text'].strip().casefold() in training for r in rows):
