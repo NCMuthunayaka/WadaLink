@@ -41,7 +41,7 @@ def retrain(validation, approved=None):
         rows += extra
     labels = {}
     for row in rows:
-        key = row['text'].strip().casefold()
+        key = ' '.join(row['text'].casefold().split())
         if key in labels and labels[key]['category'] != row['category']:
             raise ValueError('Conflicting duplicate labels require review')
         labels[key] = row
@@ -49,7 +49,7 @@ def retrain(validation, approved=None):
     valid = read_rows(validation)
     if any(r.get('provenance', '').startswith('synthetic') for r in valid):
         raise ValueError('Synthetic regression labels cannot authorize model promotion')
-    if any(r['text'].strip().casefold() in labels for r in valid):
+    if any(' '.join(r['text'].casefold().split()) in labels for r in valid):
         raise ValueError('Validation overlaps training data')
     if 'other' not in {r['category'] for r in rows}:
         raise ValueError('Reviewed other training examples are required')

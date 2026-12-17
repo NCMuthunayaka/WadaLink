@@ -1,40 +1,25 @@
 # Hybrid AI implementation audit — 2026-12-17
 
-Baseline: branch `dev_nayana`, commit `6178854`; remote branch matched HEAD.
-Pre-existing edits to admin/login.php and backend/app/models/base.py are preserved.
+Target branch: `develop`
 
-## Audit
+## Phase 1 Audit Summary (Verified Against Code)
+- Pipeline orchestration issues fixed: retrieval moved safely inside `try/except`, explicit `decisionState` values (`classified`, `needs_clarification`, `unsupported_service`, `out_of_scope`, `manual_selection`, `temporarily_unavailable`), category-dependent guidance generated strictly after final resolution, accurate per-mechanism attribution (`model_name`, `model_version`, `mechanism`, `layers_attempted`), independent hazard detection across all outcomes, multi-service clause detection, and Groq `unclear`/`new_service` respect without keyword overrides.
+- Taxonomy mapping fixed across seeded DB names (`Electrician`, `AC Repair`, `Masonry`) and model/keyword/retrieval canonical keys (`Electrical`, `HVAC`/`ac_refrigeration`, `Masonry Tiling`).
+- Provider matching fixed: stale `ranked_rating` loop variable removed, deterministic tie-breakers added, `GET ?sort=price` no longer corrupts persisted `ProviderScore.rank_position`, stale scores cleaned up, and explainability reasons backed strictly by database facts.
+- Mobile AI/matching integration fixed: all request/clarify/confirm/popular calls routed through `RequestsGateway`, `mockRequestsGateway` parity implemented, null-safe distance/response formatting, non-destructive refresh error handling, and explicit UI states for unsupported vs unclear vs out-of-scope vs temporary AI unavailability.
+- PHP Admin governance consolidated in `admin/ai.php` with unified sidebar links across `admin/pages/*.php`, role verification in `requireAdminAuth()`, structured conflict resolution, unmatched-to-proposal conversion, subcategory review, and live Groq probe control.
 
-Lifecycle: request creation commits a request, invokes ClassificationService, logs
-the result and queues unresolved/LLM outputs. Matching uses approved active providers.
-Customer edits create a manual classification log. Existing admin APIs support
-reviews, proposals and unmatched resolution; PHP has no AI pages yet.
+## Checklist Status
+- [x] 1. Stabilize loading, manual category handling, preserve customer urgency, and separate category-dependent info.
+- [x] 2. Cache retrieval vectors, deduplicate ML evaluations, improve keyword fallback & negation, and preserve versioned thresholds.
+- [x] 3. Hierarchy aliases, safe cached retrieval error handling, and multilingual Unicode/Sinhala/Tamil/Singlish support.
+- [x] 4. Bounded non-repeating clarification, multi-service detection, Groq circuit breaker, and independent hazard warnings.
+- [x] 5. Deterministic ranking profiles (`balanced`, `nearest`, `affordable`, `urgent`, `fastest`, `quality`, `highest_rated`), eligibility guards, and fact-backed explanations.
+- [x] 6. Reviewed feedback conflict resolution, duplicate log suppression (`input_hash`), Alembic attribution migration (`m734ij56kl78`), and atomic rollback lifecycle with `ModelRegistry` sync.
+- [x] 7. Consolidated PHP AI management (`admin/ai.php`) after React dashboard removal, with unified admin navigation.
+- [x] 8. Expanded unit/integration/PHP HTTP test suite, deduplicated offline evaluation, and deployment config verification.
 
-The artifact exists locally at ml/models/service-category.joblib. Runtime loading
-uses the correct repository path, but Docker does not copy artifacts. Existing
-thresholds are confidence .6, margin .15, similarity .2. Similarity currently
-recomputes the entire training matrix on every inference. Exceptions hide model
-failure; model version is a constant. Keyword rules cover only four supported
-categories. AI overwrites selected urgency and fabricates price/duration/root cause.
-Exact-category mobile submission always sets manualReview=true. Retraining
-automatically promotes candidates. Database already supports category parents and
-provider-category associations. Dataset: 3,899 English rows, 23 service categories
-plus other, 124 category/subcategory pairs; generated source labels are not
-independent human evaluation evidence.
-
-Initial selected regression suite: 30 passed. Baseline report:
-ml/reports/hybrid-before (offline, existing synthetic fixtures, no external data).
-No production DB or customer records were accessed. PHP is not on PATH.
-
-## Prioritized phase checklist
-
-- [ ] 1. Stabilize loading, manual category handling, preserve customer urgency.
-- [ ] 2. Audit data, cache vectors, improve keyword fallback and evaluate thresholds.
-- [ ] 3. Hierarchy and optional cached multilingual semantic retrieval.
-- [ ] 4. Bounded clarification and contextual urgency.
-- [ ] 5. Ranking profiles, eligibility and explanations.
-- [ ] 6. Reviewed feedback, provenance and guarded model lifecycle.
-- [ ] 7. Six PHP AI sections using authenticated backend APIs.
-- [ ] 8. Regression comparison, deployment checks and documentation.
-
-Completion evidence and limitations will be recorded here after validation.
+## Remaining Limitations (Honest Scope)
+- Real-world customer accuracy on independent human-labelled requests is **not yet established**: `ml/data/evaluation/human_test_template.csv` remains unlabelled and no real-world production relevance judgments exist for NDCG/MRR.
+- Pre-provisioned local multilingual embedding directory (`AI_EMBEDDING_MODEL_PATH`) is optional and disabled by default (`semanticAvailable: false`), falling back safely to local TF-IDF + lexical retrieval + optional Groq LLM when authorized (`AI_ALLOW_EXTERNAL=true`).
+- Pending Alembic migrations (`l623hi45jk67` and `m734ij56kl78`) have not been applied to the remote Neon DB without explicit operator approval (`alembic current` is `k512gh34ij56`).
