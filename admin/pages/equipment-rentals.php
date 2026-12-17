@@ -56,15 +56,9 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
   <!-- Sidebar Navigation -->
   <aside class="sidebar">
     <div class="brand-section">
-      <div class="brand-logo-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-        </svg>
-      </div>
-      <div class="brand-details">
-        <span class="brand-title"><?= htmlspecialchars(APP_NAME) ?></span>
-        <span class="brand-subtitle"><?= htmlspecialchars(APP_TAGLINE) ?></span>
-      </div>
+      <a href="../index.php" style="display: flex; align-items: center; text-decoration: none;">
+        <img src="../assets/images/WadaLink_Logo.png" alt="WadaLink Logo" style="height: 36px; width: auto; display: block;">
+      </a>
     </div>
 
     <div class="nav-eyebrow">NAVIGATION</div>
@@ -117,6 +111,17 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
             <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
           </svg>
           <span>Activity Logs</span>
+        </div>
+      </a>
+      <a href="manage-admins.php" class="nav-link">
+        <div class="nav-link-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
+          </svg>
+          <span>Manage Admins</span>
         </div>
       </a>
     </nav>
