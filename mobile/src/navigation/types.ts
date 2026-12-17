@@ -6,8 +6,9 @@ import type { AuthRole } from '@/types/auth';
 export type AuthStackParamList = {
   Landing: undefined;
   RoleSelection: undefined;
-  Login: { role?: AuthRole } | undefined;
+  Login: { role?: AuthRole; email?: string } | undefined;
   Register: { role?: AuthRole } | undefined;
+  ForgotPassword: { role?: AuthRole; email?: string } | undefined;
 };
 
 export type CustomerTabParamList = {

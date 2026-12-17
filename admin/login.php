@@ -50,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Sign In &bull; <?= htmlspecialchars(APP_NAME) ?></title>
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -155,13 +156,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="login-page">
   <div class="login-card">
     <div class="login-brand">
-      <div class="brand-logo-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-        </svg>
+      <div class="brand-logo-icon" style="background:transparent;padding:0;box-shadow:none;">
+        <img src="assets/img/brand-icon.png" alt="WadaLink" style="width:42px;height:42px;border-radius:10px;display:block;">
       </div>
       <div>
-        <h1><?= htmlspecialchars(APP_NAME) ?></h1>
+        <img src="assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" style="height:26px;width:auto;display:block;margin-bottom:2px;">
         <p><?= htmlspecialchars(APP_TAGLINE) ?></p>
       </div>
     </div>

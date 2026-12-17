@@ -17,6 +17,22 @@ export interface RegisterInput {
   serviceCategoryIds?: number[];
 }
 
+export interface GoogleLoginInput {
+  idToken: string;
+  role: AuthRole;
+  serviceCategoryIds?: number[];
+}
+
+export interface ForgotPasswordInput {
+  email: string;
+}
+
+export interface ResetPasswordInput {
+  email: string;
+  code: string;
+  newPassword: string;
+}
+
 export interface AuthSession {
   token: string;
   user: User;

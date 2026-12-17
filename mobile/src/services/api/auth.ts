@@ -1,6 +1,13 @@
 import { env } from '@/config/env';
 import { mockAuthGateway } from '@/services/mock/auth';
-import type { AuthSession, LoginInput, RegisterInput } from '@/types/auth';
+import type {
+  AuthSession,
+  ForgotPasswordInput,
+  GoogleLoginInput,
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+} from '@/types/auth';
 import type { User } from '@/types/user';
 import { http } from './client';
 import { mapAuthResponse, mapUser, type AuthResponseDto, type UserDto } from './mappers';
@@ -8,11 +15,13 @@ import { mapAuthResponse, mapUser, type AuthResponseDto, type UserDto } from './
 export interface AuthGateway {
   login(input: LoginInput): Promise<AuthSession>;
   register(input: RegisterInput): Promise<AuthSession>;
+  loginWithGoogle(input: GoogleLoginInput): Promise<AuthSession>;
+  forgotPassword(input: ForgotPasswordInput): Promise<{ message: string }>;
+  resetPassword(input: ResetPasswordInput): Promise<{ message: string }>;
   me(): Promise<User>;
 }
 
-// Real backend: POST /api/v1/auth/login, POST /api/v1/auth/register, GET /api/v1/auth/me.
-// Login and register both return { access_token, token_type, user }.
+// Real backend: /api/v1/auth/* endpoints.
 const httpAuthGateway: AuthGateway = {
   async login(input) {
     const { data } = await http.post<AuthResponseDto>('/auth/login', {
@@ -32,6 +41,33 @@ const httpAuthGateway: AuthGateway = {
       ...(input.role === 'provider' ? { service_category_ids: input.serviceCategoryIds ?? [] } : {}),
     });
     return mapAuthResponse(data);
+  },
+
+  async loginWithGoogle(input) {
+    const { data } = await http.post<AuthResponseDto>('/auth/google', {
+      id_token: input.idToken,
+      role: input.role,
+      ...(input.role === 'provider' && input.serviceCategoryIds
+        ? { service_category_ids: input.serviceCategoryIds }
+        : {}),
+    });
+    return mapAuthResponse(data);
+  },
+
+  async forgotPassword(input) {
+    const { data } = await http.post<{ message: string }>('/auth/forgot-password', {
+      email: input.email,
+    });
+    return data;
+  },
+
+  async resetPassword(input) {
+    const { data } = await http.post<{ message: string }>('/auth/reset-password', {
+      email: input.email,
+      code: input.code,
+      new_password: input.newPassword,
+    });
+    return data;
   },
 
   async me() {

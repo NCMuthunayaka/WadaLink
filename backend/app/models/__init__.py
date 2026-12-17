@@ -21,6 +21,7 @@ from .equipment_reservation import EquipmentReservation, ReservationStatus
 from .message import Message
 from .notification import DeliveryStatus, Notification, NotificationChannel
 from .notification_delivery import NotificationPreference, PushDevice, NotificationDelivery
+from .password_reset import PasswordResetToken
 from .review import Review
 from .admin_log import AdminLog
 from .media_asset import MediaAsset
@@ -34,6 +35,7 @@ __all__ = [
     "EquipmentReservation", "Message", "Notification", "Review", "AdminLog", "MediaAsset",
     "ProviderScopeChange",
     "JobDispatchEvent",
+    "PasswordResetToken",
     # enums
     "UserRole", "AccountStatus", "ApprovalStatus", "UrgencyLevel", "RequestStatus",
     "ClassificationStatus", "QuotationStatus", "EquipmentStatus",

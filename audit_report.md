@@ -1,55 +1,61 @@
-# Implementation checkpoint - 2026-12-16
+# Implementation checkpoint & audit report - 2026-12-16
 
-**Priority 2 user-flow implementation updated; functional testing deferred at the user's request.** See [work-checkpoint.md](docs/work-checkpoint.md) for the current priority-by-priority status, configuration and resume commands.
+**Priority 1 is complete; Priority 2 user-flow implementation is in place and backend/static checks have been rerun on the current code (`19b4d83`).** Browser, device, and live PostgreSQL functional verification remain deferred/skipped locally. See [work-checkpoint.md](docs/work-checkpoint.md) for priority-by-priority status, configuration, and resume commands.
 
-- Priority 1 is complete: classifier model path corrected; duplicate admin functions removed.
-- Previous checkpoint validation (before the latest flow changes): **130 backend tests passed, 4 skipped** (3 browser cases and 1 PostgreSQL contention case); admin lint/build pass; mobile typecheck/lint pass with 17 warnings; all 14 PHP application files pass syntax checks; Docker Compose configuration and patch whitespace checks pass.
-- Follow-up implementation includes job-linked rentals, overdue reminders, moderation API wiring, CSRF/session protections, phone redaction, request throttling, Resend/Expo opt-in delivery queue, and Docker/CI scaffolding.
-- Latest flow changes: quotation response fields now match the mobile screen; selection errors and duplicate taps are handled; booking confirmation works from both navigation stacks and opens the job/chat; provider submission has a saved state and optional duration; completed work links to reviews; rentals show overdue state and related customer jobs. Account-status refresh failures are visible.
-- Notifications now include related request IDs and open the relevant job, quotation, chat or rentals screen. Sending a chat message creates a notification for the other participant; blank messages are rejected. Booking rejects providers who are no longer approved/active.
-- PHP provider/listing moderation reloads persisted state and counters; refresh now reloads data; toast text is rendered safely. No fabricated verification log entries are inserted by these actions.
-- Static checks for these changes: mobile typecheck passes; mobile lint has 0 errors and 16 existing warnings; admin lint/JavaScript syntax and changed Python syntax pass. Backend, browser, device and PostgreSQL tests were **not rerun** for this change. Priority 2 is not marked release-verified.
-- Confirmed scope: existing 23 categories, Resend email, Expo push, lockboxes pending vendor/API details, Docker preparation with hosting deferred.
-- Live integrations, browser/device journeys, PostgreSQL contention, deployment execution, independent AI evaluation and submission evidence remain unfinished. No revised completion percentage is claimed before those checks.
+- **Priority 1 (original failures) complete:** classifier model path corrected (`parents[3]` inside repository); duplicate `setupEquipmentFilters` / admin JS functions and listener registrations removed. Both original blockers now pass.
+- **Current validation (`19b4d83`):** **130 backend tests passed, 4 skipped** (3 opt-in Playwright browser cases and 1 opt-in PostgreSQL contention case); admin `npm run lint` and `npm run build` pass; mobile `npm run typecheck` passes and `npm run lint` completes with **0 errors and 16 warnings**; all **14 PHP application files** (and `admin/Dockerfile.php`) pass `php -l`; Alembic reports single source head **`j401fg23hi45`**; `docker compose config --quiet` passes with validation-only secrets; `git diff --check` passes.
+- **Follow-up implementation included at `19b4d83`:**
+  - **Quotation, booking & job flows:** quotation response fields (`providerName`, `lineItems`) aligned with mobile screens; selection validates active/approved provider status and handles retries/duplicate taps; booking confirmation works from both navigation stacks and opens the job/chat; provider submission supports saved state and optional duration; completed jobs link to reviews; account-status refresh failures are visible.
+  - **Notifications & chat:** notifications include `related_request_id` (`requestId`) and route to the relevant job, quotation, chat, or rentals screen; sending a chat message creates a `message_received` notification for the recipient and rejects blank messages (`422`).
+  - **Rentals & overdue handling:** job-linked reservations (`related_request_id`) implemented across schema, service, and mobile screens; expired pending holds are rechecked before owner acceptance; cancellation reloads locked state; `notify_overdue.py` emits idempotent daily non-financial overdue reminders (`overdue` flag shown in API and mobile).
+  - **Security & privacy:** PHP admin enforces session hardening, strict cookie settings, escaped inline arguments, POST logout, and `X-CSRF-TOKEN` / `csrf_token` validation on state-changing actions; PHP moderation reloads persisted state and counters; rental responses redact `owner_phone` and `renter_phone` (`None`); process-local bounded rate limiting (`WindowLimiter`) throttles login/register (20/min/IP) and request creation (30/min/IP) and sets security headers.
+  - **Opt-in external delivery & infrastructure:** transactional outbox (`NotificationDelivery`, `deliver_notifications.py`) supports opt-in Resend email and Expo push registration/receipts (`j401fg23hi45`) without network I/O inside marketplace transactions; Dockerfiles, `docker-compose.yml`, root `.env.example`, and `.github/workflows/ci.yml` prepared.
+- **Confirmed scope:** existing 23 top-level categories; PostgreSQL + mobile + PHP/React admin retained; Resend email and Expo push; lockboxes pending vendor/API details; Docker prepared with hosting deferred; payments not implemented.
+- **Still unfinished:** live Resend/Expo/maps/lockbox credentials and delivery, Playwright browser runs, device journeys, PostgreSQL simultaneous contention test, Docker container execution and hosting deployment, independent human AI evaluation data, and formal project/acceptance deliverables.
 
-The **59.0% summary below is the earlier audit baseline**, before the follow-up implementation in this checkpoint. Its detailed statuses and failures are retained as historical evidence, not the latest release status. The checkpoint above and linked handoff supersede conflicting baseline findings.
-
-# Baseline audit summary - 2026-12-16
+# Current audit summary - 2026-12-16
 
 | Section | Items | DONE | PARTIAL | MISSING | CANNOT VERIFY | Completion |
 |---|---:|---:|---:|---:|---:|---:|
 | 0 Decisions | 10 | 4 | 2 | 4 | 0 | 50.0% |
 | 1 Foundation | 32 | 12 | 7 | 3 | 10 | 48.4% |
 | 2 Module 1 | 36 | 33 | 2 | 1 | 0 | 94.4% |
-| 3 Module 2 | 51 | 42 | 6 | 3 | 0 | 88.2% |
-| 4 Module 3 | 29 | 25 | 3 | 1 | 0 | 91.4% |
-| 5 Module 4 | 36 | 28 | 3 | 5 | 0 | 81.9% |
-| 6 Integration | 10 | 2 | 8 | 0 | 0 | 60.0% |
+| 3 Module 2 | 51 | 43 | 5 | 3 | 0 | 89.2% |
+| 4 Module 3 | 29 | 27 | 2 | 0 | 0 | 96.6% |
+| 5 Module 4 | 36 | 30 | 5 | 1 | 0 | 90.3% |
+| 6 Integration | 10 | 3 | 7 | 0 | 0 | 65.0% |
 | 7 Non-functional | 8 | 1 | 3 | 4 | 0 | 31.2% |
-| 8 Security | 14 | 2 | 5 | 7 | 0 | 32.1% |
-| 9 Testing | 34 | 2 | 15 | 17 | 0 | 27.9% |
-| 10 CI/CD | 14 | 1 | 0 | 13 | 0 | 7.1% |
+| 8 Security | 14 | 3 | 6 | 5 | 0 | 42.9% |
+| 9 Testing | 34 | 3 | 15 | 16 | 0 | 30.9% |
+| 10 CI/CD | 14 | 1 | 1 | 12 | 0 | 10.7% |
 | 11 Documentation | 17 | 1 | 2 | 14 | 0 | 11.8% |
 | 12 Journal | 7 | 0 | 0 | 7 | 0 | 0.0% |
 | 13 Proposal fixes | 9 | 0 | 0 | 9 | 0 | 0.0% |
-| **TOTAL** | **307** | **153** | **56** | **88** | **10** | **59.0%** |
+| **TOTAL** | **307** | **161** | **57** | **79** | **10** | **61.7%** |
 
 ## Audit basis
 
-Audited the local `dev_nayana` working tree at commit `c8725be`, which includes `origin/develop` at `1f2cf8b`, on 2026-12-16. This refresh inspects registered backend routes, services, models and migrations, mobile navigation/API calls, both admin clients, test bodies, and repository documentation. It does not certify live deployment, applied database migrations, external project records, or browser/device journeys.
+Audited the local `dev_nayana` working tree at commit `19b4d83` (matching `origin/dev_nayana`, and synced with `origin/develop` at `1f2cf8b` via `c8725be`) on 2026-12-16. This refresh inspects registered backend routes, services, models, migrations (`j401fg23hi45`), mobile navigation/API calls, both admin clients, CI/Docker configuration, test suites, and repository documentation, and records directly observed backend, lint, typecheck, build, PHP syntax, Alembic, and Docker Compose config runs on the current code. It does not certify live deployment, applied remote database migrations, external project records, or unrun browser/device/PostgreSQL journeys.
 
-**DONE** means implemented with repository evidence; **PARTIAL** means implementation or validation is incomplete; **MISSING** means no sufficient repository evidence; **CANNOT VERIFY** means external evidence is required. Completion is `(DONE + 0.5 x PARTIAL) / total`; missing and unverifiable items contribute zero. Totals are calculated from the 307 checklist entries in sections 0-13. This measures checklist coverage, not production readiness. Historical observations below do not override this refresh.
+**DONE** means implemented with repository evidence; **PARTIAL** means implementation or validation is incomplete; **MISSING** means no sufficient repository evidence; **CANNOT VERIFY** means external evidence is required. Completion is `(DONE + 0.5 x PARTIAL) / total`; missing and unverifiable items contribute zero. Totals are calculated from the 307 checklist entries in sections 0-13. This measures checklist coverage, not production readiness.
 
-## Baseline findings before follow-up implementation - 2026-12-16
+## Current code state & remediations since the 59.0% baseline (`c8725be`)
 
-- **Validation failures:** backend tests report 122 passed and 1 failed. `test_model_path_is_inside_repository` fails because `ClassificationPipeline.model_path` uses `parents[4]`, resolving to `D:/SUSL/SE SEM 05/ml/models/service-category.joblib`, outside this repository. Admin lint fails on the duplicate `setupEquipmentFilters` declaration at `admin/assets/js/admin.js:663`.
-- Admin now has two clients: the React/Vite AI review center (`admin/src/App.tsx`) and PHP operations panel (`admin/index.php`, `admin/pages/`, `admin/api/actions.php`). PHP stores backend JWTs in its session and calls protected FastAPI routes. Service-request/category, equipment, review, and provider moderation, chat investigation, activity logs, CSV exports, and live dashboard counts are implemented. PHP syntax checks and a React production build do not prove browser functionality.
-- Provider service-scope changes require admin approval (`profile_service.py`, `provider_scope_change.py`, `test_provider_scope_changes.py`). Provider Jobs reaches `JobDetailScreen`, which opens quotation submission. Quote selection persists an appointment; job tracking has dispatch events and participant-scoped APIs.
-- Rentals start **pending**, then the owner accepts them as **reserved**. Handover method/address, delivery fee, customer notes, availability checks, cancellation, and mutual reviews are implemented. `related_request_id` exists in the model but is absent from `ReservationCreate` and the creation service: job linkage is incomplete in both API and mobile flow.
-- Local image upload/storage is implemented in `backend/app/api/v1/media.py`, including ownership checks and private request images. Durable production storage/backups are unverified. Mobile location selection and tracking use `ServiceLocationPicker.tsx`, `JobTrackingMap.tsx`, and backend dispatch events; native credentials, permissions, and device behavior remain unverified.
-- Payment processing, SMTP email, push delivery, and lockbox integration lack operational implementation evidence. Empty integration files do not establish working features.
-- Reservation responses serialize `owner_phone` and `renter_phone`; contact hiding is not satisfied across the product. PHP action handlers need CSRF verification; no CSRF token validation was found.
-- Current source migration head is `i390ef12gh34`. No live migration or seed script was executed during this refresh.
+- **Fixed original validation failures:** `ClassificationPipeline.model_path` now resolves `ml/models/service-category.joblib` inside the repository (`parents[3]`), and `admin/assets/js/admin.js` duplicate declarations/handlers were removed. Backend tests (`130 passed, 4 skipped`) and `admin` ESLint/build now pass.
+- **Admin clients:** React/Vite AI review center (`admin/src/App.tsx`) and PHP operations panel (`admin/index.php`, `admin/pages/`, `admin/api/actions.php`) share FastAPI backend APIs. PHP now enforces strict session cookies, CSRF validation (`requireCsrf()`), escaped inline parameters, POST logout, and persisted moderation table/counter reloads. Browser execution via `test_browser_admin.py` is scripted for Chromium/Firefox but skipped locally pending Playwright browser installation.
+- **Service requests, quotations & chat:** Provider scope changes require admin approval (`provider_scope_change.py`). Provider Jobs opens `JobDetailScreen` -> `QuotationSubmissionScreen`; quotation responses align with mobile types (`providerName`, `lineItems`), selection validates active/approved providers, booking confirmation routes to job/chat, chat messages notify the recipient and reject blanks, and `test_release_flows.py` exercises chat outsider rejection (`403`), blank rejection (`422`), and notification ownership (`404`/`200`).
+- **Equipment rentals:** Reservations support optional `related_request_id` linkage to active customer jobs (validated in `ReservationService.create_reservation`, wired in `JobDetailScreen.tsx` and `EquipmentFlowScreens.tsx`, and tested in `test_release_flows.py`), redact `owner_phone`/`renter_phone` (`None`), recheck expired 24-hour pending holds before owner acceptance, and support daily non-financial overdue reminders (`notify_overdue.py`, `overdue` response/UI flag). Simultaneous PostgreSQL contention (`test_postgres_concurrency.py`) remains skipped without a local `TEST_POSTGRES_URL` database.
+- **Integrations & security:** Transactional notification outbox (`NotificationDelivery`, migration `j401fg23hi45`) queues opt-in Resend email and Expo push deliveries (`deliver_notifications.py`) outside marketplace request transactions; failed transports retry with backoff without losing in-app notifications. `WindowLimiter` middleware throttles login/register and request POSTs (`429` + `Retry-After`) in a single-process memory store. Local media upload/storage (`backend/app/api/v1/media.py`) and mobile maps (`ServiceLocationPicker.tsx`, `JobTrackingMap.tsx`) exist in code; live Resend/Expo/map credentials, durable backups, and device runs remain unverified.
+- **CI/CD & containers:** `.github/workflows/ci.yml` defines PostgreSQL migration/pytest and admin/mobile/PHP checks; `docker-compose.yml`, `backend/Dockerfile`, `admin/Dockerfile`, `admin/Dockerfile.php`, `deploy/admin-apache.conf`, and root `.env.example` are prepared, though container startup and remote CI runs remain unexecuted.
+- **Current source migration head:** `j401fg23hi45` (upgraded from `i390ef12gh34`). No live database migration or seed script was executed during this refresh.
+
+## Historical baseline snapshot — 2026-12-16 (`c8725be`, 59.0%)
+
+Retained for comparison before the 10 follow-up commits (`2811e44..19b4d83`):
+
+- Baseline totals at `c8725be`: **153 DONE, 56 PARTIAL, 88 MISSING, 10 CANNOT VERIFY (59.0%)**.
+- Baseline validation failures at `c8725be`: backend failed 1/123 (`test_model_path_is_inside_repository` due to `parents[4]`); admin lint failed on duplicate `setupEquipmentFilters` at `admin/assets/js/admin.js:663`.
+- Baseline gaps subsequently remediated in `2811e44..19b4d83`: classifier path, admin JS duplicate functions, PHP CSRF checks, reservation phone redaction, job-linked rentals, overdue reminder script, login/request rate limiting, opt-in Resend/Expo delivery outbox, chat/notification/rate-limit tests, and Docker/CI scaffolding.
 
 ## Historical implementation update — 2026-11-29
 
@@ -242,7 +248,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 ### 3D. AI request classification (sub-category)
 - **PARTIAL** Cleaned dataset final (`data_clean.csv`) exists, but duplicate/flagged-label resolution is not evidenced
 - **MISSING** Human test set and out-of-scope test set final and untouched
-- **PARTIAL** Final TF-IDF + Logistic Regression model trained and saved - training/evaluation artifacts exist, but the runtime model path resolves outside the repository; the path regression test fails.
+- **DONE** Final TF-IDF + Logistic Regression model trained and saved - `ml/models/service-category.joblib` exists and `ClassificationPipeline.model_path` resolves inside the repository (`parents[3]`); `test_model_path_is_inside_repository` passes.
 - **DONE** Threshold, margin and similarity checks are configured and applied by the classifier
 - **DONE** `other`/unsupported results fall back to User Picks or the service-not-available path
 - **DONE** Classifier interface returns category, confidence, layer
@@ -283,8 +289,8 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Reserved to Returned — reservation transitions are constrained to the documented lifecycle; cancellation is limited to pending/reserved bookings.
 - **DONE** Block invalid status changes — out-of-order transitions are rejected with a conflict response.
 - **DONE** Rental history per provider — `/api/v1/reservations/fleet` returns reservations for the authenticated provider's equipment.
-- **PARTIAL** Link a reservation to a service job - `EquipmentReservation.related_request_id` exists, but `ReservationCreate` and `create_reservation` do not accept/persist a job link.
-- **MISSING** Late-return rule (notification or penalty, decide)
+- **DONE** Link a reservation to a service job - `ReservationCreate`, `ReservationService.create_reservation`, `ReservationResponse`, `JobDetailScreen.tsx`, and `EquipmentFlowScreens.tsx` support linking rentals to active customer jobs; `test_release_flows.py` verifies ownership and active-job checks.
+- **DONE** Late-return rule (notification or penalty, decide) - decided as daily non-financial overdue reminders (no automatic penalty); `backend/app/scripts/notify_overdue.py`, `ReservationResponse.overdue`, `ReservationsScreen.tsx`, and Compose `overdue` service implement and unit-test daily notifications (deployment scheduling remains).
 - **DONE** Notification on reservation and return — renters and providers are notified on booking; renters receive lifecycle updates.
 
 ### Frontend
@@ -321,20 +327,20 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Real-time delivery (WebSocket or polling)
 - **DONE** Hide personal contact details — chat responses expose message/request/user IDs and text only; phone/email fields are not serialized.
 - **DONE** Chat UI — the registered job conversation screen fetches and sends messages and refreshes by polling.
-- **MISSING** Access control tests
+- **DONE** Access control tests — `test_release_flows.py` (`test_customer_provider_journey_and_outsider_access`) tests unassigned 403 rejection, participant access, outsider 403 rejection on GET/POST, and blank message 422 rejection.
 
 ### Notifications
-- **PARTIAL** Notification engine with event hooks
+- **PARTIAL** Notification engine with event hooks — in-app hooks, chat notifications, and transactional outbox (`NotificationDelivery`) exist; live external transport runs and some status hooks remain pending.
 - **DONE** In-app: new quotation — quotation submission creates a customer notification.
 - **DONE** In-app: provider selected — selecting a quotation notifies the selected provider.
-- **PARTIAL** In-app: job status change — job start, completion, and request cancellation create notifications; event coverage is not complete for all status transitions.
+- **PARTIAL** In-app: job status change — job start, completion, request cancellation, and chat message delivery create notifications; event coverage is not complete for all status transitions.
 - **DONE** In-app: equipment reservation - `reservation_service.py` creates booking/lifecycle notifications; regression assertions cover participant notifications.
-- **MISSING** Email (SMTP) for the same events
-- **MISSING** SMTP account and credentials in `.env`
-- **MISSING** Email templates
-- **DONE** Notification center with unread count — the registered screen lists notifications and computes unread count from loaded records.
+- **PARTIAL** Email (SMTP) for the same events — implemented via opt-in Resend HTTP API (`email.py`, `delivery_service.py`, `deliver_notifications.py`) rather than SMTP; unit-tested with mocked transport, live credentials/delivery unverified.
+- **MISSING** SMTP account and credentials in `.env` — `.env.example` documents Resend (`RESEND_API_KEY`, `EMAIL_FROM`), but live email account credentials are not configured.
+- **PARTIAL** Email templates — `email.py` uses a single generic privacy-preserving notification text; per-event formatted templates do not exist.
+- **DONE** Notification center with unread count — the registered screen lists notifications, opens related job/quotation/chat/rental screens, and computes unread count from loaded records.
 - **DONE** Mark as read — `POST /api/v1/notifications/{notification_id}/read` is scoped to the authenticated notification owner.
-- **MISSING** App keeps working if SMTP fails
+- **DONE** App keeps working if SMTP fails — marketplace requests perform no network I/O; `delivery_service.py` queues and retries failed deliveries with backoff (`test_email_failure_is_retried_without_losing_in_app_notification`) without losing in-app notifications.
 
 ### Ratings and reviews
 - **DONE** Customer reviews provider after completion — `POST /api/v1/reviews/request/{request_id}` resolves the provider target for a customer.
@@ -350,7 +356,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **DONE** Activity stats (active jobs, pending approvals) — `GET /api/v1/admin/dashboard` returns protected dashboard metrics.
 - **DONE** Admin dashboard — `/api/v1/admin/dashboard` is registered and admin-role protected.
 - **DONE** Provider approval queue — the admin UI connects to the protected `GET/POST /api/v1/admin/providers/pending` and `/api/v1/admin/providers/{id}/{decision}` endpoints.
-- **PARTIAL** Listing moderation page - PHP service-listings/equipment-rentals pages and `api/actions.php` wire moderation actions; shared JavaScript fails lint and browser behavior is unverified.
+- **PARTIAL** Listing moderation page - PHP service-listings/equipment-rentals pages, `api/actions.php`, and `admin/assets/js/admin.js` wire CSRF-protected moderation actions and persisted state refresh; `admin` lint passes, while browser execution (`test_browser_admin.py`) remains skipped/unverified.
 - **DONE** Log admin actions
 - **DONE** Seed the first admin account — `backend/app/scripts/bootstrap_admin.py` creates an active admin from required environment variables without promoting an existing non-admin user.
 
@@ -361,9 +367,9 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [ALL] Frontend, backend and database connected — mobile/admin clients call the FastAPI API; runtime uses PostgreSQL/Neon, not the proposal's MySQL.
 - **PARTIAL** [ALL] Customer flow works: request, category, providers, quotations, select, chat, complete, review — the individual API/UI paths are present, but no end-to-end journey evidence was found and customer completion is provider-driven.
 - **PARTIAL** [ALL] Provider flow works: register, approval, find jobs, quote, chat, complete, review — these paths are represented in code, but no end-to-end journey evidence was found.
-- **PARTIAL** [ALL] Equipment rental linked to a job - model relationship exists, but neither creation API schema/service nor mobile booking submits the related request.
+- **DONE** [ALL] Equipment rental linked to a job - `ReservationCreate`, `ReservationService.create_reservation`, `ReservationResponse`, `JobDetailScreen.tsx`, `EquipmentFlowScreens.tsx`, and `test_release_flows.py` implement and test optional `related_request_id` job linkage; device UI journey remains pending.
 - **DONE** [ALL] Reviews update ranking scores — matching reads current review data when calculating provider ratings.
-- **PARTIAL** [ALL] Notifications fire from every module — quotation, selection, job status, and equipment reservation lifecycle events are wired; email and push remain unavailable.
+- **PARTIAL** [ALL] Notifications fire from every module — quotation, selection, job status, chat message, overdue reminder, and equipment reservation lifecycle events are wired with an opt-in Resend/Expo delivery outbox; live external email/push credentials and complete status coverage remain pending.
 - **PARTIAL** [ALL] Admin approval gates provider activity — matching and quotation submission require approved providers; broader provider endpoints need a complete gate audit.
 - **PARTIAL** [ALL] Feature-complete integration — substantial module paths are connected, but end-to-end tests, email/push, and other listed gaps remain.
 - **PARTIAL** [ALL] Whole app works when the LLM is unavailable — classification has model/keyword/manual fallback and request creation survives classification failure; a whole-app outage test is absent.
@@ -391,12 +397,12 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [ALL] RBAC on every protected endpoint — authenticated role/ownership guards exist across the main routes; a complete endpoint-by-endpoint authorization test is absent.
 - **PARTIAL** [ALL] Input validation on every field — Pydantic request schemas validate many API inputs, but universal validation coverage is not demonstrated.
 - **PARTIAL** [ALL] SQL injection and XSS protection — ORM queries and React text rendering are used; no dedicated injection/XSS verification is recorded.
-- **MISSING** [ALL] CSRF check
+- **PARTIAL** [ALL] CSRF check — PHP admin implements `csrfToken()` / `requireCsrf()` (`X-CSRF-TOKEN` / `csrf_token`) on state-changing POST actions and logout; FastAPI uses bearer tokens. Playwright browser CSRF test (`test_browser_admin.py`) exists but is skipped locally.
 - **DONE** [ALL] CORS limited to the frontend
-- **MISSING** [ALL] Rate limiting on login and request endpoints
+- **DONE** [ALL] Rate limiting on login and request endpoints — `WindowLimiter` middleware (`backend/app/core/rate_limit.py`) enforces 20/min/IP on login/admin-login/register POSTs and 30/min/IP on request POSTs (`429` + `Retry-After`), tested in `test_release_flows.py`; single-process memory store requires a shared limiter before horizontal scaling.
 - **MISSING** [ALL] HTTPS in production
 - **MISSING** [ALL] No personal data in logs
-- **PARTIAL** [ALL] Contact details hidden between users - chat payloads omit profile contacts, but reservation responses include owner/renter phone numbers. Resolve the disclosure policy and audit all responses.
+- **PARTIAL** [ALL] Contact details hidden between users - chat payloads omit profile contacts and reservation responses redact `owner_phone` / `renter_phone` to `None` (`test_release_flows.py` verifies); a full endpoint-by-endpoint privacy audit remains pending.
 - **PARTIAL** [ALL] Account deletion and data export, or a note that it is out of scope - authenticated `DELETE /users/me` verifies password, blocks active obligations, and anonymizes account data; export and full retention verification are missing.
 - **MISSING** [ALL] AI ethics notes (fair ranking, explainability, human review)
 - **MISSING** [ALL] Terms and consent text
@@ -409,7 +415,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [M1] Auth, profile and request tests — auth, request, provider job, and dashboard tests exist; profile CRUD coverage is incomplete.
 - **PARTIAL** [M2] Ranking, quotation and classifier tests
 - **PARTIAL** [M3] Equipment tests
-- **PARTIAL** [M4] Chat, notification, review and admin tests - admin API workflow, review eligibility/duplicates, and lifecycle notification assertions exist; dedicated chat authorization and complete notification-route coverage remain missing.
+- **PARTIAL** [M4] Chat, notification, review and admin tests - admin API workflow, review eligibility/duplicates, lifecycle/chat/ownership notifications, chat access control, and mocked Resend/Expo transport tests exist; browser admin tests (`test_browser_admin.py`) are skipped locally and not all notification routes are covered.
 - **PARTIAL** [ALL] API tests (PyTest and Postman collection)
 - **MISSING** [ALL] Frontend component tests
 
@@ -426,7 +432,7 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **PARTIAL** [ALL] Admin journey - `test_admin_panel_api.py` exercises login, dashboard, approvals, moderation, investigation, and exports through HTTP; PHP/React browser journeys are unverified.
 - **MISSING** [ALL] Desktop, tablet and mobile
 - **MISSING** [ALL] Browser check (Chrome, Firefox, Edge)
-- **PARTIAL** [ALL] Final regression test - current backend run has 122 passed and 1 failed; mobile typecheck passes, admin build passes, but admin lint fails. Full system regression remains outstanding.
+- **PARTIAL** [ALL] Final regression test - current backend run passes 130 with 4 skipped (3 opt-in browser cases and 1 opt-in PostgreSQL contention case); admin lint/build and PHP syntax pass; mobile typecheck passes and lint passes with 16 warnings (0 errors). Live PostgreSQL, browser, and device E2E runs remain outstanding.
 
 ### Performance and security tests
 - **MISSING** [ALL] Response time targets
@@ -434,8 +440,8 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 - **MISSING** [ALL] Database queries under 500 ms
 - **MISSING** [ALL] Seed large data and test (or state the tested size)
 - **MISSING** [ALL] OWASP ZAP scan
-- **PARTIAL** [ALL] Malformed input and access control tests - auth/request, scope, media, tracking, and rental tests cover invalid payloads/unauthorized actors; not all endpoints have negative coverage.
-- **MISSING** [ALL] Rate-limit test
+- **PARTIAL** [ALL] Malformed input and access control tests - auth/request, scope, media, tracking, chat, notification ownership, and rental tests cover invalid payloads/unauthorized actors; not all endpoints have negative coverage.
+- **DONE** [ALL] Rate-limit test — `test_rate_limit_expiry_and_http_enforcement` in `backend/tests/unit/test_release_flows.py` verifies `WindowLimiter` expiry and HTTP 429 + `Retry-After` enforcement on `/api/v1/auth/login`.
 
 ### Evaluation
 - **PARTIAL** [M2] Classification evaluation (see 3D) - source-holdout/synthetic reports exist under `ml/reports`; the human evaluation CSV remains header-only.
@@ -455,9 +461,9 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 ## 10. CI/CD and deployment
 
-- **MISSING** [ALL] GitHub Actions: lint, tests, build
+- **PARTIAL** [ALL] GitHub Actions: lint, tests, build — `.github/workflows/ci.yml` defines PostgreSQL migration/pytest and admin/mobile lint, typecheck, build, and `php -l` jobs; remote CI execution and branch-protection status are not yet verified.
 - **MISSING** [ALL] Tests must pass before merge
-- **DONE** [ALL] Dockerfiles (optional)
+- **DONE** [ALL] Dockerfiles (optional) — `backend/Dockerfile`, `admin/Dockerfile`, `admin/Dockerfile.php`, `docker-compose.yml`, and root `.env.example` exist (`docker compose config --quiet` passes; container runtime build/start unverified locally).
 - **MISSING** [ALL] Production database
 - **MISSING** [ALL] Production environment variables and secrets
 - **MISSING** [ALL] Deploy backend
@@ -520,58 +526,67 @@ Owners: **[M1]** Pushpakumara | **[M2]** Muthunayaka | **[M3]** Rideemahaliyadda
 
 ## Evidence notes for DONE and PARTIAL items
 
-- Backend base: [backend/app/main.py](backend/app/main.py) registers `api_v1_router` and creates the FastAPI app; [backend/app/api/v1/__init__.py](backend/app/api/v1/__init__.py) registers the implemented routers.
-- Authentication: [backend/app/routes/auth_routes.py](backend/app/routes/auth_routes.py) implements `register`, `login`, and `get_me`; [backend/app/core/dependencies.py](backend/app/core/dependencies.py) implements `get_current_user` and `require_role`.
-- Equipment/rental: [backend/app/api/v1/equipment.py](backend/app/api/v1/equipment.py) and [backend/app/api/v1/reservations.py](backend/app/api/v1/reservations.py) expose routes; [backend/app/services/reservation_service.py](backend/app/services/reservation_service.py) implements row locking, conflict checks, lifecycle transitions, equipment-state reconciliation, and notifications; focused coverage is in [backend/tests/unit/test_equipment_and_reservations.py](backend/tests/unit/test_equipment_and_reservations.py).
-- AI: [backend/app/ai/pipeline.py](backend/app/ai/pipeline.py) currently resolves the model path outside the repository because of `parents[4]` (the regression test fails), applies confidence/margin/similarity gates, and restricts LLM selections to active category names above the configured confidence. [backend/app/ai/scope.py](backend/app/ai/scope.py) rejects several clear non-marketplace intents before model/LLM calls. [backend/app/schemas/classification.py](backend/app/schemas/classification.py) exposes `layer`.
+- Backend base: [backend/app/main.py](backend/app/main.py) registers `api_v1_router`, attaches `protect_requests` request-protection/rate-limit middleware, and creates the FastAPI app; [backend/app/api/v1/__init__.py](backend/app/api/v1/__init__.py) registers the implemented routers.
+- Authentication & request protection: [backend/app/routes/auth_routes.py](backend/app/routes/auth_routes.py) implements `register`, `login`, and `get_me`; [backend/app/core/dependencies.py](backend/app/core/dependencies.py) implements `get_current_user` and `require_role`; [backend/app/core/rate_limit.py](backend/app/core/rate_limit.py) implements `WindowLimiter` throttling and security response headers.
+- Equipment/rental: [backend/app/api/v1/equipment.py](backend/app/api/v1/equipment.py) and [backend/app/api/v1/reservations.py](backend/app/api/v1/reservations.py) expose routes; [backend/app/services/reservation_service.py](backend/app/services/reservation_service.py) implements row locking, conflict checks, 24h pending-hold expiry rechecks, optional `related_request_id` linkage, phone redaction (`owner_phone=None`, `renter_phone=None`), `overdue` status calculation, lifecycle transitions, equipment-state reconciliation, and notifications; [backend/app/scripts/notify_overdue.py](backend/app/scripts/notify_overdue.py) emits daily non-financial overdue reminders. Focused coverage is in [backend/tests/unit/test_equipment_and_reservations.py](backend/tests/unit/test_equipment_and_reservations.py) and [backend/tests/unit/test_release_flows.py](backend/tests/unit/test_release_flows.py).
+- AI: [backend/app/ai/pipeline.py](backend/app/ai/pipeline.py) resolves `ml/models/service-category.joblib` inside the repository (`parents[3]`), applies confidence/margin/similarity gates, and restricts LLM selections to active category names above the configured confidence. [backend/app/ai/scope.py](backend/app/ai/scope.py) rejects non-marketplace intents before model/LLM calls. [backend/app/schemas/classification.py](backend/app/schemas/classification.py) exposes `layer`.
 - AI resilience: [backend/app/services/classification_service.py](backend/app/services/classification_service.py) performs five-minute result caching, a 60-per-customer hourly limit, and logs fallback outcomes; [backend/app/ai/groq_classifier.py](backend/app/ai/groq_classifier.py) performs PII scrubbing, JSON validation, timeout handling, and one retry.
-- Historical AI evaluation evidence (existing reports; not rerun on 2026-12-16): `ml/src/evaluate.py` completed source-holdout evaluation and refreshed [ml/reports/leave_one_source_out.csv](ml/reports/leave_one_source_out.csv) with accuracies Claude 0.7624, Gemini 0.8141, and GPT 0.8588; [ml/reports/worst_predictions.csv](ml/reports/worst_predictions.csv) was refreshed for error review. `ml/src/compare_baselines.py` ran successfully: word TF-IDF + LogisticRegression 0.8615, word TF-IDF + LinearSVC 0.9060, char TF-IDF + LogisticRegression 0.8496, char TF-IDF + LinearSVC 0.9043. New authored synthetic regression fixtures are documented in [ml/data/evaluation/synthetic/manifest.json](ml/data/evaluation/synthetic/manifest.json); the combined fixture result was 1.0 in-scope accuracy and 0.0 out-of-scope false acceptance. These small fixtures are regression evidence only—not independent human evaluation or a production accuracy claim. The ranking smoke report also records that weighted and price-only ranking tied on its two synthetic scenarios.
-- Matching: [backend/app/services/matching_service.py](backend/app/services/matching_service.py) implements `MatchingService.match`; [backend/app/api/v1/matching.py](backend/app/api/v1/matching.py) exposes matching routes.
-- Frontend: [mobile/src/navigation/RootNavigator.tsx](mobile/src/navigation/RootNavigator.tsx) routes customer/provider states; [mobile/src/config/env.ts](mobile/src/config/env.ts) selects HTTP unless `EXPO_PUBLIC_USE_MOCK=true`; [admin/src/App.tsx](admin/src/App.tsx) now authenticates admin users and supports provider approval. Admin tokens and auth requests are handled by [admin/src/services/api/admin.ts](admin/src/services/api/admin.ts). The mobile example env selects HTTP with `EXPO_PUBLIC_USE_MOCK=false`.
+- AI evaluation evidence: `ml/src/evaluate.py` source-holdout evaluation ([ml/reports/leave_one_source_out.csv](ml/reports/leave_one_source_out.csv): Claude 0.7624, Gemini 0.8141, GPT 0.8588) and `ml/src/compare_baselines.py` (word TF-IDF + LogisticRegression 0.8615, word TF-IDF + LinearSVC 0.9060, char TF-IDF + LogisticRegression 0.8496, char TF-IDF + LinearSVC 0.9043) are retained. Authored synthetic regression fixtures in [ml/data/evaluation/synthetic/manifest.json](ml/data/evaluation/synthetic/manifest.json) and [ml/reports/release-2026-12-16/metrics.json](ml/reports/release-2026-12-16/metrics.json) (`llm_enabled: false`, 12 in-scope and 12 out-of-scope examples) record model/keyword/combined in-scope accuracy 1.0 and out-of-scope false acceptance 0.6667 / 0.5 / 0.0 respectively (`independent_human_labels_verified: false`). [ml/reports/ranking_smoke.json](ml/reports/ranking_smoke.json) records that weighted and price-only ranking tied on both synthetic scenarios. These are regression checks only, not independent human evaluation.
+- Matching & quotations: [backend/app/services/matching_service.py](backend/app/services/matching_service.py) implements `MatchingService.match`; [backend/app/api/v1/matching.py](backend/app/api/v1/matching.py) exposes matching routes; [backend/app/services/quotation_service.py](backend/app/services/quotation_service.py) and [backend/app/schemas/quotation.py](backend/app/schemas/quotation.py) enforce active/approved provider selection and expose `providerName` and `lineItems`.
+- Notifications, chat & delivery: [backend/app/api/v1/chat.py](backend/app/api/v1/chat.py) rejects blank messages and creates `message_received` notifications for the other job participant; [backend/app/api/v1/notifications.py](backend/app/api/v1/notifications.py) exposes `requestId`, `preferences`, and `devices` endpoints; [backend/app/services/delivery_service.py](backend/app/services/delivery_service.py), [backend/app/integrations/email.py](backend/app/integrations/email.py), [backend/app/integrations/push.py](backend/app/integrations/push.py), and [backend/app/scripts/deliver_notifications.py](backend/app/scripts/deliver_notifications.py) implement the transactional outbox for opt-in Resend email and Expo push delivery.
+- Frontend & admin: [mobile/src/navigation/RootNavigator.tsx](mobile/src/navigation/RootNavigator.tsx) routes customer/provider states; [mobile/src/config/env.ts](mobile/src/config/env.ts) selects HTTP unless `EXPO_PUBLIC_USE_MOCK=true`; [admin/src/App.tsx](admin/src/App.tsx) authenticates admin users and supports AI/provider review; [admin/includes/config.php](admin/includes/config.php), [admin/api/actions.php](admin/api/actions.php), and [admin/assets/js/admin.js](admin/assets/js/admin.js) implement session hardening, CSRF validation, and persisted moderation refresh.
 - Initial admin setup: [backend/app/scripts/bootstrap_admin.py](backend/app/scripts/bootstrap_admin.py) creates the first active admin from environment variables; [backend/tests/unit/test_admin_bootstrap.py](backend/tests/unit/test_admin_bootstrap.py) verifies hashing, role protection, and idempotence; [backend/tests/m4/test_admin_access.py](backend/tests/m4/test_admin_access.py) verifies protected admin login and provider approval.
 - Auth/landing UI: [mobile/src/navigation/AuthNavigator.tsx](mobile/src/navigation/AuthNavigator.tsx) reaches `Landing`, `Login`, `RoleSelection`, and `Register`; [mobile/src/features/auth/screens/LandingScreen.tsx](mobile/src/features/auth/screens/LandingScreen.tsx) provides the landing UI. Auth uses the real API by default because `EXPO_PUBLIC_USE_MOCK` must explicitly equal `true` to select mock mode.
-- Mobile integration: `RootNavigator.tsx`, `CustomerTabs.tsx`, and `ProviderTabs.tsx` reach jobs, equipment, chat, notifications, quotation, and review screens. `JobDetailScreen.tsx` opens quotation submission. The obsolete `mobile/src/services/api/reservations.ts` file is absent; rental screens call the registered reservation API.
-- New test evidence: `backend/tests/unit/test_mobile_rental_flow.py`, `test_quotations.py`, `test_job_tracking.py`, `test_media.py`, `test_reviews.py`, `test_admin_panel_api.py`, and `backend/tests/m1/test_provider_scope_changes.py` assert rental, appointment, tracking, media, review, moderation, and scope-review behavior. Current execution results are below.
+- Mobile integration: `RootNavigator.tsx`, `CustomerTabs.tsx`, and `ProviderTabs.tsx` reach jobs, equipment, chat, notifications, quotation, and review screens. `JobDetailScreen.tsx` links to quotation submission and job-linked equipment booking; `NotificationCenterScreen.tsx` routes notifications by `requestId`; `ProfileScreen.tsx` exposes `NotificationPreferences` and push registration.
+- Test & CI/Docker evidence: `backend/tests/unit/test_mobile_rental_flow.py`, `test_quotations.py`, `test_job_tracking.py`, `test_media.py`, `test_reviews.py`, `test_admin_panel_api.py`, `test_release_flows.py`, `test_delivery_transports.py`, and `backend/tests/m1/test_provider_scope_changes.py` run and pass in the default pytest suite; opt-in fixtures `test_browser_admin.py` and `test_postgres_concurrency.py` are present and skipped until `RUN_BROWSER_TESTS=1` (with Playwright) and `TEST_POSTGRES_URL` are supplied. [.github/workflows/ci.yml](.github/workflows/ci.yml) and [docker-compose.yml](docker-compose.yml) define CI and local multi-service container orchestration.
+- Database: models are under [backend/app/models/](backend/app/models/) and migrations under [backend/alembic/versions/](backend/alembic/versions/) (head `j401fg23hi45`). Runtime configuration in [backend/app/core/config.py](backend/app/core/config.py) and [docker-compose.yml](docker-compose.yml) uses PostgreSQL/Neon, which differs from the original MySQL proposal.
 
-- Database: models are under [backend/app/models/](backend/app/models/) and migrations under [backend/alembic/versions/](backend/alembic/versions/). Runtime configuration in [backend/app/core/config.py](backend/app/core/config.py) and [docker-compose.yml](docker-compose.yml) uses PostgreSQL/Neon, which differs from the original MySQL proposal.
+## Remaining gaps
 
-## Baseline gaps (see checkpoint for current status)
-
-1. Correct the classifier model path regression and restore a passing backend suite.
-2. Resolve the duplicate `setupEquipmentFilters` declaration reported by admin lint, then verify PHP moderation actions in a browser.
-3. Test simultaneous PostgreSQL reservations; SQLite does not prove locking. Review admin equipment actions against active-rental invariants.
-4. Add complete customer/provider/admin UI journeys and dedicated chat/notification/profile negative tests.
-5. Wire optional job linkage through reservation schema, service, and mobile flow if retained in scope.
-6. Review PHP CSRF protection, reservation phone disclosure, RBAC, upload handling, and login/request rate limits.
-7. Collect independent human/out-of-scope AI data; synthetic ranking scenarios do not establish superiority over price-only ordering.
-8. Verify native maps/GPS, durable media storage, and external integrations; decide payment/email/push/lockbox scope.
-9. Align naming, mobile/PHP/React architecture, PostgreSQL choice, category taxonomy, and proposal requirements.
-10. Establish CI/CD, production migrations, smoke tests, monitoring, backups, frontend tests, acceptance evidence, documentation, and signed project records.
+1. **Functional & concurrency verification:** run `test_browser_admin.py` (`RUN_BROWSER_TESTS=1` with Playwright Chromium/Firefox), `test_postgres_concurrency.py` (`TEST_POSTGRES_URL` on PostgreSQL), and complete end-to-end customer/provider journeys on devices/emulators.
+2. **External integrations & credentials:** configure verified `RESEND_API_KEY` / `EMAIL_FROM` and Expo/EAS credentials; test live email/push receipt delivery; obtain vendor/API details for lockbox integration or confirm removal from release scope; verify native maps/GPS and durable media backups; clarify payment scope (not implemented).
+3. **Security & privacy follow-up:** run a full endpoint-by-endpoint privacy/RBAC/upload audit, verify PHP CSRF and moderation flows in browser tests, perform OWASP ZAP/load testing, and replace the process-local `WindowLimiter` with a shared store before horizontal API scaling.
+4. **AI evaluation:** collect independent human-labelled in-scope and out-of-scope test sets and independent ranking relevance judgments (synthetic scenarios currently tie between weighted and price-only ranking).
+5. **CI/CD & deployment execution:** build and start the `docker-compose.yml` stack, verify remote GitHub Actions runs and branch protection, provision production PostgreSQL/TLS/domain/secrets, schedule `notify_overdue.py`, and set up monitoring, smoke tests, and backups.
+6. **Documentation & academic deliverables:** reconcile naming (`WadaLink` vs `WedaLink` vs `ServiceLink`), architecture/PostgreSQL/23-category decisions in the proposal, complete architecture/ER/use-case/sequence diagrams, user/admin manuals, full setup guide, frontend component tests, acceptance studies, and signed weekly journal/approvals.
 
 ## Code/checklist or proposal disagreements
 
-- WadaLink, WedaLink, and ServiceLink names remain inconsistent.
-- Web-only and single-admin-stack descriptions are outdated: Expo mobile, PHP operations admin, and React AI admin coexist.
-- Runtime/migrations use PostgreSQL; the original MySQL requirement needs an explicit scope decision.
-- `mobile/.env.example` now selects HTTP with `EXPO_PUBLIC_USE_MOCK=false`; runtime values may override it.
-- Category seeding provides 23 top-level categories, not 24 categories plus subcategories.
-- Proposal instructions to remove mobile/maps conflict with implemented features. Proposal-fix items remain unresolved without agreed scope and an edited proposal.
-- Admin moderation decisions are implemented; the previous read-only finding is obsolete. Browser validation remains outstanding.
+- `WadaLink`, `WedaLink`, and `ServiceLink` names remain inconsistent across repo/docs/code.
+- Web-only and single-admin-stack descriptions in the proposal are superseded by confirmed team choice: Expo mobile, PHP operations admin, and React AI admin coexist.
+- Runtime/migrations use PostgreSQL (confirmed in `docs/work-checkpoint.md`); the original MySQL wording in the proposal needs an update.
+- Email and push use Resend and Expo (`j401fg23hi45` transactional outbox) rather than SMTP; lockbox hardware/API details remain unsupplied.
+- `mobile/.env.example` selects HTTP with `EXPO_PUBLIC_USE_MOCK=false`; runtime `.env` values may override it.
+- Category seeding provides 23 top-level categories (confirmed for this release), not 24 categories plus subcategories.
+- Proposal instructions to remove mobile/maps conflict with implemented features; proposal-fix items remain open until the proposal is formally edited.
 
-## Baseline test run results before fixes - 2026-12-16
+## Current test run results - 2026-12-16 (commit `19b4d83`)
 
 | Target | Command | Result | Evidence / limitation |
 |---|---|---|---|
-| Backend suite | From `backend`: `../ml/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` | **FAIL: 122 passed, 1 failed, 8 warnings** | `test_ai_completion.py::test_model_path_is_inside_repository`; path resolves outside repository. SQLite tests, not live PostgreSQL. |
+| Backend suite | From `backend`: `../ml/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` | **PASS: 130 passed, 4 skipped, 1 warning (31.51s)** | 3 opt-in Playwright browser tests (`test_browser_admin.py`) and 1 opt-in PostgreSQL contention test (`test_postgres_concurrency.py`) skipped without `RUN_BROWSER_TESTS=1` / `TEST_POSTGRES_URL`. SQLite tests only. |
+| React admin lint | From `admin`: `npm run lint` | **PASS** | ESLint exited 0 (`setupEquipmentFilters` / duplicate-declaration issue resolved). |
+| React admin build | From `admin`: `npm run build` | **PASS** | `tsc -b && vite build` transformed 18 modules in 976ms; does not build PHP client. |
+| PHP syntax | `C:\xampp\php\php.exe -l` on PHP files under `admin` | **PASS** | All 14 PHP application files (plus `admin/Dockerfile.php`) passed syntax checks; runtime browser/API execution skipped. |
+| Mobile typecheck | From `mobile`: `npm run typecheck` | **PASS** | `tsc --noEmit` exited 0. |
+| Mobile lint | From `mobile`: `npm run lint` | **PASS with 16 warnings (0 errors)** | Unused symbols, hook dependencies, `axios` named-export notices, and `react-hooks/incompatible-library` warnings remain. |
+| Migration source graph | `.\ml\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini heads` | **PASS** | Single source head `j401fg23hi45`; live database revision not queried. |
+| Docker Compose config | `docker compose config --quiet` (with validation-only `POSTGRES_PASSWORD` & `JWT_SECRET_KEY`) | **PASS** | Syntax/interpolation valid; container build/runtime start not executed. |
+| Audit & whitespace | `git diff --check`; Python count of sections 0-13 | **PASS** | 307 checklist items; section and overall totals reconciled (61.7%); no whitespace errors. |
+
+No production database writes, live Alembic upgrades, seed runs, live Resend/Expo/Groq calls, Docker container startups, or browser/device UI sessions were executed during this refresh.
+
+## Historical baseline test run results before fixes - 2026-12-16 (`c8725be`)
+
+| Target | Command | Result | Evidence / limitation |
+|---|---|---|---|
+| Backend suite | From `backend`: `../ml/.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider` | **FAIL: 122 passed, 1 failed, 8 warnings** | `test_ai_completion.py::test_model_path_is_inside_repository`; path resolved outside repository. |
 | React admin build | From `admin`: `npm run build` | PASS | TypeScript and Vite build succeeded; does not build the PHP operations client. |
 | Admin lint | From `admin`: `npm run lint` | **FAIL: 1 parsing error** | Duplicate `setupEquipmentFilters` at `admin/assets/js/admin.js:663`. |
-| PHP syntax | `C:/xampp/php/php.exe -l` on all 15 application PHP files | PASS | Syntax only; no authenticated browser workflow or API connectivity test. |
+| PHP syntax | `C:/xampp/php/php.exe -l` on all application PHP files | PASS | Syntax only; no authenticated browser workflow or API connectivity test. |
 | Mobile typecheck | From `mobile`: `npm run typecheck` | PASS | TypeScript exited successfully. |
-| Mobile lint | From `mobile`: `npm run lint` | PASS with 17 warnings | No errors; unused symbols, hook dependencies, and compiler/library compatibility warnings remain. |
+| Mobile lint | From `mobile`: `npm run lint` | PASS with 17 warnings | No errors. |
 | Migration source graph | `./ml/.venv/Scripts/python.exe -m alembic -c backend/alembic.ini heads` | PASS | Single source head `i390ef12gh34`; live database state not checked. |
-| Audit consistency | Count section 0-13 status rows; `git diff --check` | PASS | 307 items; section and overall totals agree; no whitespace errors. |
-
-The initial backend run was blocked at import by missing `python-multipart`. Installed the already-declared dependency into the existing `ml/.venv` and reran; the results above are from that rerun. No application code or dependency manifest was changed. Warnings include Starlette/httpx and `datetime.utcnow()` deprecations. No production DB writes, migrations, seed runs, live LLM evaluation, or browser/device sessions were performed.
 
 ## Historical test run results - 2026-11-29
 
@@ -595,4 +610,4 @@ Live deployment, production database, branch protection, Jira/GitHub boards, spr
 
 Historical note from the 2026-11-22 audit: the legacy MySQL `database/schema.sql` was removed. The initial Alembic migration was converted to PostgreSQL-native types, and `alembic upgrade head` was applied successfully to the configured Neon database; `alembic current` verified revision `6f7a8b9c0123`. These remote database operations were not repeated during this refresh.
 
-The equipment reservation renter relationship was subsequently corrected: `renter_provider_id` was migrated to `renter_customer_id`, with a foreign key to `customers.customer_id`. Reservation creation and `/my` now use the authenticated customer identity, and reservation status updates require the authenticated provider to own the equipment. At that historical checkpoint, Alembic reported `7g8h9i0j1k2l` and the audit recorded a live Neon foreign-key inspection. Current source head is `i390ef12gh34`; live DB revision was not rechecked on 2026-12-16.
+The equipment reservation renter relationship was subsequently corrected: `renter_provider_id` was migrated to `renter_customer_id`, with a foreign key to `customers.customer_id`. Reservation creation and `/my` now use the authenticated customer identity, and reservation status updates require the authenticated provider to own the equipment. At that historical checkpoint, Alembic reported `7g8h9i0j1k2l` and the audit recorded a live Neon foreign-key inspection. Subsequent migrations added service appointments, admin moderation fields (`i390ef12gh34`), and notification delivery/preferences/devices (`j401fg23hi45`). Current source head is `j401fg23hi45`; live DB revision was not rechecked on 2026-12-16.

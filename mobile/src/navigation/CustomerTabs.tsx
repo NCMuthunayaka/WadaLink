@@ -14,11 +14,11 @@ const Tab = createBottomTabNavigator<CustomerTabParamList>();
 export default function CustomerTabs() {
   return (
     <Tab.Navigator screenOptions={tabBarScreenOptions}>
-      <Tab.Screen name="Home" component={CustomerHomeScreen} options={{ title: 'Explore', tabBarIcon: tabIcon('search') }} />
-      <Tab.Screen name="Rentals" component={EquipmentCatalogScreen} options={{ title: 'Rentals', tabBarIcon: tabIcon('handyman') }} />
-      <Tab.Screen name="Jobs" component={MyRequestsScreen} options={{ title: 'Bookings', tabBarIcon: tabIcon('event') }} />
-      <Tab.Screen name="Messages" component={ConversationsScreen} options={{ title: 'Inbox', tabBarIcon: tabIcon('chat-bubble-outline') }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Account', tabBarIcon: tabIcon('account-circle') }} />
+      <Tab.Screen name="Home" component={CustomerHomeScreen} options={{ title: 'Explore', tabBarIcon: tabIcon('explore') }} />
+      <Tab.Screen name="Rentals" component={EquipmentCatalogScreen} options={{ title: 'Rentals', tabBarIcon: tabIcon('rentals') }} />
+      <Tab.Screen name="Jobs" component={MyRequestsScreen} options={{ title: 'Bookings', tabBarIcon: tabIcon('bookings') }} />
+      <Tab.Screen name="Messages" component={ConversationsScreen} options={{ title: 'Inbox', tabBarIcon: tabIcon('inbox') }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Account', tabBarIcon: tabIcon('account') }} />
     </Tab.Navigator>
   );
 }
