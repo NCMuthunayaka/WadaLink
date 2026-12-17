@@ -1,0 +1,42 @@
+{
+  "rows": 3899,
+  "missing": 0,
+  "duplicateRows": 5,
+  "conflictingTextHashes": [],
+  "categoryCounts": {
+    "plumbing": 164,
+    "electrical": 163,
+    "carpentry": 172,
+    "painting": 161,
+    "masonry_tiling": 161,
+    "roofing_waterproofing": 161,
+    "cleaning": 161,
+    "pest_control": 161,
+    "gardening_landscaping": 162,
+    "appliance_repair": 162,
+    "ac_refrigeration": 175,
+    "other": 158,
+    "welding_metalwork": 160,
+    "aluminium_glass": 161,
+    "cctv_security": 172,
+    "locksmith": 155,
+    "it_computer_repair": 164,
+    "networking_internet": 174,
+    "solar_power": 158,
+    "moving_transport": 150,
+    "vehicle_repair": 159,
+    "event_services": 167,
+    "construction_renovation": 155,
+    "interior_finishing": 158
+  },
+  "languageCounts": {
+    "en": 3894
+  },
+  "sourceCounts": {
+    "claude": 1486,
+    "gpt": 1462,
+    "gemini": 946
+  },
+  "cleanRows": 3894,
+  "datasetSha256": "b8e82d7d951f5d4b7e8151aa423397b4cb910b8b0bebba1d99219c82f7809887"
+}
