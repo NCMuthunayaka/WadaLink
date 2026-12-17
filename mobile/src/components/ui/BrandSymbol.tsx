@@ -38,7 +38,7 @@ export function BrandWordmark({
   return (
     <Image
       source={BRAND_LOGO}
-      style={[{ width, height, backgroundColor: '#FFFFFF', borderRadius: 4 }, style]}
+      style={[{ width, height }, style]}
       resizeMode="contain"
       accessibilityLabel="WadaLink"
     />

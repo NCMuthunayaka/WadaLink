@@ -47,7 +47,7 @@ export default function LandingScreen({ navigation }: NativeStackScreenProps<Aut
   }, [slide, reduceMotion, opacity]);
   useEffect(() => {
     if (reduceMotion || rotationPaused) return undefined;
-    const timer = setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 10000);
+    const timer = setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 7000);
     return () => clearTimeout(timer);
   }, [slide, reduceMotion, rotationPaused]);
   const [panResponder] = useState(() => PanResponder.create({

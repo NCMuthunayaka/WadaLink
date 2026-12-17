@@ -4070,8 +4070,8 @@ tr.tr-flagged td {
 
 
 
-/* Official horizontal logo, readable on both light and dark surfaces. */
-.brand-logo { display: block; width: 180px; max-width: 100%; height: auto; padding: 6px; margin-bottom: 4px; border-radius: 8px; background: #fff; box-sizing: border-box; }
+/* Official horizontal transparent logo. */
+.brand-logo { display: block; width: 180px; max-width: 100%; height: auto; padding: 0; margin-bottom: 4px; background: transparent; box-sizing: border-box; }
 /* AI management uses the existing dashboard palette and layout. */
 .ai-tabs, .ai-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:16px 0; }
 .ai-tabs a { padding:10px 14px; border-radius:8px; color:inherit; text-decoration:none; background:#fff; border:1px solid #dfe3eb; }
