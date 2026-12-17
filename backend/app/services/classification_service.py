@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 import re
 import time
+from copy import deepcopy
 
 from app.ai.pipeline import ClassificationPipeline
 from app.ai.groq_classifier import scrub_pii
@@ -17,10 +18,17 @@ class ClassificationService:
 
     @classmethod
     def classify_request(
-        cls, db: Session, request: ServiceRequest, *, require_manual_review: bool = False
+        cls, db: Session, request: ServiceRequest, *, require_manual_review: bool = False,
+        manual_category: bool = False, context: str | None = None, commit: bool = True
     ) -> ClassificationLog:
-        categories = [row.category_name for row in db.query(ServiceCategory).filter(ServiceCategory.is_active.is_(True)).all()]
-        if require_manual_review:
+        categories = [row.category_name for row in db.query(ServiceCategory).filter(ServiceCategory.is_active.is_(True), ServiceCategory.parent_category_id.is_(None)).all()]
+        if manual_category and request.category_id:
+            selected = db.get(ServiceCategory, request.category_id)
+            result = {"category": selected.category_name, "confidence": 1.0,
+                      "urgency": request.urgency.value, "status": "success", "layer": "user",
+                      "model_name": "manual", "details": {"safetyTips": [], "categories": categories,
+                      "confidenceKind": "customer_selection", "reason": "Category selected by customer."}}
+        elif require_manual_review:
             result = {
                 "category": "User Picks",
                 "confidence": 0.0,
@@ -35,7 +43,8 @@ class ClassificationService:
                 },
             }
         else:
-            cache_key = repr((request.customer_id, tuple(sorted(categories)), cls.pipeline.model_name, cls._scrub_pii(f"{request.title} {request.description}".strip()).lower()))
+            description = context or request.description
+            cache_key = repr((request.customer_id, tuple(sorted(categories)), cls.pipeline.model_version, cls._scrub_pii(f"{request.title} {description}".strip()).lower()))
             now = time.time()
             recent = [stamp for stamp in cls._rate.get(request.customer_id, []) if now - stamp < 3600]
             limited = len(recent) >= 60
@@ -46,23 +55,30 @@ class ClassificationService:
             if limited:
                 result = cls.pipeline.classify(None, '', categories)
             else:
-                result = cached[1] if cached and now - cached[0] < 300 else cls.pipeline.classify(request.title, request.description, categories)
+                result = deepcopy(cached[1]) if cached and now - cached[0] < 300 else cls.pipeline.classify(request.title, description, categories)
             cls._cache = {key: value for key, value in cls._cache.items() if now - value[0] < 300}
             if not limited:
-                cls._cache[cache_key] = (now, result)
+                cls._cache[cache_key] = (now, deepcopy(result))
         category = db.query(ServiceCategory).filter(
             ServiceCategory.category_name.ilike(result["category"]),
             ServiceCategory.is_active.is_(True),
         ).first()
         if not require_manual_review:
             request.category_id = category.category_id if category else request.category_id
-        request.urgency = result["urgency"]
+        result['details']['customerUrgency'] = request.urgency.value
+        from app.services.estimate_service import historical_estimate
+        result['details'].update(historical_estimate(db, category.category_id if category else None))
+        subcategory = result['details'].get('subcategory')
+        if category and subcategory:
+            child = db.query(ServiceCategory).filter(ServiceCategory.parent_category_id == category.category_id, ServiceCategory.is_active.is_(True), ServiceCategory.category_name.ilike(subcategory['name'])).first()
+            subcategory['id'] = child.category_id if child else None
+            subcategory['registered'] = child is not None
         log = ClassificationLog(
             request=request,
             category=category,
             predicted_urgency=result["urgency"],
             model_name=result["model_name"],
-            model_version=result["model_name"],
+            model_version=cls.pipeline.model_version if result['layer'] != 'user' else result['model_name'],
             layer=result['layer'],
             confidence_score=result["confidence"],
             input_text=cls._scrub_pii(f"{request.title} {request.description}".strip()),
@@ -70,12 +86,13 @@ class ClassificationService:
             status=ClassificationStatus.SUCCESS if result["status"] == "success" else ClassificationStatus.FALLBACK,
         )
         db.add(log)
-        if result['layer'] == 'llm':
+        if result['layer'] == 'llm' and not db.query(LabeledRequest).filter(LabeledRequest.request_id == request.request_id, LabeledRequest.status == ReviewQueueStatus.PENDING).first():
             db.add(LabeledRequest(
                 request_id=request.request_id,
                 input_text=cls._scrub_pii(f"{request.title} {request.description}".strip()),
                 suggested_category=result["category"],
                 confidence=result["confidence"],
+                feedback_details={'provenance': 'llm_suggestion', 'modelVersion': cls.pipeline.model_version, 'source': 'llm', 'subcategory': (result['details'].get('subcategory') or {}).get('name')},
                 status=ReviewQueueStatus.PENDING,
             ))
         if result['status'] == 'fallback':
@@ -93,7 +110,13 @@ class ClassificationService:
                 unmatched.input_text = cls._scrub_pii(f"{request.title} {request.description}".strip())
                 unmatched.reason = result["details"].get("reason", "Low confidence or similarity")
             db.add(unmatched)
-        db.commit()
+        if result['status'] == 'success':
+            for unresolved in db.query(UnmatchedRequest).filter(UnmatchedRequest.request_id == request.request_id, UnmatchedRequest.status == 'pending').all():
+                unresolved.status = 'resolved'
+        if commit:
+            db.commit()
+        else:
+            db.flush()
         db.refresh(log)
         return log
 

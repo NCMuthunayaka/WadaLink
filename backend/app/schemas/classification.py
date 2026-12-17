@@ -1,9 +1,10 @@
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class ClassificationDetails(BaseModel):
+    model_config = ConfigDict(extra="allow")
     categories: list[str] = Field(default_factory=list)
     reason: Optional[str] = None
     riskHeadline: Optional[str] = None

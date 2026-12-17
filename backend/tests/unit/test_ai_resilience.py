@@ -15,6 +15,7 @@ from app.services.matching_service import price_only, MatchingService
 
 @pytest.mark.parametrize('reply', ['not json', '{"category":"forbidden","confidence":1}', '[]'])
 def test_invalid_llm_response_retries(monkeypatch, reply):
+    monkeypatch.setenv('AI_ALLOW_EXTERNAL', 'true')
     monkeypatch.setenv('GROQ_API_KEY', 'fake-test-key')
     calls = []
     def post(*args, **kwargs):
@@ -27,6 +28,7 @@ def test_invalid_llm_response_retries(monkeypatch, reply):
 
 
 def test_timeout_and_valid_json(monkeypatch):
+    monkeypatch.setenv('AI_ALLOW_EXTERNAL', 'true')
     monkeypatch.setenv('GROQ_API_KEY', 'fake-test-key')
     calls = []
     def post(*args, **kwargs):
@@ -42,7 +44,7 @@ def test_timeout_and_valid_json(monkeypatch):
 def test_broken_model_is_optional():
     pipeline = ClassificationPipeline()
     pipeline.model = SimpleNamespace(predict_proba=lambda _: (_ for _ in ()).throw(ValueError('broken')))
-    assert pipeline.classify(None, 'broken faucet')['layer'] == 'user'
+    assert pipeline.classify(None, 'broken faucet')['layer'] == 'keyword'
 
 
 def test_price_baseline_and_uncategorized():

@@ -10,6 +10,8 @@ from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest, UrgencyLevel
 from app.models.service_appointment import AppointmentStatus, ServiceAppointment
 from app.models.user import User
+from app.models.ai_review import LabeledRequest, UnmatchedRequest, ReviewQueueStatus
+from app.ai.groq_classifier import scrub_pii
 from app.schemas.request_api import RequestUpdate, request_response
 
 _CANCELLABLE = (RequestStatus.OPEN, RequestStatus.ASSIGNED)
@@ -101,6 +103,15 @@ def update_request(db: Session, user: User, request_id: int, payload: RequestUpd
                 output_json={"safetyTips": []},
             )
         )
+        if category and 'categoryId' in data:
+            for item in db.query(UnmatchedRequest).filter(UnmatchedRequest.request_id == request_id, UnmatchedRequest.status == 'pending').all():
+                item.status = 'resolved'
+            pending = db.query(LabeledRequest).filter(LabeledRequest.request_id == request_id, LabeledRequest.status == ReviewQueueStatus.PENDING).first()
+            if pending is None:
+                pending = LabeledRequest(request_id=request_id, input_text=scrub_pii(request.description), suggested_category=category.category_name, confidence=1.0, status=ReviewQueueStatus.PENDING)
+                db.add(pending)
+            else:
+                pending.suggested_category = category.category_name
 
     db.commit()
     db.refresh(request)

@@ -65,8 +65,9 @@ def popular_categories(
 @router.get("/categories")
 def list_categories(db: Session = Depends(get_db)):
     return [
-        {"id": str(category.category_id), "name": category.category_name, "description": category.description}
-        for category in db.query(ServiceCategory).filter(ServiceCategory.is_active.is_(True)).order_by(ServiceCategory.category_name).all()
+        {"id": str(category.category_id), "name": category.category_name, "description": category.description,
+         "subcategories": [{"id": str(child.category_id), "name": child.category_name} for child in category.children if child.is_active]}
+        for category in db.query(ServiceCategory).filter(ServiceCategory.is_active.is_(True), ServiceCategory.parent_category_id.is_(None)).order_by(ServiceCategory.category_name).all()
     ]
 
 
@@ -99,7 +100,8 @@ def create_request(
     db.refresh(request)
     try:
         ClassificationService.classify_request(
-            db, request, require_manual_review=payload.manualReview
+            db, request, require_manual_review=payload.manualReview and category is None,
+            manual_category=category is not None
         )
     except Exception:
         # Request was committed above; optional AI must not undo it.

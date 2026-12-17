@@ -18,6 +18,7 @@ from typing import Literal
 class ReviewDecision(BaseModel):
     category: str | None = None
     reason: str | None = None
+    subcategoryId: int | None = None
 
 
 class ProposalCreate(BaseModel):
@@ -50,10 +51,13 @@ def review_stats(db: Session = Depends(get_db), _: User = Depends(require_role("
 
 
 @router.get("/unmatched-requests")
-def unmatched_requests(db: Session = Depends(get_db), _: User = Depends(require_role("admin"))):
-    rows = db.query(UnmatchedRequest).filter(
+def unmatched_requests(db: Session = Depends(get_db), _: User = Depends(require_role("admin")), offset: int = 0, limit: int = 100, search: str = ''):
+    query = db.query(UnmatchedRequest).filter(
         UnmatchedRequest.status == "pending"
-    ).order_by(UnmatchedRequest.created_at.asc(), UnmatchedRequest.unmatched_id.asc()).limit(100).all()
+    )
+    if search:
+        query = query.filter(UnmatchedRequest.input_text.ilike('%' + search[:200] + '%'))
+    rows = query.order_by(UnmatchedRequest.created_at.asc(), UnmatchedRequest.unmatched_id.asc()).offset(max(0, offset)).limit(max(1, min(100, limit))).all()
     return [
         {
             "id": item.unmatched_id,
@@ -86,12 +90,18 @@ def review_unmatched_request(
         raise HTTPException(status_code=404, detail="Service request not found")
 
     category = None
+    subcategory = None
     if payload.decision == "assign":
         if payload.categoryId is None:
             raise HTTPException(status_code=422, detail="Choose an active category")
         category = db.get(ServiceCategory, payload.categoryId)
         if category is None or not category.is_active:
             raise HTTPException(status_code=422, detail="Choose an active category")
+        if category.parent_category_id:
+            subcategory = category
+            category = db.get(ServiceCategory, category.parent_category_id)
+            if not category or not category.is_active:
+                raise HTTPException(422, 'Parent category must be active')
         request.category_id = category.category_id
         db.add(ClassificationLog(
             request_id=request.request_id,
@@ -106,6 +116,7 @@ def review_unmatched_request(
                 "categories": [],
                 "reason": "Category assigned during admin review.",
                 "safetyTips": [],
+                "subcategory": {"id": subcategory.category_id, "name": subcategory.category_name, "confidence": 1.0, "confidenceKind": "admin_review", "registered": True} if subcategory else None,
             },
             status=ClassificationStatus.SUCCESS,
         ))
@@ -165,25 +176,54 @@ def approved_export(db: Session = Depends(get_db), _: User = Depends(require_rol
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=['text', 'category', 'status'])
     writer.writeheader()
+    from app.ai.groq_classifier import scrub_pii
+    from app.ai.retrieval import canonical
+    grouped = {}
     for item in db.query(LabeledRequest).filter(LabeledRequest.status == ReviewQueueStatus.APPROVED).all():
-        writer.writerow({'text': item.input_text, 'category': item.suggested_category.strip().lower().replace(' ', '_'), 'status': 'approved'})
+        text = scrub_pii(item.input_text)
+        key = ' '.join(text.casefold().split())
+        category = canonical(item.suggested_category)
+        category = 'ac_refrigeration' if category == 'hvac' else category
+        if key in grouped and grouped[key]['category'] != category:
+            raise HTTPException(409, 'Approved dataset contains conflicting labels; resolve them before export')
+        # Prevent spreadsheet formula execution when reviewing exported CSVs.
+        safe_text = "'" + text if text.lstrip().startswith(('=', '+', '-', '@')) else text
+        grouped[key] = {'text': safe_text, 'category': category, 'status': 'approved'}
+    writer.writerows(grouped.values())
     return Response(output.getvalue(), media_type='text/csv', headers={'Content-Disposition': 'attachment; filename=approved_labels.csv'})
 
 
 @router.post("/review-queue/{item_id}/{decision}")
 def decide_review(item_id: int, decision: str, payload: ReviewDecision | None = None, db: Session = Depends(get_db), admin: User = Depends(require_role("admin"))):
-    item = db.get(LabeledRequest, item_id)
+    item = db.query(LabeledRequest).filter(LabeledRequest.labeled_id == item_id).with_for_update().first()
     if not item or decision not in {"approve", "reject"}:
         raise HTTPException(status_code=404, detail="Review item or decision not found")
+    if item.status != ReviewQueueStatus.PENDING:
+        raise HTTPException(409, 'This feedback has already been reviewed')
     category_name = payload.category if payload and payload.category else item.suggested_category
     if decision == 'approve' and category_name != 'other' and not db.query(ServiceCategory).filter(ServiceCategory.category_name == category_name, ServiceCategory.is_active.is_(True)).first():
         raise HTTPException(status_code=422, detail='Choose an active category or other')
+    if decision == 'approve':
+        from app.ai.retrieval import canonical
+        peers = db.query(LabeledRequest).filter(LabeledRequest.status == ReviewQueueStatus.APPROVED, func.lower(LabeledRequest.input_text) == item.input_text.lower()).all()
+        if any(canonical(peer.suggested_category) != canonical(category_name) for peer in peers):
+            raise HTTPException(409, 'Conflicting approved label exists; resolve the conflict before approval')
     item.status = ReviewQueueStatus.APPROVED if decision == "approve" else ReviewQueueStatus.REJECTED
     old_category = item.suggested_category
     if payload and payload.category:
         item.suggested_category = payload.category
     item.reviewed_by = admin.user_id
     reason = payload.reason if payload else None
+    details = dict(item.feedback_details or {})
+    child_id = payload.subcategoryId if payload and payload.subcategoryId else details.get('subcategoryId')
+    if child_id and decision == 'approve':
+        child = db.get(ServiceCategory, child_id)
+        parent = db.get(ServiceCategory, child.parent_category_id) if child and child.parent_category_id else None
+        if not child or not child.is_active or not parent or parent.category_name != category_name:
+            raise HTTPException(422, 'Reviewed subcategory must belong to the selected category')
+        details.update(subcategoryId=child.category_id, subcategory=child.category_name)
+    details['reviewHistory'] = details.get('reviewHistory', []) + [{'reviewer': admin.user_id, 'decision': decision, 'category': category_name, 'at': datetime.now(timezone.utc).isoformat()}]
+    item.feedback_details = details
     if payload and payload.category and payload.category != old_category:
         reason = f"category correction: {old_category} -> {payload.category}; {reason or ''}".strip()
     db.add(AdminLog(admin_id=admin.user_id, action_type=f"ai_review_{decision}", target_type="llm_labeled_request", target_id=item.labeled_id, reason=reason))
