@@ -106,7 +106,9 @@ if ($action === 'approve_provider' && $id !== '') {
 } elseif ($action === 'equipment_action' && $id !== '') {
     $equipmentId = (int)preg_replace('/\D+/', '', $id);
     $subAction = (string)$param('sub_action', 'approve');
-    $res = wedalink_api('POST', "/admin/equipment/{$equipmentId}/{$subAction}");
+    $reason = trim((string)$param('reason', ''));
+    $body = $reason !== '' ? ['reason' => $reason] : null;
+    $res = wedalink_api('POST', "/admin/equipment/{$equipmentId}/{$subAction}", $body);
     $ok = $res['status'] === 200;
     $response = [
         'success' => $ok,

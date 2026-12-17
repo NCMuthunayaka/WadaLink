@@ -237,23 +237,28 @@ function setupEquipmentFilters() {
   const searchInput = document.getElementById('equipment-search-input');
   const toolSelect = document.getElementById('equipment-tool-select');
   const districtSelect = document.getElementById('equipment-district-select');
+  const approvalSelect = document.getElementById('equipment-approval-select');
   const cards = document.querySelectorAll('.equipment-card');
 
   function applyEquipmentFilters() {
     const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
     const tool = toolSelect ? toolSelect.value : 'all';
     const district = districtSelect ? districtSelect.value : 'all';
+    const approval = approvalSelect ? approvalSelect.value : 'all';
 
     cards.forEach(card => {
       const cardCategory = card.getAttribute('data-cat') || '';
       const cardDistrict = card.getAttribute('data-district') || '';
+      const cardApproval = card.getAttribute('data-approval') || 'approved';
+      const isFlagged = card.classList.contains('flagged');
       const text = card.textContent.toLowerCase();
 
       const matchesTool = (tool === 'all') || (cardCategory === tool);
       const matchesDistrict = (district === 'all') || (cardDistrict === district);
+      const matchesApproval = (approval === 'all') || (approval === 'flagged' ? isFlagged : cardApproval === approval);
       const matchesQuery = (!query) || text.includes(query);
 
-      if (matchesTool && matchesDistrict && matchesQuery) {
+      if (matchesTool && matchesDistrict && matchesApproval && matchesQuery) {
         card.style.display = '';
       } else {
         card.style.display = 'none';
@@ -264,6 +269,10 @@ function setupEquipmentFilters() {
   if (searchInput) searchInput.addEventListener('input', applyEquipmentFilters);
   if (toolSelect) toolSelect.addEventListener('change', applyEquipmentFilters);
   if (districtSelect) districtSelect.addEventListener('change', applyEquipmentFilters);
+  if (approvalSelect) {
+    approvalSelect.addEventListener('change', applyEquipmentFilters);
+    applyEquipmentFilters();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -272,6 +281,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Equipment Actions
 function approveEquipmentListing(eqId) { return moderate('equipment_action', eqId, { sub_action: 'approve' }); }
+
+function rejectEquipmentListing(eqId, title) {
+  const reason = prompt(`Enter rejection reason for ${title || eqId}:`, '');
+  if (reason === null) return;
+  if (!reason.trim()) { showToast('Enter a rejection reason.', 'error'); return; }
+  return moderate('equipment_action', eqId, { sub_action: 'reject', reason: reason.trim() });
+}
 
 function removeEquipmentListing(eqId) { if (confirm('Remove this listing?')) return moderate('equipment_action', eqId, { sub_action: 'remove' }); }
 

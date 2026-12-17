@@ -91,6 +91,19 @@ function getLoginRedirectUrl(): string
         : 'login.php';
 }
 
+function resolveAdminMediaUrl(?string $url, string $fallback = ''): string
+{
+    $trimmed = trim((string)$url);
+    if ($trimmed === '') {
+        return $fallback;
+    }
+    if (preg_match('#^(?:https?://[^/]+)?(/api/v1(/media/[A-Za-z0-9/_-]+))$#', $trimmed, $matches)) {
+        $prefix = str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/pages/') ? '../api/media.php' : 'api/media.php';
+        return $prefix . '?path=' . rawurlencode($matches[2]);
+    }
+    return $trimmed;
+}
+
 /**
  * Call the FastAPI backend via cURL with the admin JWT stored in $_SESSION.
  */
