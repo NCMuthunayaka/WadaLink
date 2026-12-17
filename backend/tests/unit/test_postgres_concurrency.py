@@ -38,7 +38,7 @@ def test_simultaneous_reservations_allow_exactly_one():
             db.flush()
             db.add_all([Provider(provider_id=1, approval_status=ApprovalStatus.APPROVED), Customer(customer_id=2), Customer(customer_id=3)])
             db.flush()
-            db.add(Equipment(equipment_id=1, owner_provider_id=1, equipment_name='Concurrency drill', category='Tools', daily_rate=100))
+            db.add(Equipment(equipment_id=1, owner_provider_id=1, equipment_name='Concurrency drill', category='Tools', daily_rate=100, approval_status=ApprovalStatus.APPROVED))
             db.commit()
         barrier = Barrier(2)
         start = datetime.now() + timedelta(days=1)

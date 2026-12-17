@@ -4,6 +4,7 @@ from app.models.notification import Notification
 from app.models.notification_delivery import NotificationDelivery
 from app.models.equipment_reservation import EquipmentReservation, ReservationStatus
 from app.models.equipment import Equipment
+from app.models.provider import ApprovalStatus
 from app.core.rate_limit import WindowLimiter
 from app.scripts.notify_overdue import notify_overdue
 from tests.m1.helpers import API, register, bearer, provider_setup, post_job
@@ -53,6 +54,10 @@ def test_job_link_privacy_overdue_and_expired_hold(client, session_factory, monk
     job = post_job(client, customer['access_token'])
     foreign_job = post_job(client, other['access_token'])
     equipment = client.post(f'{API}/equipment/', headers=owner, json={'name': 'Drill', 'category': 'Tools', 'price_per_day': 500}).json()
+    with session_factory() as db:
+        row = db.get(Equipment, equipment['id'])
+        row.approval_status = ApprovalStatus.APPROVED
+        db.commit()
     start = datetime.now() + timedelta(days=2)
     body = {'equipment_id': equipment['id'], 'start_date': start.isoformat(), 'end_date': (start + timedelta(days=1)).isoformat(), 'related_request_id': int(foreign_job['id'])}
     assert client.post(f'{API}/reservations/', headers=renter, json=body).status_code == 404

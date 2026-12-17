@@ -113,11 +113,23 @@ def _create_account_and_profile(
         if role == "customer":
             db.add(Customer(customer_id=new_user.user_id))
         elif role == "provider":
+            from app.models.notification import DeliveryStatus, Notification, NotificationChannel
+
             db.add(
                 Provider(
                     provider_id=new_user.user_id,
                     approval_status="pending",
                     service_categories=provider_categories or [],
+                )
+            )
+            db.add(
+                Notification(
+                    user_id=new_user.user_id,
+                    event_type="provider_pending_approval",
+                    title="Provider application received",
+                    message="Your account is pending admin approval. You will be notified once verified.",
+                    channel=NotificationChannel.IN_APP,
+                    delivery_status=DeliveryStatus.PENDING,
                 )
             )
         db.commit()

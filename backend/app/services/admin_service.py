@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException
-from sqlalchemy import or_
+from sqlalchemy import case, or_
 from sqlalchemy.orm import Session
 
 from app.models.admin_log import AdminLog
@@ -13,6 +13,7 @@ from app.models.customer import Customer
 from app.models.equipment import Equipment, EquipmentStatus
 from app.models.equipment_reservation import EquipmentReservation, ReservationStatus
 from app.models.message import Message
+from app.models.notification import DeliveryStatus, Notification, NotificationChannel
 from app.models.provider import ApprovalStatus, Provider
 from app.models.review import Review
 from app.models.service_category import ServiceCategory
@@ -89,6 +90,7 @@ def get_dashboard_summary(db: Session) -> dict:
     )
     flagged_reviews = db.query(Review).filter(Review.is_flagged.is_(True)).count()
     flagged_equipment = db.query(Equipment).filter(Equipment.is_flagged.is_(True)).count()
+    pending_equipment = db.query(Equipment).filter(Equipment.approval_status == ApprovalStatus.PENDING).count()
 
     provinces = {"Western": 0, "Central": 0, "North Western": 0}
     for (prov,) in db.query(Provider.province).filter(Provider.province.isnot(None)).all():
@@ -103,11 +105,12 @@ def get_dashboard_summary(db: Session) -> dict:
     return {
         "activeJobs": active_jobs,
         "pendingApprovals": pending_approvals,
+        "pendingEquipmentApprovals": pending_equipment,
         "openRequests": open_requests,
         "equipmentListings": equipment_listings,
         "activeEquipment": active_equipment,
         "flaggedReviews": flagged_reviews,
-        "pendingListings": open_requests + flagged_equipment,
+        "pendingListings": open_requests + flagged_equipment + pending_equipment,
         "provinces": provinces,
     }
 
@@ -206,12 +209,30 @@ def decide_provider(
         user.account_status = AccountStatus.ACTIVE
         action_label = "Approved Provider"
         status_label = "approved"
+        notif_title = "Provider account approved"
+        notif_message = "Your WadaLink provider application was approved. You can now quote on jobs and list equipment for customers."
     else:
         provider.approval_status = ApprovalStatus.REJECTED
         provider.approved_by = None
         action_label = "Rejected Provider"
         status_label = "rejected"
+        notif_title = "Provider application rejected"
+        notif_message = (
+            f"Your provider application was rejected. Reason: {reason}"
+            if reason
+            else "Your provider application was rejected by an administrator. Review your profile details or contact support."
+        )
 
+    db.add(
+        Notification(
+            user_id=provider_id,
+            event_type=f"provider_{decision}",
+            title=notif_title,
+            message=notif_message,
+            channel=NotificationChannel.IN_APP,
+            delivery_status=DeliveryStatus.PENDING,
+        )
+    )
     _log_admin_action(
         db,
         admin=admin,
@@ -247,6 +268,20 @@ def suspend_provider(
         raise HTTPException(status_code=404, detail="Provider not found")
 
     user.account_status = AccountStatus.SUSPENDED
+    db.add(
+        Notification(
+            user_id=provider_id,
+            event_type="provider_suspended",
+            title="Provider account suspended",
+            message=(
+                f"Your provider account was suspended. Reason: {reason}"
+                if reason
+                else "Your provider account was suspended by an administrator."
+            ),
+            channel=NotificationChannel.IN_APP,
+            delivery_status=DeliveryStatus.PENDING,
+        )
+    )
     _log_admin_action(
         db,
         admin=admin,
@@ -531,6 +566,12 @@ def list_admin_equipment(
         s_norm = status.strip().lower()
         if s_norm == "flagged":
             query = query.filter(Equipment.is_flagged.is_(True))
+        elif s_norm in {"pending", "pending_approval"}:
+            query = query.filter(Equipment.approval_status == ApprovalStatus.PENDING)
+        elif s_norm == "approved":
+            query = query.filter(Equipment.approval_status == ApprovalStatus.APPROVED)
+        elif s_norm == "rejected":
+            query = query.filter(Equipment.approval_status == ApprovalStatus.REJECTED)
         elif s_norm in {e.value for e in EquipmentStatus}:
             query = query.filter(Equipment.status == EquipmentStatus(s_norm))
 
@@ -546,7 +587,14 @@ def list_admin_equipment(
             )
         )
 
-    rows = query.order_by(Equipment.created_at.desc()).limit(200).all()
+    rows = (
+        query.order_by(
+            case((Equipment.approval_status == ApprovalStatus.PENDING, 0), else_=1),
+            Equipment.created_at.desc(),
+        )
+        .limit(200)
+        .all()
+    )
     results = []
     for eq, _prov, u in rows:
         results.append(
@@ -565,6 +613,8 @@ def list_admin_equipment(
                 "location": eq.location or eq.pickup_location or "",
                 "district": eq.district or "",
                 "status": eq.status.value,
+                "approvalStatus": eq.approval_status.value,
+                "rejectionReason": eq.rejection_reason,
                 "isFlagged": eq.is_flagged,
                 "flagReason": eq.flag_reason,
                 "lockboxPin": eq.lockbox_pin,
@@ -583,16 +633,48 @@ def decide_equipment(
     reason: Optional[str] = None,
 ) -> dict:
     eq = db.query(Equipment).filter(Equipment.equipment_id == equipment_id).with_for_update().populate_existing().first()
-    valid_actions = {"approve", "dismiss_flag", "remove", "inspect_return"}
+    valid_actions = {"approve", "reject", "dismiss_flag", "remove", "inspect_return"}
     if not eq or action not in valid_actions:
         raise HTTPException(status_code=404, detail="Equipment or action not found")
 
     if action == "approve":
-        eq.status = EquipmentStatus.AVAILABLE
+        if eq.status in {EquipmentStatus.SUSPENDED, EquipmentStatus.UNAVAILABLE}:
+            eq.status = EquipmentStatus.AVAILABLE
+        eq.approval_status = ApprovalStatus.APPROVED
+        eq.approved_by = admin.user_id
+        eq.approved_at = _utcnow()
+        eq.rejection_reason = None
         eq.is_flagged = False
         eq.flag_reason = None
         action_label = "Approved Equipment"
-        status_label = "available"
+        status_label = "approved"
+        db.add(
+            Notification(
+                user_id=eq.owner_provider_id,
+                event_type="equipment_approved",
+                title="Equipment listing approved",
+                message=f'Your equipment "{eq.equipment_name}" was approved and is now visible to customers.',
+                channel=NotificationChannel.IN_APP,
+                delivery_status=DeliveryStatus.PENDING,
+            )
+        )
+    elif action == "reject":
+        eq.approval_status = ApprovalStatus.REJECTED
+        eq.approved_by = None
+        eq.approved_at = None
+        eq.rejection_reason = (reason or "").strip() or "Listing did not meet marketplace verification requirements"
+        action_label = "Rejected Equipment"
+        status_label = "rejected"
+        db.add(
+            Notification(
+                user_id=eq.owner_provider_id,
+                event_type="equipment_rejected",
+                title="Equipment listing rejected",
+                message=f'Your equipment "{eq.equipment_name}" was rejected. Reason: {eq.rejection_reason}',
+                channel=NotificationChannel.IN_APP,
+                delivery_status=DeliveryStatus.PENDING,
+            )
+        )
     elif action == "dismiss_flag":
         eq.is_flagged = False
         eq.flag_reason = None
@@ -600,8 +682,25 @@ def decide_equipment(
         status_label = eq.status.value
     elif action == "remove":
         eq.status = EquipmentStatus.SUSPENDED
+        eq.approval_status = ApprovalStatus.REJECTED
+        if reason:
+            eq.rejection_reason = reason
         action_label = "Removed Equipment Listing"
         status_label = "suspended"
+        db.add(
+            Notification(
+                user_id=eq.owner_provider_id,
+                event_type="equipment_removed",
+                title="Equipment listing removed",
+                message=(
+                    f'Your equipment "{eq.equipment_name}" was removed. Reason: {reason}'
+                    if reason
+                    else f'Your equipment "{eq.equipment_name}" was removed by an administrator.'
+                ),
+                channel=NotificationChannel.IN_APP,
+                delivery_status=DeliveryStatus.PENDING,
+            )
+        )
     else:  # inspect_return
         pending_res = (
             db.query(EquipmentReservation)
@@ -635,6 +734,7 @@ def decide_equipment(
         target_id=equipment_id,
         target_title=eq.equipment_name,
         target_sub=eq.location or eq.district or eq.category or "",
+        target_user_id=eq.owner_provider_id,
         reason=reason,
         status=status_label,
     )
@@ -642,6 +742,8 @@ def decide_equipment(
     return {
         "equipmentId": equipment_id,
         "status": eq.status.value,
+        "approvalStatus": eq.approval_status.value,
+        "rejectionReason": eq.rejection_reason,
         "isFlagged": eq.is_flagged,
     }
 

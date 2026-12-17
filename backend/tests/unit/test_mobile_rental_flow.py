@@ -1,7 +1,16 @@
 """Exercise the exact HTTP contracts used by the mobile rental screens."""
 from datetime import datetime, timedelta
 
+from app.models.equipment import Equipment
+from app.models.provider import ApprovalStatus
 from tests.m1.helpers import API, bearer, provider_setup, register
+
+
+def _approve_equipment(session_factory, equipment_id: int) -> None:
+    with session_factory() as db:
+        row = db.get(Equipment, equipment_id)
+        row.approval_status = ApprovalStatus.APPROVED
+        db.commit()
 
 
 def test_mobile_rental_request_approval_return_and_cancellation(client, session_factory):
@@ -15,6 +24,7 @@ def test_mobile_rental_request_approval_return_and_cancellation(client, session_
     })
     assert listing.status_code == 201, listing.text
     equipment_id = listing.json()["id"]
+    _approve_equipment(session_factory, equipment_id)
     catalog = client.get(f"{API}/equipment/", params={"search": "drill", "status": "available", "limit": 50})
     assert [item["id"] for item in catalog.json()] == [equipment_id]
     start = (datetime.now() + timedelta(days=2)).replace(hour=9, minute=30, second=0, microsecond=0)
@@ -78,6 +88,7 @@ def test_delivery_requires_address_and_listing_delivery_support(client, session_
         "pickup_location": "Kandy",
     })
     assert listing.status_code == 201
+    _approve_equipment(session_factory, listing.json()["id"])
     start = datetime.now() + timedelta(days=2)
     payload = {
         "equipment_id": listing.json()["id"],
