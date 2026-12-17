@@ -79,10 +79,14 @@ export default function Button({
   fullWidth = false,
 }: ButtonProps) {
   const isGlass = useGlassForm();
-  const v = isGlass && variant !== 'ai' ? {
-    container: { backgroundColor: variant === 'primary' || variant === 'secondary' ? glass.selected : glass.field, borderWidth: 1, borderColor: variant === 'secondary' ? glass.accent : glass.border },
-    color: variant === 'danger' ? glass.error : glass.text,
-  } : variantStyles[variant];
+  const glassVariantStyles: Record<Exclude<ButtonVariant, 'ai'>, { container: ViewStyle; color: string }> = {
+    primary: { container: { backgroundColor: glass.selected, borderWidth: 1, borderColor: glass.border }, color: glass.text },
+    secondary: { container: { backgroundColor: 'rgba(153,239,229,0.16)', borderWidth: 1, borderColor: glass.accent }, color: glass.text },
+    outline: { container: { backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: glass.border }, color: glass.text },
+    ghost: { container: { backgroundColor: 'transparent', borderWidth: 0 }, color: glass.muted },
+    danger: { container: { backgroundColor: 'rgba(255,93,93,0.14)', borderWidth: 1, borderColor: glass.error }, color: glass.error },
+  };
+  const v = isGlass && variant !== 'ai' ? glassVariantStyles[variant] : variantStyles[variant];
   const s = sizeStyles[size];
   const isDisabled = disabled || loading;
 
