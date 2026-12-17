@@ -17,7 +17,8 @@ from app.models.provider import ApprovalStatus, Provider
 from app.models.review import Review
 from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest
-from app.models.user import AccountStatus, User
+from app.core.security import hash_password
+from app.models.user import AccountStatus, User, UserRole
 
 
 def _utcnow() -> datetime:
@@ -844,3 +845,76 @@ def export_admin_logs_csv(
             ]
         )
     return buf.getvalue()
+
+
+def list_admins(db: Session) -> list[dict]:
+    rows = (
+        db.query(User)
+        .filter(User.role == UserRole.ADMIN)
+        .order_by(User.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "userId": u.user_id,
+            "initials": _initials(u.full_name),
+            "fullName": u.full_name,
+            "email": u.email,
+            "phone": u.phone or "",
+            "status": u.account_status.value,
+            "createdAt": u.created_at.isoformat() if u.created_at else None,
+        }
+        for u in rows
+    ]
+
+
+def create_admin(
+    db: Session,
+    *,
+    full_name: str,
+    email: str,
+    password: str,
+    phone: Optional[str],
+    created_by: User,
+) -> dict:
+    email_clean = email.strip().lower()
+    existing = db.query(User).filter(User.email.ilike(email_clean)).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    new_admin = User(
+        full_name=full_name.strip(),
+        email=email_clean,
+        password_hash=hash_password(password),
+        phone=phone.strip() if phone else None,
+        role=UserRole.ADMIN,
+        account_status=AccountStatus.ACTIVE,
+    )
+    db.add(new_admin)
+    db.flush()
+
+    _log_admin_action(
+        db,
+        admin=created_by,
+        action_type="admin_create",
+        category="system",
+        action_label="Created Admin Account",
+        target_type="user",
+        target_id=new_admin.user_id,
+        target_title=new_admin.full_name,
+        target_sub=new_admin.email,
+        target_user_id=new_admin.user_id,
+        status="completed",
+    )
+    db.commit()
+    db.refresh(new_admin)
+
+    return {
+        "userId": new_admin.user_id,
+        "initials": _initials(new_admin.full_name),
+        "fullName": new_admin.full_name,
+        "email": new_admin.email,
+        "phone": new_admin.phone or "",
+        "status": new_admin.account_status.value,
+        "createdAt": new_admin.created_at.isoformat() if new_admin.created_at else None,
+    }
