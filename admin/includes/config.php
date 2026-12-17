@@ -38,7 +38,7 @@ function requireCsrf(): void
 
 date_default_timezone_set('Asia/Colombo');
 
-define('APP_NAME', 'WedaLink');
+define('APP_NAME', 'WadaLink');
 define('APP_TAGLINE', 'CONTROL CENTER');
 define('APP_TIMEZONE', 'SLST (UTC +5:30)');
 define(

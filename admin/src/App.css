@@ -12,7 +12,7 @@ button, select { font: inherit; }
 .admin-shell { min-height: 100vh; display: flex; }
 .sidebar { width: 260px; background: var(--wl-navy); color: var(--wl-primary-light); padding: 28px 18px 20px; display: flex; flex-direction: column; gap: 18px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--wl-text-on-dark); font-size: 21px; font-weight: 750; padding: 0 12px 12px; }
-.brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--wl-teal-light); color: var(--wl-primary-dark); font-weight: 900; }
+.brand-logo { display: block; width: 180px; max-width: 100%; height: auto; padding: 6px; border-radius: 8px; background: #fff; box-sizing: border-box; }
 .workspace { display: flex; align-items: center; gap: 8px; margin: 0 12px 12px; padding: 10px 12px; border: 1px solid var(--wl-text-secondary); border-radius: 12px; color: var(--wl-primary-light); font-size: 12px; }
 .workspace-dot, .live-chip span { width: 8px; height: 8px; border-radius: 50%; background: var(--wl-success); display: inline-block; box-shadow: var(--wl-success-glow); }
 .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .13em; color: var(--wl-text-muted); margin: 0 0 10px; }

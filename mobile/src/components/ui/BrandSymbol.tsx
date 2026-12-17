@@ -34,11 +34,11 @@ export function BrandWordmark({
   height?: number;
   style?: StyleProp<ImageStyle>;
 }) {
-  const width = Math.round((height * 508) / 120);
+  const width = Math.round((height * 1400) / 332);
   return (
     <Image
       source={BRAND_LOGO}
-      style={[{ width, height }, style]}
+      style={[{ width, height, backgroundColor: '#FFFFFF', borderRadius: 4 }, style]}
       resizeMode="contain"
       accessibilityLabel="WadaLink"
     />
