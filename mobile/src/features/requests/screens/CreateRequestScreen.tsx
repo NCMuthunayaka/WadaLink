@@ -111,7 +111,7 @@ export default function CreateRequestScreen({
     setStepError(null);
     const descOk = await trigger('description');
     if (!descOk) return;
-    if (!isEditing && searchMode === 'exact' && !categoryIdValue && !manualReview) {
+    if (searchMode === 'exact' && !categoryIdValue && !manualReview) {
       setStepError('Choose the service you need, or switch to Describe with AI.');
       setAllServicesOpen(true);
       return;
@@ -128,7 +128,7 @@ export default function CreateRequestScreen({
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
-    if (!isEditing && searchMode === 'exact' && !values.categoryId && !manualReview) {
+    if (searchMode === 'exact' && !values.categoryId && !manualReview) {
       setStep(0);
       setStepError('Choose the service you need, or switch to Describe with AI.');
       return;
@@ -294,6 +294,13 @@ export default function CreateRequestScreen({
                           </View>
                           <Icon name="chevron-right" size={18} color={colors.textMuted} />
                         </Pressable>
+                        {categories.isError ? (
+                          <ErrorState
+                            title="Couldn't load categories"
+                            message="Check your connection and retry to choose a category."
+                            onRetry={() => void categories.refetch()}
+                          />
+                        ) : null}
                         {fieldState.error ? (
                           <Text variant="labelMd" color={colors.danger}>{fieldState.error.message}</Text>
                         ) : null}

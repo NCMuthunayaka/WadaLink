@@ -9,7 +9,8 @@ export function formatCurrencyRange(min: number, max: number): string {
   return `${formatCurrency(min)} - ${formatCurrency(max)}`;
 }
 
-export function formatDistance(km: number): string {
+export function formatDistance(km?: number | null): string {
+  if (km == null || Number.isNaN(km)) return 'Distance unavailable';
   return `${km.toFixed(1)} km`;
 }
 
@@ -17,7 +18,8 @@ export function formatDurationRange(min: number, max: number): string {
   return `${min} - ${max} hrs`;
 }
 
-export function formatResponse(minutes: number): string {
+export function formatResponse(minutes?: number | null): string {
+  if (minutes == null || Number.isNaN(minutes)) return 'Not recorded';
   return `~${Math.round(minutes)} min`;
 }
 

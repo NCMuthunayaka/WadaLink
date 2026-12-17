@@ -62,12 +62,24 @@ export interface NewRequestInput {
 // Mirrors classification_logs.status.
 export type ClassificationStatus = 'success' | 'failed' | 'fallback';
 
+export type ClassificationDecisionState =
+  | 'classified'
+  | 'needs_clarification'
+  | 'unsupported_service'
+  | 'out_of_scope'
+  | 'manual_selection'
+  | 'temporarily_unavailable';
+
 /**
- * One classification_logs row. `details` is what the backend should store in
+ * One classification_logs row. `details` is what the backend stores in
  * output_json so the AI result screen can render it.
  */
 export interface AIClassification {
   layer?: 'model' | 'llm' | 'keyword' | 'user' | 'admin';
+  decisionState?: ClassificationDecisionState;
+  mechanism?: string;
+  modelName?: string;
+  modelVersion?: string;
   requestId: ID;
   categoryId?: ID;
   categoryName: string;
@@ -76,14 +88,24 @@ export interface AIClassification {
   confidence: number;
   status: ClassificationStatus;
   details: {
+    decisionState?: ClassificationDecisionState;
+    mechanism?: string;
+    confidenceKind?: string;
+    confidenceLabel?: string;
+    unsupportedService?: boolean;
+    multipleServices?: string[];
+    riskIndicators?: string[];
     subcategory?: { id?: number; name: string; confidence: number; registered?: boolean };
-    clarification?: { question: string; options: string[] };
+    clarification?: { question: string; options: string[]; focus?: string; multipleServices?: string[] };
     clarificationAttempts?: number;
+    clarificationExhausted?: boolean;
     customerUrgency?: string;
     urgencyReason?: string;
+    estimateStatus?: string;
     estimateReason?: string;
     categories?: string[];
     reason?: string;
+    serviceSummary?: string;
     riskHeadline?: string;
     anomaly?: string;
     rootCause?: string;

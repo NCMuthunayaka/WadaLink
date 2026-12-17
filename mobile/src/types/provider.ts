@@ -26,20 +26,26 @@ export interface MatchedProvider {
   experienceYears: number;
   /** Average of the provider's reviews. */
   rating: number;
+  averageRating?: number | null;
   reviewCount: number;
   verified: boolean;
-  distanceKm: number;
-  responseMinutes: number;
-  hourlyRate?: number;
-  estimatedPrice?: number;
+  distanceKm?: number | null;
+  responseMinutes?: number | null;
+  hourlyRate?: number | null;
+  estimatedPrice?: number | null;
   /** rank_position, 1 = best */
   rank: number;
+  weightedRank?: number;
   score: MatchScoreBreakdown;
 }
 
 export interface MatchResult {
   requestId: ID;
+  preference?: string;
+  rankingVersion?: string;
+  matchingStatus?: string;
   /** Weights the ranking used, summing to 1. Shown in the "transparent AI" banner. */
   weights: Record<MatchComponent, number>;
+  priceOnlyProviderIds?: ID[];
   providers: MatchedProvider[];
 }

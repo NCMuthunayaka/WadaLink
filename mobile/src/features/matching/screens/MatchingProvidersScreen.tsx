@@ -19,6 +19,14 @@ import { describeWeights } from '../labels';
 
 type ToggleKey = 'within5km' | 'topRated' | 'verifiedOnly';
 
+const PREFERENCE_OPTIONS = [
+  { key: 'balanced', label: 'Balanced' },
+  { key: 'nearest', label: 'Nearest' },
+  { key: 'affordable', label: 'Lowest price' },
+  { key: 'quality', label: 'Top rated' },
+  { key: 'urgent', label: 'Fastest response' },
+] as const;
+
 export default function MatchingProvidersScreen({
   navigation,
   route,
@@ -45,7 +53,7 @@ export default function MatchingProvidersScreen({
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     return (
       <View style={styles.root}>
         {header}
@@ -80,8 +88,23 @@ export default function MatchingProvidersScreen({
         </View>
       </Card>
 
+      {isError ? (
+        <ErrorState
+          title="Could not refresh matches"
+          message="Showing previously loaded providers. Tap retry to refresh."
+          onRetry={() => void refetch()}
+        />
+      ) : null}
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-        {['balanced', 'affordable', 'urgent', 'quality'].map(value => <Chip key={value} label={value} selected={preference === value} onPress={() => setPreference(value)} />)}
+        {PREFERENCE_OPTIONS.map((item) => (
+          <Chip
+            key={item.key}
+            label={item.label}
+            selected={preference === item.key}
+            onPress={() => setPreference(item.key)}
+          />
+        ))}
         <Chip
           label="Best Match"
           style={styles.filterChip}

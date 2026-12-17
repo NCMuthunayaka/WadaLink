@@ -168,6 +168,37 @@ function classifyRequest(request: ServiceRequest): AIClassification {
     };
   }
 
+  if (request.categoryId && request.categoryId !== OTHER_ID) {
+    const selectedCategory = CATEGORIES.find((c) => c.id === request.categoryId);
+    if (selectedCategory) {
+      const template = TEMPLATES[selectedCategory.id] ?? GENERIC;
+      const hazard = countHits(request.description, HAZARD_WORDS) > 0;
+      return {
+        requestId: request.id,
+        layer: 'user',
+        decisionState: 'manual_selection',
+        mechanism: 'manual_selection',
+        categoryId: selectedCategory.id,
+        categoryName: selectedCategory.name,
+        predictedUrgency: hazard ? maxUrgency(request.urgency, 'high') : request.urgency,
+        confidence: 0,
+        status: 'success',
+        details: {
+          confidenceKind: 'manual_customer_selection',
+          confidenceLabel: 'Customer selected',
+          customerUrgency: request.urgency,
+          urgencyReason: hazard ? 'Safety hazard indicator detected.' : 'Based on your selection.',
+          estimateReason: 'Indicative mock range; request a provider quote.',
+          riskHeadline: hazard ? template.hazardHeadline : undefined,
+          credentials: template.credentials,
+          durationHours: template.durationHours,
+          costRange: template.costRange,
+          safetyTips: hazard ? template.safetyTips : [],
+        },
+      };
+    }
+  }
+
   // Only what the customer wrote: the title is generated and always names the category.
   const text = request.description;
   const chosen = request.categoryId ?? OTHER_ID;
@@ -296,6 +327,19 @@ export const mockRequestsGateway: RequestsGateway = {
     return clone(CATEGORIES);
   },
 
+  async listPopularCategories(limit) {
+    await delay(200);
+    return clone(
+      CATEGORIES.filter((c) => c.id !== OTHER_ID)
+        .slice(0, limit)
+        .map((c, idx) => ({
+          ...c,
+          requestCount: Math.max(1, 20 - idx * 2),
+          sharePercent: Math.round((100 / Math.max(1, CATEGORIES.length - 1)) * 10) / 10,
+        })),
+    );
+  },
+
   async listMyRequests() {
     await delay(300);
     const customerId = requireCustomerId();
@@ -346,8 +390,31 @@ export const mockRequestsGateway: RequestsGateway = {
     return classifyRequest(findOwned(requestId));
   },
 
-  async getMatches(requestId) {
+  async clarifyRequest(requestId, answer) {
+    await delay(400);
+    const request = findOwned(requestId);
+    request.description = `${request.description}\nAdditional information: ${answer}`;
+    request.updatedAt = new Date().toISOString();
+    return classifyRequest(request);
+  },
+
+  async confirmClassification(requestId, body) {
+    await delay(300);
+    const request = findOwned(requestId);
+    request.categoryId = body.categoryId;
+    request.needsManualReview = false;
+    request.updatedAt = new Date().toISOString();
+    return classifyRequest(request);
+  },
+
+  async getMatches(requestId, _preference, sort = 'recommended') {
     await delay(500);
-    return buildMatches(findOwned(requestId));
+    const result = buildMatches(findOwned(requestId));
+    if (sort === 'price') {
+      result.providers.sort(
+        (a, b) => (a.estimatedPrice ?? a.hourlyRate ?? Infinity) - (b.estimatedPrice ?? b.hourlyRate ?? Infinity) || a.rank - b.rank,
+      );
+    }
+    return result;
   },
 };
