@@ -18,8 +18,6 @@ $serviceRequests = array_map(static function (array $r): array {
     $badges = [];
     if ($isFlagged && !empty($r['flagReason'])) {
         $badges[] = ['text' => (string)$r['flagReason'], 'type' => 'danger'];
-    } else {
-        $badges[] = ['text' => 'Urgency: ' . ucfirst((string)($r['urgency'] ?? 'medium')), 'type' => 'neutral'];
     }
     $createdAt = !empty($r['createdAt']) ? strtotime((string)$r['createdAt']) : false;
     return [
@@ -35,7 +33,7 @@ $serviceRequests = array_map(static function (array $r): array {
         'confidence' => $conf,
         'city' => (string)($r['city'] ?? ''),
         'district' => (string)($r['district'] ?? ''),
-        'urgency' => ucfirst((string)($r['urgency'] ?? 'medium')),
+        'urgency' => ucfirst(strtolower((string)($r['urgency'] ?? 'medium'))),
         'status' => ucwords(str_replace('_', ' ', (string)($r['status'] ?? 'open'))),
         'is_flagged' => $isFlagged,
     ];
@@ -75,10 +73,9 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
   <!-- Sidebar Navigation -->
   <aside class="sidebar">
     <div class="brand-section">
-      <div class="brand-details">
-        <img src="../assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" class="brand-logo">
-        <span class="brand-subtitle"><?= htmlspecialchars(APP_TAGLINE) ?></span>
-      </div>
+      <a href="../index.php" style="display: flex; align-items: center; text-decoration: none;">
+        <img src="../assets/images/WadaLink_Logo.png" alt="WadaLink Logo" style="height: 36px; width: auto; display: block;">
+      </a>
     </div>
 
     <div class="nav-eyebrow">NAVIGATION</div>
@@ -139,6 +136,17 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
             <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
           </svg>
           <span>Activity Logs</span>
+        </div>
+      </a>
+      <a href="manage-admins.php" class="nav-link">
+        <div class="nav-link-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <line x1="20" y1="8" x2="20" y2="14"></line>
+            <line x1="23" y1="11" x2="17" y2="11"></line>
+          </svg>
+          <span>Manage Admins</span>
         </div>
       </a>
     </nav>
@@ -279,13 +287,12 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                 <th>LOCATION</th>
                 <th>URGENCY</th>
                 <th>STATUS</th>
-                <th style="text-align: right;">ACTIONS</th>
               </tr>
             </thead>
             <tbody id="service-requests-table-body">
               <?php if (empty($serviceRequests)): ?>
                 <tr>
-                  <td colspan="8" style="text-align:center; padding:24px; color:var(--secondary-text);">No service requests found.</td>
+                  <td colspan="7" style="text-align:center; padding:24px; color:var(--secondary-text);">No service requests found.</td>
                 </tr>
               <?php endif; ?>
               <?php foreach ($serviceRequests as $req): ?>
@@ -327,13 +334,15 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
 
                   <td>
                     <div class="job-title-line"><?= htmlspecialchars($req['title']) ?></div>
-                    <div class="job-badges-wrap">
-                      <?php foreach ($req['badges'] as $b): ?>
-                        <span class="sub-tag-pill <?= htmlspecialchars($b['type']) ?>">
-                          <?= htmlspecialchars($b['text']) ?>
-                        </span>
-                      <?php endforeach; ?>
-                    </div>
+                    <?php if (!empty($req['badges'])): ?>
+                      <div class="job-badges-wrap">
+                        <?php foreach ($req['badges'] as $b): ?>
+                          <span class="sub-tag-pill <?= htmlspecialchars($b['type']) ?>">
+                            <?= htmlspecialchars($b['text']) ?>
+                          </span>
+                        <?php endforeach; ?>
+                      </div>
+                    <?php endif; ?>
                   </td>
 
                   <td>
@@ -368,10 +377,10 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                         <span class="urgency-dot"></span>
                         High
                       </span>
-                    <?php elseif ($req['urgency'] === 'Normal'): ?>
-                      <span class="urgency-indicator normal">Normal</span>
+                    <?php elseif ($req['urgency'] === 'Medium' || $req['urgency'] === 'Normal'): ?>
+                      <span class="urgency-indicator normal"><?= htmlspecialchars($req['urgency']) ?></span>
                     <?php else: ?>
-                      <span class="urgency-indicator low">Low</span>
+                      <span class="urgency-indicator low"><?= htmlspecialchars($req['urgency']) ?></span>
                     <?php endif; ?>
                   </td>
 
@@ -385,61 +394,6 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
                     <?php else: ?>
                       <span class="service-tab-badge danger" style="padding: 3px 8px; font-size: 11px;">Flagged</span>
                     <?php endif; ?>
-                  </td>
-
-                  <td>
-                    <div class="table-actions-group">
-                      <?php if ($req['is_flagged']): ?>
-                        <button 
-                          type="button" 
-                          class="btn-action-inspect" 
-                          onclick="inspectRequestModal('<?= htmlspecialchars($req['id']) ?>', <?= htmlspecialchars(json_encode($req['title']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['customer_name']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['category']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['confidence']), ENT_QUOTES, "UTF-8") ?>, <?= htmlspecialchars(json_encode($req['urgency']), ENT_QUOTES, "UTF-8") ?>)"
-                        >
-                          <span>Inspect</span>
-                        </button>
-                        <button 
-                          type="button" 
-                          class="btn-action-remove-solid" 
-                          onclick="deleteRequestRow('<?= htmlspecialchars($req['id']) ?>')"
-                        >
-                          <span>Remove &times;</span>
-                        </button>
-                      <?php else: ?>
-                        <?php if ($req['status'] === 'Completed'): ?>
-                          <button type="button" class="btn-tbl-approve" style="background:#F1F5F9; color:#475569; border-color:#E2E8F0;" disabled>
-                            <span>&check;</span> Approved
-                          </button>
-                        <?php else: ?>
-                          <button 
-                            type="button" 
-                            class="btn-tbl-approve" 
-                            onclick="showToast('Listing #<?= htmlspecialchars($req['id']) ?> approved.', 'success'); this.disabled=true; this.style.opacity='0.6';"
-                          >
-                            <span>&check;</span> Approve
-                          </button>
-                        <?php endif; ?>
-
-                        <button 
-                          type="button" 
-                          class="btn-action-reassign" 
-                          onclick="reassignRequest('<?= htmlspecialchars($req['id']) ?>', <?= htmlspecialchars(json_encode($req['category']), ENT_QUOTES, "UTF-8") ?>)"
-                        >
-                          <span>&#8644;</span> Reassign
-                        </button>
-
-                        <button 
-                          type="button" 
-                          class="btn-action-delete" 
-                          title="Delete Request" 
-                          onclick="deleteRequestRow('<?= htmlspecialchars($req['id']) ?>')"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                          </svg>
-                        </button>
-                      <?php endif; ?>
-                    </div>
                   </td>
                 </tr>
               <?php endforeach; ?>
