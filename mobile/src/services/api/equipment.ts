@@ -23,6 +23,8 @@ interface EquipmentDto {
   delivery_radius: number;
   tags?: string[] | null;
   status: string;
+  approval_status?: string | null;
+  rejection_reason?: string | null;
   pickup_location?: string | null;
   return_location?: string | null;
   active_rental?: {
@@ -81,6 +83,11 @@ function mapEquipment(dto: EquipmentDto): Equipment {
     deliveryRadius: dto.delivery_radius,
     tags: dto.tags ?? [],
     status: parseEquipmentStatus(dto.status),
+    approvalStatus:
+      dto.approval_status === 'pending' || dto.approval_status === 'approved' || dto.approval_status === 'rejected'
+        ? dto.approval_status
+        : undefined,
+    rejectionReason: dto.rejection_reason ?? undefined,
     pickupLocation: dto.pickup_location ?? undefined,
     returnLocation: dto.return_location ?? undefined,
     activeRental: rental

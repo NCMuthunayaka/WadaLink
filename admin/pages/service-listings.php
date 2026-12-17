@@ -58,12 +58,14 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="csrf-token" content="<?= htmlspecialchars(csrfToken(), ENT_QUOTES) ?>">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Service Listings &bull; <?= htmlspecialchars(APP_NAME) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
   <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body>
@@ -85,6 +87,14 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
             <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect>
           </svg>
           <span>Overview &amp; Stats</span>
+        </div>
+      </a>
+      <a href="../ai.php" class="nav-link">
+        <div class="nav-link-content">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"></path>
+          </svg>
+          <span>AI Management</span>
         </div>
       </a>
       <a href="provider-approvals.php" class="nav-link">
@@ -150,7 +160,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
             <span class="user-role"><?= htmlspecialchars(ADMIN_ROLE) ?></span>
           </div>
         </div>
-        <button class="logout-btn" title="Sign out" onclick="if(confirm('Sign out from WedaLink Control Center?')) window.location.href='../logout.php';">
+        <button class="logout-btn" title="Sign out" onclick="signOutAdmin()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>

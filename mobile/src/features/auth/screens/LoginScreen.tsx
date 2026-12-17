@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -8,7 +9,8 @@ import FormInput from '@/components/ui/FormInput';
 import type { AuthStackParamList } from '@/navigation/types';
 import { useAppDispatch } from '@/store/hooks';
 import { login } from '@/store/sessionSlice';
-import AuthLayout, { AuthFooter } from '../components/AuthLayout';
+import AuthLayout, { AuthBackAction, AuthFooter } from '../components/AuthLayout';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import { authErrorMessage } from '../authErrors';
 import { loginSchema, type LoginForm } from '../schemas';
 
@@ -35,11 +37,19 @@ export default function LoginScreen({
   const {
     control,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { isSubmitting },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: route.params?.email ?? '', password: '' },
   });
+
+  useEffect(() => {
+    if (route.params?.email) {
+      setValue('email', route.params.email);
+    }
+  }, [route.params?.email, setValue]);
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
@@ -55,6 +65,7 @@ export default function LoginScreen({
     <AuthLayout
       title={COPY[role].title}
       subtitle={COPY[role].subtitle}
+      topRight={<AuthBackAction onPress={() => navigation.goBack()} />}
     >
       <FormInput
         control={control}
@@ -82,6 +93,21 @@ export default function LoginScreen({
         onSubmitEditing={() => onSubmit()}
       />
 
+      <View style={styles.forgotRow}>
+        <Button
+          label="Forgot password?"
+          size="sm"
+          variant="ghost"
+          disabled={isSubmitting}
+          onPress={() =>
+            navigation.navigate('ForgotPassword', {
+              role,
+              email: getValues('email').trim() || undefined,
+            })
+          }
+        />
+      </View>
+
       <FormError message={submitError} />
 
       <Button
@@ -91,6 +117,11 @@ export default function LoginScreen({
         loading={isSubmitting}
         onPress={onSubmit}
       />
+      <GoogleAuthButton
+        role={role}
+        disabled={isSubmitting}
+        onError={setSubmitError}
+      />
       <AuthFooter
         text="Don't have an account?"
         action="Register"
@@ -99,3 +130,7 @@ export default function LoginScreen({
     </AuthLayout>
   );
 }
+
+const styles = StyleSheet.create({
+  forgotRow: { alignItems: 'flex-end', marginTop: -8 },
+});

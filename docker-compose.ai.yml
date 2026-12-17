@@ -1,0 +1,24 @@
+# Optional AI worker and writable, shared model lifecycle directory.
+# docker compose -f docker-compose.yml -f docker-compose.ai.yml up --build
+services:
+  api:
+    environment:
+      AI_ALLOW_EXTERNAL: ${AI_ALLOW_EXTERNAL:-false}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+    volumes:
+      - ./ml/models:/workspace/ml/models
+  ai-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://wedalink:${POSTGRES_PASSWORD}@postgres:5432/wedalink
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
+      AI_ALLOW_EXTERNAL: "false"
+    command: [python, -m, app.scripts.ai_worker]
+    volumes:
+      - ./ml/models:/workspace/ml/models
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped

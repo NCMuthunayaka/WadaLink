@@ -24,13 +24,14 @@ from sqlalchemy.orm import (
 from sqlalchemy.engine import make_url
 
 connect_args = (
-    {"connect_timeout": 5}
+    {"connect_timeout": 15}
     if make_url(settings.DATABASE_URL).get_backend_name() == "postgresql"
     else {}
 )
 engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
+    pool_recycle=240,
     connect_args=connect_args,
 )
 

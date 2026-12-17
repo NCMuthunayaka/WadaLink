@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/config.php';
 
+requireCsrf();
+
 unset($_SESSION['admin_jwt'], $_SESSION['admin_user']);
 $_SESSION = [];
 if (ini_get('session.use_cookies')) {

@@ -193,10 +193,10 @@ def test_cancel_open_request_notifies_providers_with_pending_quotes(client, toke
     assert res.status_code == 200
     assert res.json()["status"] == "cancelled"
 
-    sent = notifications_for(session_factory, quoting)
+    sent = [(event, msg) for event, msg in notifications_for(session_factory, quoting) if event != "provider_pending_approval"]
     assert [event for event, _ in sent] == ["request_cancelled"]
     assert "Changed my mind" in sent[0][1]
-    assert notifications_for(session_factory, bystander) == []
+    assert [event for event, _ in notifications_for(session_factory, bystander)] == ["provider_pending_approval"]
 
 
 def test_cancel_works_without_a_body(client, token):
@@ -219,7 +219,8 @@ def test_cancel_assigned_request_notifies_selected_provider_once(client, token, 
 
     res = client.post(f"{API}/requests/{created['id']}/cancel", headers=bearer(token))
     assert res.status_code == 200
-    assert len(notifications_for(session_factory, provider)) == 1
+    cancel_notifs = [event for event, _ in notifications_for(session_factory, provider) if event == "request_cancelled"]
+    assert len(cancel_notifs) == 1
 
 
 @pytest.mark.parametrize(

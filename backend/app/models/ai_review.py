@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, JSON, func
 from sqlalchemy.orm import Mapped, mapped_column
 from .base import Base, BigIntUnsigned
 
@@ -22,6 +22,7 @@ class LabeledRequest(Base):
     confidence: Mapped[float] = mapped_column(nullable=False)
     status: Mapped[ReviewQueueStatus] = mapped_column(String(20), default=ReviewQueueStatus.PENDING, nullable=False)
     reviewed_by: Mapped[Optional[int]] = mapped_column(BigIntUnsigned, ForeignKey("users.user_id", ondelete="SET NULL"))
+    feedback_details: Mapped[Optional[dict]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
 

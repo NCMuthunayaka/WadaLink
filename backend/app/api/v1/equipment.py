@@ -2,7 +2,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db, require_role
+from app.core.dependencies import get_db, get_optional_current_user, require_role
 from app.models.user import User
 from app.services.equipment_service import EquipmentService
 from app.schemas.equipment import (
@@ -80,12 +80,19 @@ def get_provider_stats(
 @router.get("/{equipment_id}", response_model=EquipmentResponse)
 def get_equipment_detail(
     equipment_id: int,
+    viewer: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     """
     Fetch full specifications and pricing for a single piece of equipment.
+    Unapproved or rejected listings are only visible to the owner or an admin.
     """
-    equipment = EquipmentService.get_equipment_by_id(db=db, equipment_id=equipment_id)
+    equipment = EquipmentService.get_equipment_by_id(
+        db=db,
+        equipment_id=equipment_id,
+        viewer=viewer,
+        require_approved_for_public=True,
+    )
     if not equipment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

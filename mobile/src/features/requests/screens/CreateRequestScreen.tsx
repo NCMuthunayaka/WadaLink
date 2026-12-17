@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { Controller, useForm } from 'react-hook-form';
+import type { ImagePickerAsset } from 'expo-image-picker';
 import ErrorState from '@/components/common/ErrorState';
+import { Notice } from '@/components/common/FeaturePage';
 import FormError from '@/components/common/FormError';
 import ImageAttachmentsPicker from '@/components/common/ImageAttachmentsPicker';
 import Button from '@/components/ui/Button';
@@ -11,13 +13,12 @@ import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import FormInput from '@/components/ui/FormInput';
 import Icon from '@/components/ui/Icon';
-import Input from '@/components/ui/Input';
 import ScreenHeader from '@/components/ui/ScreenHeader';
 import Text from '@/components/ui/Text';
-import { colors, spacing } from '@/constants/theme';
+import { colors, radius, spacing } from '@/constants/theme';
 import { authErrorMessage } from '@/features/auth/authErrors';
-import type { ImagePickerAsset } from 'expo-image-picker';
 import type { CustomerStackScreenProps } from '@/navigation/types';
+import { uploadImage } from '@/services/api/media';
 import {
   useCreateRequestMutation,
   useGetCategoriesQuery,
@@ -25,13 +26,14 @@ import {
   useUpdateRequestMutation,
 } from '@/services/api/requests';
 import type { NewRequestInput } from '@/types/request';
-import { uploadImage } from '@/services/api/media';
 import { categoryIcon } from '../categoryIcon';
-import FlowProgress from '../components/FlowProgress';
+import AllServicesModal from '../components/AllServicesModal';
 import ServiceLocationPicker, { type ServiceCoordinates } from '../components/ServiceLocationPicker';
 import UrgencySelector from '../components/UrgencySelector';
 import { createRequestSchema, type CreateRequestForm } from '../schemas';
 import { deriveTitle } from '../utils';
+
+const STEPS = ['Task details', 'Location & time', 'Review'] as const;
 
 export default function CreateRequestScreen({
   navigation,
@@ -45,21 +47,25 @@ export default function CreateRequestScreen({
   const existing = useGetRequestQuery(requestId ?? skipToken);
   const [createRequest] = useCreateRequestMutation();
   const [updateRequest] = useUpdateRequestMutation();
+
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [stepError, setStepError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [images, setImages] = useState<ImagePickerAsset[]>([]);
   const [createdRequestId, setCreatedRequestId] = useState<string>();
   const [manualReview, setManualReview] = useState(false);
   const [searchMode, setSearchMode] = useState<'exact' | 'ai'>(route.params?.mode ?? 'exact');
-  const [categoryPickerVisible, setCategoryPickerVisible] = useState(false);
-  const [categorySearch, setCategorySearch] = useState('');
+  const [allServicesOpen, setAllServicesOpen] = useState(false);
   const [preferredDate, setPreferredDate] = useState('');
-  const [preferredTimeSlot, setPreferredTimeSlot] = useState('ASAP');
+  const [preferredTimeSlot, setPreferredTimeSlot] = useState('Morning');
   const [coordinates, setCoordinates] = useState<ServiceCoordinates | null>(null);
 
   const {
     control,
     handleSubmit,
     reset,
+    setValue,
+    trigger,
     watch,
     formState: { isSubmitting },
   } = useForm<CreateRequestForm>({
@@ -72,7 +78,6 @@ export default function CreateRequestScreen({
     },
   });
 
-  // Editing: fill the form once, when the request first loads.
   const filled = useRef(false);
   useEffect(() => {
     if (existing.data && !filled.current) {
@@ -83,10 +88,10 @@ export default function CreateRequestScreen({
         address: existing.data.address,
         urgency: existing.data.urgency,
         preferredDate: existing.data.preferredDate,
-        preferredTimeSlot: existing.data.preferredTimeSlot ?? 'ASAP',
+        preferredTimeSlot: existing.data.preferredTimeSlot ?? 'Morning',
       });
       setPreferredDate(existing.data.preferredDate ?? '');
-      setPreferredTimeSlot(existing.data.preferredTimeSlot ?? 'ASAP');
+      setPreferredTimeSlot(existing.data.preferredTimeSlot ?? 'Morning');
       if (existing.data.latitude != null && existing.data.longitude != null) {
         setCoordinates({
           latitude: existing.data.latitude,
@@ -96,23 +101,42 @@ export default function CreateRequestScreen({
     }
   }, [existing.data, presetCategoryId, reset]);
 
-  const descriptionLength = watch('description').length;
-  const filteredCategories = (categories.data ?? []).filter((category) =>
-    category.name.toLowerCase().includes(categorySearch.trim().toLowerCase()),
-  );
+  const descriptionValue = watch('description');
+  const categoryIdValue = watch('categoryId');
+  const addressValue = watch('address');
+  const urgencyValue = watch('urgency');
+  const selectedCategory = categories.data?.find((c) => c.id === categoryIdValue);
+
+  const continueStep0 = async () => {
+    setStepError(null);
+    const descOk = await trigger('description');
+    if (!descOk) return;
+    if (searchMode === 'exact' && !categoryIdValue && !manualReview) {
+      setStepError('Choose the service you need, or switch to Describe with AI.');
+      setAllServicesOpen(true);
+      return;
+    }
+    setStep(1);
+  };
+
+  const continueStep1 = async () => {
+    setStepError(null);
+    const addrOk = await trigger('address');
+    if (!addrOk) return;
+    setStep(2);
+  };
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
-    if (!isEditing && searchMode === 'exact' && !values.categoryId) {
-      setSubmitError('Choose the service you need, or switch to Search with AI.');
-      setCategoryPickerVisible(true);
+    if (searchMode === 'exact' && !values.categoryId && !manualReview) {
+      setStep(0);
+      setStepError('Choose the service you need, or switch to Describe with AI.');
       return;
     }
     const categoryName = categories.data?.find((c) => c.id === values.categoryId)?.name ?? 'Service';
     const input: NewRequestInput = {
       categoryId: values.categoryId || undefined,
-      // Exact mode keeps the user's category. AI mode classifies from the description.
-      manualReview: requestId ? undefined : searchMode === 'exact' ? true : manualReview,
+      manualReview: requestId ? undefined : manualReview && !values.categoryId,
       title: deriveTitle(categoryName, values.description),
       description: values.description,
       urgency: values.urgency,
@@ -139,7 +163,7 @@ export default function CreateRequestScreen({
       }
 
       if (requestId) {
-        navigation.goBack(); // back to the AI result, which refreshes itself
+        navigation.goBack();
       } else {
         navigation.replace('AIResult', { requestId: targetRequestId });
       }
@@ -148,10 +172,16 @@ export default function CreateRequestScreen({
     }
   });
 
+  const screenTitle = isEditing
+    ? 'Edit service request'
+    : searchMode === 'ai'
+      ? 'Describe your task'
+      : 'New service request';
+
   const header = (
     <ScreenHeader
-      title={isEditing ? 'Edit request' : 'New service request'}
-      onBack={() => navigation.goBack()}
+      title={screenTitle}
+      onBack={() => (step > 0 ? setStep((s) => (s - 1) as 0 | 1 | 2) : navigation.goBack())}
     />
   );
 
@@ -164,243 +194,314 @@ export default function CreateRequestScreen({
     );
   }
 
+  const serviceSummary = manualReview
+    ? 'Our team will review this service'
+    : searchMode === 'ai'
+      ? 'AI-assisted request'
+      : selectedCategory?.name ?? 'Select a service';
+
   return (
     <View style={styles.root}>
       {header}
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <FlowProgress step={1} label="Request details" />
+          <Text variant="bodyMd" color={colors.textSecondary}>
+            Tell us what you need, where, and when.
+          </Text>
 
-          <View style={styles.intro}>
-            <Text variant="headlineMd">What service do you need?</Text>
-            <Text variant="bodyMd" color={colors.textSecondary}>
-              Choose a service, or describe your task for an AI suggestion.
-            </Text>
+          <View style={styles.stepperBar}>
+            {STEPS.map((label, index) => (
+              <Pressable
+                key={label}
+                disabled={index > step}
+                onPress={() => index < step && setStep(index as 0 | 1 | 2)}
+                style={[styles.stepperCol, index <= step && styles.stepperColActive]}
+              >
+                <Text
+                  variant="labelMd"
+                  color={index === step ? colors.primary : index < step ? colors.textPrimary : colors.textMuted}
+                >
+                  {index + 1}. {label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
 
-          {!isEditing ? (
-            <Card variant={searchMode === 'ai' ? 'ai' : undefined} style={styles.modeCard}>
-              <View style={styles.modeHeader}>
-                <View style={styles.modeIcon}>
-                  <Icon name={searchMode === 'ai' ? 'auto-awesome' : 'build'} size={20} color={colors.primary} />
+          {step === 0 && (
+            <Card style={styles.panel}>
+              {!isEditing ? (
+                <View style={styles.chips}>
+                  <Chip
+                    label="Choose a service"
+                    selected={searchMode === 'exact'}
+                    onPress={() => {
+                      setSearchMode('exact');
+                      setManualReview(false);
+                      setStepError(null);
+                    }}
+                  />
+                  <Chip
+                    label="Describe with AI"
+                    icon="auto-awesome"
+                    selected={searchMode === 'ai'}
+                    onPress={() => {
+                      setSearchMode('ai');
+                      setManualReview(false);
+                      setStepError(null);
+                    }}
+                  />
                 </View>
-                <View style={styles.categoryHeadingText}>
-                  <Text variant="labelLg">Find the right provider</Text>
-                  <Text variant="bodySm" color={colors.textMuted}>
-                    {searchMode === 'exact' ? 'Select the service you already know you need.' : 'Describe the problem and AI will suggest a service.'}
-                  </Text>
+              ) : null}
+
+              {searchMode === 'exact' ? (
+                <Controller
+                  control={control}
+                  name="categoryId"
+                  render={({ field, fieldState }) => {
+                    const activeCategory = categories.data?.find((c) => c.id === field.value);
+                    return (
+                      <View style={styles.fieldGroup}>
+                        <View style={styles.categoryHeaderRow}>
+                          <Text variant="labelLg">Service category</Text>
+                          <Button
+                            label="Search all services"
+                            variant="ghost"
+                            size="sm"
+                            onPress={() => setAllServicesOpen(true)}
+                          />
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setAllServicesOpen(true)}
+                          style={styles.selectorBox}
+                        >
+                          <View style={styles.selectorIcon}>
+                            <Icon
+                              name={activeCategory ? categoryIcon(activeCategory.name) : 'build'}
+                              size={20}
+                              color={colors.primary}
+                            />
+                          </View>
+                          <View style={styles.selectorCopy}>
+                            <Text variant="labelLg">
+                              {manualReview
+                                ? 'Service not listed (manual review)'
+                                : activeCategory?.name ?? 'Select a service category'}
+                            </Text>
+                            <Text variant="bodySm" color={colors.textMuted}>
+                              Tap to choose from {categories.data?.length ?? 23} services
+                            </Text>
+                          </View>
+                          <Icon name="chevron-right" size={18} color={colors.textMuted} />
+                        </Pressable>
+                        {categories.isError ? (
+                          <ErrorState
+                            title="Couldn't load categories"
+                            message="Check your connection and retry to choose a category."
+                            onRetry={() => void categories.refetch()}
+                          />
+                        ) : null}
+                        {fieldState.error ? (
+                          <Text variant="labelMd" color={colors.danger}>{fieldState.error.message}</Text>
+                        ) : null}
+                      </View>
+                    );
+                  }}
+                />
+              ) : (
+                <Notice text="AI analyzes your description to suggest the right service category. You can review or change it on the next screen." />
+              )}
+
+              <FormInput
+                control={control}
+                name="description"
+                label={searchMode === 'ai' ? 'What do you need help with?' : 'Describe the issue'}
+                placeholder="For example: my kitchen tap is leaking…"
+                helper={`${descriptionValue.length}/2000`}
+                multiline
+                maxLength={2000}
+              />
+
+              <ImageAttachmentsPicker assets={images} onChange={setImages} disabled={isSubmitting} />
+              <FormError message={stepError} />
+              <Button label="Continue" size="lg" fullWidth trailingIcon="arrow-forward" onPress={() => void continueStep0()} />
+            </Card>
+          )}
+
+          {step === 1 && (
+            <Card style={styles.panel}>
+              <FormInput
+                control={control}
+                name="address"
+                label="Service address"
+                placeholder="Street address and suburb"
+                leftIcon="location-on"
+                autoComplete="street-address"
+                maxLength={255}
+              />
+
+              <ServiceLocationPicker value={coordinates} onChange={setCoordinates} disabled={isSubmitting} />
+
+              <View style={styles.fieldGroup}>
+                <Text variant="labelLg">Urgency</Text>
+                <Controller
+                  control={control}
+                  name="urgency"
+                  render={({ field }) => <UrgencySelector value={field.value} onChange={field.onChange} />}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text variant="labelLg">Preferred date</Text>
+                <View style={styles.chips}>
+                  {[0, 1, 2].map((offset) => {
+                    const date = new Date();
+                    date.setDate(date.getDate() + offset);
+                    const value = date.toISOString().slice(0, 10);
+                    const label = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : 'In 2 days';
+                    return (
+                      <Chip
+                        key={value}
+                        label={label}
+                        selected={preferredDate === value}
+                        onPress={() => setPreferredDate(value)}
+                      />
+                    );
+                  })}
                 </View>
               </View>
-              <View style={styles.modeButtons}>
+
+              <View style={styles.fieldGroup}>
+                <Text variant="labelLg">Preferred time</Text>
+                <View style={styles.chips}>
+                  {['Morning', 'Afternoon', 'Evening', 'ASAP'].map((slot) => (
+                    <Chip
+                      key={slot}
+                      label={slot}
+                      selected={preferredTimeSlot === slot}
+                      onPress={() => setPreferredTimeSlot(slot)}
+                    />
+                  ))}
+                </View>
+              </View>
+
+              <View style={styles.navActions}>
+                <Button label="Back" variant="outline" style={styles.navBtn} onPress={() => setStep(0)} />
+                <Button label="Continue" style={styles.navBtn} onPress={() => void continueStep1()} />
+              </View>
+            </Card>
+          )}
+
+          {step === 2 && (
+            <Card style={styles.panel}>
+              <Text variant="headlineSm">Review your request</Text>
+              <View>
+                <SummaryRow label="Service" value={serviceSummary} />
+                <SummaryRow label="Description" value={descriptionValue.trim()} />
+                <SummaryRow label="Address" value={addressValue.trim()} />
+                <SummaryRow label="Urgency" value={urgencyValue} />
+                <SummaryRow label="Schedule" value={`${preferredDate || 'Flexible'} · ${preferredTimeSlot}`} />
+                <SummaryRow label="Attachments" value={String(images.length)} last />
+              </View>
+
+              <FormError message={submitError} />
+
+              <View style={styles.navActions}>
                 <Button
-                  label="Choose service"
-                  size="sm"
-                  variant={searchMode === 'exact' ? 'primary' : 'outline'}
-                  onPress={() => { setSearchMode('exact'); setManualReview(false); }}
+                  label="Back"
+                  variant="outline"
+                  disabled={isSubmitting}
+                  style={styles.navBtn}
+                  onPress={() => setStep(1)}
                 />
                 <Button
-                  label="Search with AI"
-                  size="sm"
-                  icon="auto-awesome"
-                  variant={searchMode === 'ai' ? 'ai' : 'outline'}
-                  onPress={() => { setSearchMode('ai'); setManualReview(false); }}
+                  label={isEditing ? 'Save request' : 'Submit request'}
+                  variant={searchMode === 'ai' ? 'ai' : 'primary'}
+                  loading={isSubmitting}
+                  style={styles.navBtn}
+                  onPress={onSubmit}
                 />
               </View>
             </Card>
-          ) : null}
-
-          <FormInput
-            control={control}
-            name="description"
-            label={searchMode === 'exact' ? 'Tell the provider what you need' : 'Describe the problem for AI'}
-            placeholder={searchMode === 'exact' ? 'e.g. I need a plumber to repair a leaking kitchen tap' : 'Describe symptoms, strange noises, when it happens...'}
-            helper={`${descriptionLength}/2000`}
-            multiline
-            maxLength={2000}
-          />
-
-          <Controller
-            control={control}
-            name="categoryId"
-            render={({ field, fieldState }) => {
-              const selectedCategory = categories.data?.find((category) => category.id === field.value);
-              const categorySummary = manualReview
-                ? 'Our team will review this service'
-                : selectedCategory?.name ?? 'AI will choose from your description';
-
-              return (
-                <Card style={styles.categoryCard}>
-                  <View style={styles.categoryHeading}>
-                    <View style={styles.categoryIcon}>
-                      <Icon name={selectedCategory ? categoryIcon(selectedCategory.name) : 'auto-awesome'} size={20} color={colors.primary} />
-                    </View>
-                    <View style={styles.categoryHeadingText}>
-                      <Text variant="labelLg">Service category</Text>
-                      <Text variant="bodySm" color={colors.textMuted}>{searchMode === 'exact' ? 'Required' : 'Optional'}</Text>
-                    </View>
-                    <Button
-                      label={categoryPickerVisible ? 'Close' : 'Change'}
-                      variant="ghost"
-                      size="sm"
-                      onPress={() => setCategoryPickerVisible(!categoryPickerVisible)}
-                    />
-                  </View>
-                  <Text variant="bodyMd" color={colors.textSecondary}>{categorySummary}</Text>
-
-                  {categoryPickerVisible ? (
-                    <View style={styles.categoryPicker}>
-                      <Input
-                        label="Find a category"
-                        placeholder="Search services"
-                        leftIcon="search"
-                        value={categorySearch}
-                        onChangeText={setCategorySearch}
-                      />
-                      {categories.isLoading ? (
-                        <Text variant="bodySm" color={colors.textMuted}>Loading categories…</Text>
-                      ) : categories.isError ? (
-                        <FormError message="Could not load categories. You can continue and let AI choose." />
-                      ) : (
-                        <View style={styles.chips}>
-                          <Button
-                            label="Let AI choose"
-                            variant={!field.value && !manualReview ? 'secondary' : 'outline'}
-                            size="sm"
-                            onPress={() => {
-                              field.onChange('');
-                              setManualReview(false);
-                              setCategoryPickerVisible(false);
-                              setCategorySearch('');
-                            }}
-                          />
-                          {filteredCategories.map((category) => (
-                            <Chip
-                              key={category.id}
-                              label={category.name}
-                              icon={categoryIcon(category.name)}
-                              selected={field.value === category.id}
-                              onPress={() => {
-                                field.onChange(category.id);
-                                setManualReview(false);
-                                setCategoryPickerVisible(false);
-                                setCategorySearch('');
-                              }}
-                            />
-                          ))}
-                          {!isEditing ? (
-                            <Button
-                              label="Service not listed"
-                              variant={manualReview ? 'secondary' : 'outline'}
-                              size="sm"
-                              onPress={() => {
-                                field.onChange('');
-                                setManualReview(true);
-                                setCategoryPickerVisible(false);
-                                setCategorySearch('');
-                              }}
-                            />
-                          ) : null}
-                        </View>
-                      )}
-                      {!categories.isLoading && !categories.isError && filteredCategories.length === 0 ? (
-                        <Text variant="bodySm" color={colors.textMuted}>
-                          No matching categories. Try another search or let AI choose.
-                        </Text>
-                      ) : null}
-                    </View>
-                  ) : null}
-                  {fieldState.error ? (
-                    <Text variant="labelMd" color={colors.danger}>{fieldState.error.message}</Text>
-                  ) : null}
-                </Card>
-              );
-            }}
-          />
-
-          <FormInput
-            control={control}
-            name="address"
-            label="Where should the professional go?"
-            placeholder="742 Evergreen Terrace, Austin, TX 78704"
-            leftIcon="location-on"
-            autoComplete="street-address"
-            maxLength={255}
-          />
-
-          <ServiceLocationPicker value={coordinates} onChange={setCoordinates} disabled={isSubmitting} />
-
-          <ImageAttachmentsPicker assets={images} onChange={setImages} disabled={isSubmitting} />
-
-          <View style={styles.field}>
-            <Text variant="labelLg">Urgency Level</Text>
-            <Controller
-              control={control}
-              name="urgency"
-              render={({ field }) => <UrgencySelector value={field.value} onChange={field.onChange} />}
-            />
-          </View>
-
-          <Card style={styles.scheduleCard}>
-            <View style={styles.scheduleHeading}>
-              <Icon name="event" size={20} color={colors.primary} />
-              <View style={styles.categoryHeadingText}>
-                <Text variant="labelLg">Preferred schedule</Text>
-                <Text variant="bodySm" color={colors.textMuted}>Choose a helpful arrival window</Text>
-              </View>
-            </View>
-            <View style={styles.chips}>
-              {[0, 1, 2].map((offset) => {
-                const date = new Date();
-                date.setDate(date.getDate() + offset);
-                const value = date.toISOString().slice(0, 10);
-                const label = offset === 0 ? 'Today' : offset === 1 ? 'Tomorrow' : 'In 2 days';
-                return <Chip key={value} label={label} selected={preferredDate === value} onPress={() => setPreferredDate(value)} />;
-              })}
-            </View>
-            <View style={styles.chips}>
-              {['ASAP', 'Morning', 'Afternoon', 'Evening'].map((slot) => <Chip key={slot} label={slot} selected={preferredTimeSlot === slot} onPress={() => setPreferredTimeSlot(slot)} />)}
-            </View>
-          </Card>
-
-          <FormError message={submitError} />
-
-          <Button
-            label={isEditing ? 'Save and update matches' : 'Find trusted help'}
-            variant="ai"
-            size="lg"
-            fullWidth
-            trailingIcon="arrow-forward"
-            loading={isSubmitting}
-            onPress={onSubmit}
-          />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <AllServicesModal
+        visible={allServicesOpen}
+        categories={categories.data ?? []}
+        onClose={() => setAllServicesOpen(false)}
+        onSelectCategory={(id) => {
+          setValue('categoryId', id, { shouldValidate: true });
+          setManualReview(false);
+          setStepError(null);
+          setAllServicesOpen(false);
+        }}
+        onUnlisted={() => {
+          setValue('categoryId', '', { shouldValidate: true });
+          setManualReview(true);
+          setStepError(null);
+          setAllServicesOpen(false);
+        }}
+      />
+    </View>
+  );
+}
+
+function SummaryRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) {
+  return (
+    <View style={[styles.summaryRow, !last && styles.summaryDivider]}>
+      <Text variant="bodySm" color={colors.textMuted}>{label}</Text>
+      <Text variant="labelMd" style={styles.summaryValue}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.base, paddingBottom: spacing.xxxl, gap: spacing.xl },
-  intro: { gap: spacing.xs },
-  modeCard: { gap: spacing.md },
-  modeHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  modeIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
-  modeButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  field: { gap: spacing.sm },
+  content: {
+    padding: spacing.base,
+    paddingBottom: spacing.xxxl,
+    gap: spacing.base,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
+  },
+  stepperBar: { flexDirection: 'row', gap: spacing.sm },
+  stepperCol: { flex: 1, borderTopWidth: 3, borderTopColor: '#D6E1EF', paddingTop: 7 },
+  stepperColActive: { borderTopColor: colors.primary },
+  panel: { gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  categoryCard: { gap: spacing.md },
-  categoryHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  categoryIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
+  fieldGroup: { gap: spacing.xs },
+  categoryHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  selectorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: '#AEBCD0',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    padding: spacing.sm,
+    minHeight: 54,
+  },
+  selectorIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primaryLight,
   },
-  categoryHeadingText: { flex: 1, gap: 2 },
-  categoryPicker: { gap: spacing.md },
-  scheduleCard: { gap: spacing.md },
-  scheduleHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  selectorCopy: { flex: 1, gap: 2 },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  summaryDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  summaryValue: { textAlign: 'right', flex: 1 },
+  navActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  navBtn: { flex: 1 },
 });

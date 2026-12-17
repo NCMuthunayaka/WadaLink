@@ -14,9 +14,11 @@ from train import DATA, OUTPUT, ROOT
 
 def calibrate(validation, output, apply=False):
     rows = read_rows(validation)
+    if apply and any(r.get('provenance', '').startswith('synthetic') for r in rows):
+        raise ValueError('Synthetic scenarios cannot authorize runtime threshold changes')
     artifact = joblib.load(OUTPUT)
-    training = {r['text'].strip().casefold() for r in read_rows(DATA)}
-    if any(r['text'].strip().casefold() in training for r in rows):
+    training = {' '.join(r['text'].casefold().split()) for r in read_rows(DATA)}
+    if any(' '.join(r['text'].casefold().split()) in training for r in rows):
         raise ValueError('Validation must not overlap training')
     estimator, vectorizer = artifact['model'], artifact['vectorizer']
     probabilities = estimator.predict_proba([r['text'] for r in rows])
@@ -54,7 +56,10 @@ def calibrate(validation, output, apply=False):
     thresholds = {k: selected[k] for k in ('confidence', 'margin', 'similarity')}
     (output/'threshold.json').write_text(json.dumps(thresholds))
     if apply:
-        (ROOT/'backend/app/ai/threshold.json').write_text(json.dumps(thresholds))
+        target = ROOT / 'backend/app/ai/threshold.json'
+        existing = json.loads(target.read_text(encoding='utf-8')) if target.exists() else {}
+        existing.update(thresholds)
+        target.write_text(json.dumps(existing, indent=2) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

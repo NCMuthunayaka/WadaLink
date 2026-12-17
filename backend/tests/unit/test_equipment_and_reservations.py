@@ -10,7 +10,7 @@ from app.models.customer import Customer
 from app.models.provider import ApprovalStatus, Provider
 from app.models.notification import Notification
 from app.models.user import AccountStatus, User, UserRole
-from app.models.equipment import EquipmentStatus
+from app.models.equipment import Equipment, EquipmentStatus
 from app.schemas.equipment import EquipmentCreate, EquipmentUpdate
 from app.schemas.equipment_reservation import ReservationCreate, ReservationStatusUpdate
 from app.services.equipment_service import EquipmentService
@@ -42,6 +42,12 @@ def make_equipment(name="FLIR E8-XT Thermal Camera", price=45.0):
     return EquipmentCreate(name=name, category="Diagnostic & Inspection", description="Professional thermal imager", price_per_day=price, deposit=150.0)
 
 
+def approve_equipment(db_session, equipment_id: int) -> None:
+    row = db_session.get(Equipment, equipment_id)
+    row.approval_status = ApprovalStatus.APPROVED
+    db_session.commit()
+
+
 def test_equipment_routes_scope_fleet_to_authenticated_owner(db_session):
     from app.api.v1.equipment import create_equipment_listing, get_provider_fleet
     from app.api.v1.reservations import fleet_reservations
@@ -51,12 +57,13 @@ def test_equipment_routes_scope_fleet_to_authenticated_owner(db_session):
                  password_hash="test", role=UserRole.PROVIDER, account_status=AccountStatus.ACTIVE)
     db_session.add(other)
     db_session.flush()
-    db_session.add(Provider(provider_id=3))
+    db_session.add(Provider(provider_id=3, approval_status=ApprovalStatus.APPROVED))
     db_session.commit()
     equipment = create_equipment_listing(make_equipment(), current_user=owner, db=db_session)
     assert equipment.owner_id == owner.user_id
     assert len(get_provider_fleet(current_user=owner, db=db_session)) == 1
     assert get_provider_fleet(current_user=other, db=db_session) == []
+    approve_equipment(db_session, equipment.id)
     start = datetime.now() + timedelta(days=1)
     ReservationService.create_reservation(db_session, ReservationCreate(
         equipment_id=equipment.id, start_date=start, end_date=start + timedelta(days=1)), renter_id=2)
@@ -91,6 +98,8 @@ def test_equipment_crud(db_session):
     assert response.pickup_location == "Colombo"
     assert response.return_location == "Colombo"
 
+    assert EquipmentService.get_equipment_list(db_session, category="Diagnostic", search="FLIR") == []
+    approve_equipment(db_session, equipment.equipment_id)
     results = EquipmentService.get_equipment_list(db_session, category="Diagnostic", search="FLIR")
     assert len(results) == 1
     assert results[0].id == equipment.equipment_id
@@ -123,6 +132,7 @@ def test_public_equipment_catalog_hides_unapproved_provider_listings(db_session)
 
 def test_reservation_conflict_validation(db_session):
     equipment = EquipmentService.create_equipment(db_session, make_equipment("Greenlee Bender", 65.0), owner_id=1)
+    approve_equipment(db_session, equipment.equipment_id)
     start = datetime.now() + timedelta(days=2)
     end = start + timedelta(days=3)
     reservation = ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=start, end_date=end), renter_id=2)
@@ -136,6 +146,7 @@ def test_reservation_conflict_validation(db_session):
 
 def test_status_lifecycle_handling(db_session):
     equipment = EquipmentService.create_equipment(db_session, make_equipment("CAT Excavator", 185.0), owner_id=1)
+    approve_equipment(db_session, equipment.equipment_id)
     now = datetime.now()
     reservation = ReservationService.create_reservation(db_session, ReservationCreate(equipment_id=equipment.equipment_id, start_date=now + timedelta(days=1), end_date=now + timedelta(days=3)), renter_id=2)
     ReservationService.update_reservation_status(db_session, reservation.id, ReservationStatusUpdate(status="reserved"), user_id=1)
@@ -157,6 +168,7 @@ def test_status_lifecycle_handling(db_session):
 
 def test_reservation_status_rejects_skipped_steps_and_notifies_participants(db_session):
     equipment = EquipmentService.create_equipment(db_session, make_equipment("Laser Level"), owner_id=1)
+    approve_equipment(db_session, equipment.equipment_id)
     start = datetime.now() + timedelta(days=1)
     reservation = ReservationService.create_reservation(
         db_session,
@@ -196,6 +208,7 @@ def test_reservation_status_rejects_skipped_steps_and_notifies_participants(db_s
 
 def test_equipment_remains_reserved_while_another_booking_is_active(db_session):
     equipment = EquipmentService.create_equipment(db_session, make_equipment("Air Compressor"), owner_id=1)
+    approve_equipment(db_session, equipment.equipment_id)
     first_start = datetime.now() + timedelta(days=1)
     first = ReservationService.create_reservation(
         db_session,

@@ -1,11 +1,13 @@
 import enum
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, JSON, Numeric, String, Text, false
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, JSON, Numeric, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base, BigIntUnsigned, TimestampMixin, db_enum
+from .provider import ApprovalStatus
 
 if TYPE_CHECKING:
     from .equipment_reservation import EquipmentReservation
@@ -30,6 +32,7 @@ class Equipment(TimestampMixin, Base):
         CheckConstraint("delivery_fee >= 0", name="chk_eq_delivery_fee"),
         CheckConstraint("delivery_radius >= 0", name="chk_eq_delivery_radius"),
         Index("idx_eq_status_category", "status", "category"),
+        Index("idx_eq_approval_status", "approval_status"),
     )
 
     equipment_id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True, autoincrement=True)
@@ -61,6 +64,18 @@ class Equipment(TimestampMixin, Base):
         default=EquipmentStatus.AVAILABLE,
         server_default=EquipmentStatus.AVAILABLE.value,
     )
+    approval_status: Mapped[ApprovalStatus] = mapped_column(
+        db_enum(ApprovalStatus, "approval_status"),
+        nullable=False,
+        default=ApprovalStatus.PENDING,
+        server_default=ApprovalStatus.PENDING.value,
+    )
+    approved_by: Mapped[Optional[int]] = mapped_column(
+        BigIntUnsigned,
+        ForeignKey("users.user_id", ondelete="SET NULL", onupdate="CASCADE"),
+    )
+    approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    rejection_reason: Mapped[Optional[str]] = mapped_column(Text)
     model: Mapped[Optional[str]] = mapped_column(String(100))
     brand: Mapped[Optional[str]] = mapped_column(String(100))
     location: Mapped[Optional[str]] = mapped_column(String(120))
@@ -73,4 +88,4 @@ class Equipment(TimestampMixin, Base):
     reservations: Mapped[List["EquipmentReservation"]] = relationship(back_populates="equipment")
 
     def __repr__(self) -> str:
-        return f"<Equipment id={self.equipment_id} name={self.equipment_name!r}>"
+        return f"<Equipment id={self.equipment_id} name={self.equipment_name!r} approval={self.approval_status.value}>"

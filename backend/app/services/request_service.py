@@ -10,6 +10,8 @@ from app.models.service_category import ServiceCategory
 from app.models.service_request import RequestStatus, ServiceRequest, UrgencyLevel
 from app.models.service_appointment import AppointmentStatus, ServiceAppointment
 from app.models.user import User
+from app.models.ai_review import LabeledRequest, UnmatchedRequest, ReviewQueueStatus
+from app.ai.groq_classifier import scrub_pii
 from app.schemas.request_api import RequestUpdate, request_response
 
 _CANCELLABLE = (RequestStatus.OPEN, RequestStatus.ASSIGNED)
@@ -37,10 +39,11 @@ def _get_own(db: Session, user: User, request_id: int) -> ServiceRequest:
     return request
 
 
-def _require_active_category(db: Session, category_id: int) -> None:
+def _require_active_category(db: Session, category_id: int) -> ServiceCategory:
     category = db.get(ServiceCategory, category_id)
-    if category is None or not category.is_active:
+    if category is None or not category.is_active or category.parent_category_id is not None:
         raise HTTPException(status_code=400, detail="Invalid category")
+    return category
 
 
 def list_own(
@@ -78,6 +81,13 @@ def update_request(db: Session, user: User, request_id: int, payload: RequestUpd
     if new_min is not None and new_max is not None and Decimal(new_min) > Decimal(new_max):
         raise HTTPException(status_code=422, detail="budgetMin cannot be greater than budgetMax")
 
+    prev_values = {
+        "categoryId": request.category_id,
+        "urgency": request.urgency.value,
+        "title": request.title,
+        "description": request.description,
+    }
+
     if "categoryId" in data:
         request.category_id = data["categoryId"]
     for field, column in _SIMPLE_FIELDS:
@@ -86,21 +96,117 @@ def update_request(db: Session, user: User, request_id: int, payload: RequestUpd
     if "urgency" in data:
         request.urgency = UrgencyLevel(data["urgency"])
 
-    if any(field in data for field in _CLASSIFICATION_FIELDS):
-        category = db.get(ServiceCategory, request.category_id) if request.category_id else None
-        db.add(
-            ClassificationLog(
-                request=request,
-                category=category,
-                predicted_urgency=request.urgency,
-                model_name="manual",
-                model_version="manual",
-                layer="user",
-                confidence_score=1 if category else 0,
-                status=ClassificationStatus.SUCCESS if category else ClassificationStatus.FALLBACK,
-                output_json={"safetyTips": []},
-            )
+    changed_fields = {
+        field for field in _CLASSIFICATION_FIELDS
+        if field in data and (
+            (field == "urgency" and request.urgency.value != prev_values["urgency"])
+            or (field != "urgency" and getattr(request, "category_id" if field == "categoryId" else field) != prev_values[field])
         )
+    }
+
+    if changed_fields:
+        from app.ai.context import normalize, urgency_assessment
+        from app.ai.pipeline import category_guidance
+        from app.services.classification_service import ClassificationService
+        from app.services.estimate_service import historical_estimate
+
+        category = db.get(ServiceCategory, request.category_id) if request.category_id else None
+        combined_text = normalize(f"{request.title or ''} {request.description or ''}")
+        scrubbed_text = scrub_pii(combined_text)
+        hazard = urgency_assessment(combined_text)
+
+        if "categoryId" in changed_fields:
+            previous = (
+                db.query(ClassificationLog)
+                .filter(ClassificationLog.request_id == request_id)
+                .order_by(ClassificationLog.classification_id.desc())
+                .first()
+            )
+            details = {
+                **hazard,
+                **category_guidance(category.category_name if category else None),
+                **historical_estimate(db, category.category_id if category else None),
+                "customerUrgency": request.urgency.value,
+                "decisionState": "manual_selection",
+                "mechanism": "manual_selection",
+                "confidenceKind": "manual_customer_selection",
+                "confidenceLabel": "Customer selected" if category else "More information required",
+                "clarificationReset": "description" in changed_fields,
+                "reason": "Category updated by customer.",
+            }
+            db.add(
+                ClassificationLog(
+                    request=request,
+                    category=category,
+                    predicted_urgency=UrgencyLevel(hazard["suggestedUrgency"]),
+                    model_name="manual",
+                    model_version=ClassificationService.pipeline.taxonomy_version,
+                    layer="user",
+                    decision_state="manual_selection",
+                    mechanism="manual_selection",
+                    layers_attempted=[{"layer": "user", "outcome": "manual_edit"}],
+                    taxonomy_version=ClassificationService.pipeline.taxonomy_version,
+                    policy_version=ClassificationService.pipeline.policy_version,
+                    confidence_score=0.0,
+                    input_text=scrubbed_text,
+                    status=ClassificationStatus.SUCCESS if category else ClassificationStatus.FALLBACK,
+                    output_json=details,
+                )
+            )
+            if category:
+                for item in db.query(UnmatchedRequest).filter(UnmatchedRequest.request_id == request_id, UnmatchedRequest.status == "pending").all():
+                    item.status = "resolved"
+                pending = db.query(LabeledRequest).filter(LabeledRequest.request_id == request_id, LabeledRequest.status == ReviewQueueStatus.PENDING).first()
+                if pending is None:
+                    pending = LabeledRequest(
+                        request_id=request_id,
+                        input_text=scrubbed_text,
+                        suggested_category=category.category_name,
+                        confidence=0.0,
+                        status=ReviewQueueStatus.PENDING,
+                    )
+                    db.add(pending)
+                else:
+                    pending.input_text = scrubbed_text
+                    pending.suggested_category = category.category_name
+                    pending.confidence = 0.0
+                pending.feedback_details = {
+                    "provenance": "customer_edit",
+                    "originalClassificationId": previous.classification_id if previous else None,
+                    "originalSource": previous.layer if previous else None,
+                    "originalCategoryId": previous.category_id if previous else None,
+                }
+        elif {"title", "description"} & changed_fields and request.category_id is None:
+            log = ClassificationService.classify_request(db, request, commit=False)
+            if log is not None:
+                log.output_json = dict(log.output_json or {}, clarificationReset="description" in changed_fields)
+        else:
+            details = {
+                **hazard,
+                **category_guidance(category.category_name if category else None),
+                **historical_estimate(db, category.category_id if category else None),
+                "customerUrgency": request.urgency.value,
+                "decisionState": "manual_selection" if category else "needs_clarification",
+                "mechanism": "request_update",
+                "clarificationReset": "description" in changed_fields,
+                "reason": "Request details updated.",
+            }
+            db.add(
+                ClassificationLog(
+                    request=request,
+                    category=category,
+                    predicted_urgency=UrgencyLevel(hazard["suggestedUrgency"]),
+                    model_name="manual",
+                    model_version=ClassificationService.pipeline.taxonomy_version,
+                    layer="user",
+                    decision_state=details["decisionState"],
+                    mechanism="request_update",
+                    confidence_score=0.0,
+                    input_text=scrubbed_text,
+                    status=ClassificationStatus.SUCCESS if category else ClassificationStatus.FALLBACK,
+                    output_json=details,
+                )
+            )
 
     db.commit()
     db.refresh(request)
