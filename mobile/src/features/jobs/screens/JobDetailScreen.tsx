@@ -1,3 +1,4 @@
+import ConfirmationSheet from '@/components/common/ConfirmationSheet';
 import React, { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -39,6 +40,7 @@ export default function JobDetailScreen({
   const attachments = useRemote<UploadedMedia[]>(
     hasTrackingAccess ? `/media/requests/${id}` : null,
   );
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const item = job.data;
@@ -168,11 +170,12 @@ export default function JobDetailScreen({
               <Button size="lg" variant="outline" label="Reviews and feedback" icon="star-outline" onPress={() => navigation.navigate('Reviews', { requestId: id })} />
             ) : null}
             {!provider && item.status === 'open' ? (
-              <Button size="lg" variant="danger" loading={busy} label="Cancel request" icon="close" onPress={() => void act('cancel')} />
+              <Button size="lg" variant="danger" loading={busy} label="Cancel request" icon="close" onPress={() => setConfirmCancel(true)} />
             ) : null}
           </View>
         </>
       ) : null}
+      <ConfirmationSheet visible={confirmCancel} title="Cancel this request?" message="Providers will no longer be able to quote for this request. You can go back to keep it open." confirmLabel="Cancel request" destructive busy={busy} onConfirm={() => { setConfirmCancel(false); void act('cancel'); }} onClose={() => setConfirmCancel(false)} />
       {message ? <Notice text={message} /> : null}
     </FeaturePage>
   );
