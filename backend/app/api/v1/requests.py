@@ -78,7 +78,7 @@ def create_request(
     current_user: User = Depends(require_role("customer")),
 ):
     category = db.get(ServiceCategory, payload.categoryId) if payload.categoryId else None
-    if payload.categoryId is not None and (category is None or not category.is_active):
+    if payload.categoryId is not None and (category is None or not category.is_active or category.parent_category_id is not None):
         raise HTTPException(status_code=400, detail="Invalid service category")
     request = ServiceRequest(
         customer_id=current_user.user_id,

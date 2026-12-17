@@ -23,12 +23,15 @@ class ClassificationResponse(BaseModel):
     predictedUrgency: str
     confidence: float = Field(ge=0, le=1)
     status: str
+    decisionState: str = "classified"
+    mechanism: str = "user"
     modelName: str
-    layer: str = 'user'
+    modelVersion: Optional[str] = None
+    layer: str = "user"
+    layersAttempted: list[dict[str, Any]] = Field(default_factory=list)
     details: ClassificationDetails
 
 
 class ClassificationInput(BaseModel):
     title: Optional[str] = None
     description: str = Field(min_length=3, max_length=10000)
-

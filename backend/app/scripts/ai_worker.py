@@ -1,6 +1,6 @@
 """Run `python -m app.scripts.ai_worker` under a supervisor; --once handles one queued job."""
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import subprocess
@@ -16,7 +16,21 @@ from app.ai.retrieval import canonical
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def recover_stale_jobs(max_age_minutes: int = 60) -> int:
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=max_age_minutes)
+    with SessionLocal() as db:
+        stale = db.query(AITrainingJob).filter(AITrainingJob.status == 'running', AITrainingJob.created_at < cutoff).all()
+        for job in stale:
+            job.status = 'failed'
+            job.error = 'WorkerTimeoutOrCrashRecovered'
+            job.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        if stale:
+            db.commit()
+        return len(stale)
+
+
 def process_one():
+    recover_stale_jobs()
     with SessionLocal() as db:
         job = db.query(AITrainingJob).filter(AITrainingJob.status == 'queued').order_by(AITrainingJob.job_id).with_for_update(skip_locked=True).first()
         if job is None:

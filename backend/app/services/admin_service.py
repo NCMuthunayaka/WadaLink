@@ -407,6 +407,40 @@ def reassign_service_request_category(
         raise HTTPException(status_code=404, detail="Service category not found")
 
     sr.category_id = category_id
+    from app.ai.context import normalize, urgency_assessment
+    from app.ai.groq_classifier import scrub_pii
+    from app.ai.pipeline import category_guidance
+    from app.models.classification_log import ClassificationLog, ClassificationStatus
+    from app.services.classification_service import ClassificationService
+    from app.services.estimate_service import historical_estimate
+
+    combined = normalize(f"{sr.title or ''} {sr.description or ''}")
+    hazard = urgency_assessment(combined)
+    db.add(
+        ClassificationLog(
+            request_id=request_id,
+            category_id=cat.category_id,
+            predicted_urgency=sr.urgency,
+            model_name="admin-reassignment",
+            model_version=ClassificationService.pipeline.taxonomy_version,
+            layer="admin",
+            decision_state="manual_selection",
+            mechanism="admin_reassignment",
+            layers_attempted=[{"layer": "admin", "outcome": "reassigned"}],
+            taxonomy_version=ClassificationService.pipeline.taxonomy_version,
+            policy_version=ClassificationService.pipeline.policy_version,
+            confidence_score=0.0,
+            input_text=scrub_pii(combined),
+            output_json={
+                **hazard,
+                **category_guidance(cat.category_name),
+                **historical_estimate(db, cat.category_id),
+                "subcategory": None,
+                "reason": f"Category reassigned to {cat.category_name} by admin.",
+            },
+            status=ClassificationStatus.SUCCESS,
+        )
+    )
     _log_admin_action(
         db,
         admin=admin,
