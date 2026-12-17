@@ -16,21 +16,21 @@ export default function ProviderTabs() {
         {() => <ProviderHomeScreen/>}
       </Tab.Screen>
 
-      <Tab.Screen name="Jobs" options={{ tabBarIcon: tabIcon('work') }}>
-        {() => <JobsScreen/>}
+      <Tab.Screen name="Jobs" options={{ tabBarIcon: tabIcon('jobs') }}>
+        {({ route }) => <JobsScreen initialMine={(route.params as { mine?: boolean } | undefined)?.mine} />}
       </Tab.Screen>
 
       <Tab.Screen
         name="Equipment"
         component={EquipmentManagementScreen}
-        options={{ tabBarIcon: tabIcon('handyman') }}
+        options={{ tabBarIcon: tabIcon('equipment') }}
       />
 
-      <Tab.Screen name="Messages" options={{ tabBarIcon: tabIcon('chat-bubble-outline') }}>
+      <Tab.Screen name="Messages" options={{ tabBarIcon: tabIcon('messages') }}>
         {() => <ConversationsScreen/>}
       </Tab.Screen>
 
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: tabIcon('account-circle') }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: tabIcon('profile') }} />
     </Tab.Navigator>
   );
 }

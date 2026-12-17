@@ -67,6 +67,7 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../assets/img/favicon.png">
   <link rel="stylesheet" href="../assets/css/admin.css">
 </head>
 <body>
@@ -74,13 +75,8 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
   <!-- Sidebar Navigation -->
   <aside class="sidebar">
     <div class="brand-section">
-      <div class="brand-logo-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-        </svg>
-      </div>
       <div class="brand-details">
-        <span class="brand-title"><?= htmlspecialchars(APP_NAME) ?></span>
+        <img src="../assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" class="brand-logo">
         <span class="brand-subtitle"><?= htmlspecialchars(APP_TAGLINE) ?></span>
       </div>
     </div>

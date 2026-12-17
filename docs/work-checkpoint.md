@@ -1,13 +1,13 @@
 # Work checkpoint - 2026-12-16
 
-Priority 2 user-flow code changes are implemented for review. Functional testing is deferred at the user's request; the remaining priorities are unchanged.
+Priority 2 user-flow code changes are implemented at `19b4d83`, and the backend pytest suite plus static/lint/build checks have been rerun against the current code (`130 passed, 4 skipped`). Opt-in Playwright browser tests (`3`), PostgreSQL contention (`1`), and device E2E functional journeys remain deferred/skipped locally.
 
 ## Progress against the eight priorities
 
 | Priority | Status | Implemented at this checkpoint | Remaining |
 |---|---|---|---|
 | 1. Current failures | Complete | Classifier path points inside the repository; duplicate admin equipment/review functions and listener registrations removed. Backend tests and admin lint pass. | None for the two original failures. |
-| 2. Complete flows | Implemented gaps; verification pending | Quotation API/mobile contract aligned; selection retries and duplicate guards; booking-to-job/chat navigation in both stacks; submission confirmation and optional duration; completed-job reviews; rental overdue/job links; actionable notifications and chat alerts; persisted admin moderation refresh. | Functional tests deferred by user: API regressions, browser fixtures, customer/provider device journeys, accessibility and browser matrix. |
+| 2. Complete flows | Implemented; API tests pass, UI journeys pending | Quotation API/mobile contract aligned; selection retries and duplicate guards; booking-to-job/chat navigation in both stacks; submission confirmation and optional duration; completed-job reviews; rental overdue/job links; actionable notifications and chat alerts; persisted admin moderation refresh. Backend suite (`130 passed, 4 skipped`) and client static checks pass. | Browser fixtures (`RUN_BROWSER_TESTS=1`), customer/provider device journeys, accessibility and browser matrix. |
 | 3. Functional gaps | Partial | Job-linked rentals through mobile/API; expiry conflict recheck before owner acceptance; cancellation reloads state under lock; admin actions recalculate equipment state; daily overdue reminders with no automatic penalty. User selected existing 23 categories. | Run PostgreSQL concurrency test, validate overdue scheduling and rental behavior on devices; reconcile proposal taxonomy wording. |
 | 4. Security/reliability | Partial | PHP CSRF checks, session hardening, escaped inline arguments, real logout POST; rental phone fields redacted; notification ownership checks; bounded login/request rate limits; API/transport tests. | Full endpoint and privacy audit, CSRF/browser verification, security scan/load testing, shared limiter before multiple API workers. |
 | 5. Integrations | Partial | Resend email transport, Expo push registration/receipts, opt-in settings, transactional delivery queue, retry worker, device removal on logout. | Configure verified Resend sender/API key and Expo/EAS credentials, test delivery on devices; specify lockbox vendor/API and implement issuance/revocation. Verify native maps and durable media backups. |
@@ -22,24 +22,21 @@ Priority 2 user-flow code changes are implemented for review. Functional testing
 - Email provider: Resend. Push: Expo. Lockboxes are requested, but vendor/hardware/API details have not been supplied.
 - Prepare Docker deployment; choose hosting later. Payments have not been implemented.
 
-## Latest flow implementation checks
+## Current validation (`19b4d83`)
 
-Mobile typecheck passed. Mobile lint completed with 0 errors and 16 existing warnings. Admin lint and JavaScript syntax passed. Changed backend Python files compile. Patch whitespace checks passed. These are static checks, not proof of successful end-to-end journeys.
-
-Backend/browser/device/PostgreSQL functional tests were not rerun after the flow changes, as requested. The results below belong to the previous checkpoint. No release completion percentage was recalculated.
-
-## Previous checkpoint validation
+Updated `audit_report.md` checklist coverage stands at **61.7%** (161 DONE, 57 PARTIAL, 79 MISSING, 10 CANNOT VERIFY out of 307 items; up from the 59.0% baseline at `c8725be`). This reflects repository implementation and automated test/static checks, not live deployment or device readiness.
 
 | Check | Result |
 |---|---|
-| Backend `python -m pytest -q -p no:cacheprovider` | 130 passed, 4 skipped; one Starlette/httpx deprecation warning |
-| Admin `npm run lint` / `npm run build` | Both pass |
-| Mobile `npm run typecheck` / `npm run lint` | Pass; 17 lint warnings |
-| PHP `php -l` | All 14 application files pass |
+| Backend `python -m pytest -q -p no:cacheprovider` | 130 passed, 4 skipped, 1 Starlette/httpx deprecation warning (31.51s) |
+| Admin `npm run lint` / `npm run build` | Both pass (18 Vite modules transformed) |
+| Mobile `npm run typecheck` / `npm run lint` | Pass; 0 errors, 16 warnings |
+| PHP `php -l` | All 14 PHP application files (and `admin/Dockerfile.php`) pass |
+| Alembic `heads` | Single source head `j401fg23hi45` |
 | `docker compose config --quiet` | Pass with dummy validation-only secrets |
 | `git diff --check` | Pass |
-| Browser tests | Three cases skipped; Playwright installation was interrupted after repeated download timeouts |
-| PostgreSQL contention | One case skipped; local Docker engine unavailable |
+| Browser tests | Three cases skipped (`RUN_BROWSER_TESTS=1` / Playwright browsers not installed locally) |
+| PostgreSQL contention | One case skipped (`TEST_POSTGRES_URL` / local Docker engine unavailable) |
 
 No live deployment, migration, email, push or hardware operation was performed. Test notifications use mocked transports. Synthetic fixture metrics are model/keyword/combined in-scope accuracy 1.0; unsupported-input false acceptance is 0.6667 / 0.5 / 0.0 respectively. The combined fixture has 12 in-scope and 12 unsupported examples; these are authored regression examples, not an independent performance estimate. Weighted ranking and price-only sorting tie on both smoke scenarios.
 

@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Button from '@/components/ui/Button';
-import BrandSymbol from '@/components/ui/BrandSymbol';
+import { BrandWordmark } from '@/components/ui/BrandSymbol';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { AuthStackParamList } from '@/navigation/types';
-import AuthActions from '../components/AuthActions';
+
 
 const slides = [
   { image: require('../../../../assets/generated-service-connection.jpg'), title: 'Good help.\nCloser to home.', detail: 'Find local services and the right tools for your next task.', label: 'LOCAL SERVICES' },
@@ -19,6 +19,7 @@ const slides = [
 export default function LandingScreen({ navigation }: NativeStackScreenProps<AuthStackParamList, 'Landing'>) {
   const insets = useSafeAreaInsets();
   const [slide, setSlide] = useState(0);
+  const [rotationPaused, setRotationPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
   const [opacity] = useState(() => slides.map((_, index) => new Animated.Value(index === 0 ? 1 : 0)));
   const motionPreferenceChanged = useRef(false);
@@ -36,7 +37,7 @@ export default function LandingScreen({ navigation }: NativeStackScreenProps<Aut
   useEffect(() => {
     const transition = Animated.parallel(opacity.map((value, index) => Animated.timing(value, {
       toValue: index === slide ? 1 : 0,
-      duration: reduceMotion ? 0 : 600,
+      duration: reduceMotion ? 0 : 1200,
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
       isInteraction: false,
@@ -44,24 +45,39 @@ export default function LandingScreen({ navigation }: NativeStackScreenProps<Aut
     transition.start();
     return () => transition.stop();
   }, [slide, reduceMotion, opacity]);
+  useEffect(() => {
+    if (reduceMotion || rotationPaused) return undefined;
+    const timer = setTimeout(() => setSlide((currentSlide) => (currentSlide + 1) % slides.length), 10000);
+    return () => clearTimeout(timer);
+  }, [slide, reduceMotion, rotationPaused]);
+  const [panResponder] = useState(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) >= 55 && Math.abs(gesture.dx) > 1.5 * Math.abs(gesture.dy),
+    onPanResponderRelease: (_event, gesture) => {
+      if (Math.abs(gesture.dx) >= 55) {
+        setRotationPaused(true);
+        setSlide((currentSlide) => (currentSlide + (gesture.dx < 0 ? 1 : slides.length - 1)) % slides.length);
+      }
+    },
+  }));
   const current = slides[slide];
-  return <View style={styles.screen}>
+  return <View style={styles.screen} {...panResponder.panHandlers}>
     <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {slides.map((item, index) => <Animated.Image key={item.label} source={item.image} resizeMode="cover" accessible={false} testID={`landing-image-${index}`} style={[styles.image, { opacity: opacity[index] }]} />)}
     </View>
     <StatusBar style="light" />
-    <LinearGradient colors={['rgba(15,23,42,0.82)', 'rgba(15,23,42,0.08)', 'rgba(15,23,42,0.92)']} locations={[0, 0.46, 1]} style={StyleSheet.absoluteFill} />
+    <LinearGradient colors={['rgba(7,24,45,0.88)', 'rgba(7,24,45,0.14)', 'rgba(7,24,45,0.94)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.base, paddingBottom: insets.bottom + spacing.xl }]}>
       <View style={styles.topBar}>
-        <View style={styles.brand}><View style={styles.logo}><BrandSymbol size={26} color={colors.onPrimary} /></View><Text variant="headlineSm" color={colors.onPrimary}>WadaLink</Text></View>
-        <AuthActions onLogin={() => navigation.navigate('Login')} onRegister={() => navigation.navigate('Register', { role: 'customer' })} />
+        <View style={styles.brand}><BrandWordmark height={38} /></View>
+        <Button label="Log in" variant="outline" onPress={() => navigation.navigate('Login')} textStyle={{ color: colors.onPrimary }} style={{ minWidth: 84, borderColor: 'rgba(255,255,255,0.72)' }} />
       </View>
-      <View style={styles.heading}><Text variant="labelMd" color={colors.onPrimary}>{current.label}</Text><Text variant="displayLgMobile" color={colors.onPrimary}>{current.title}</Text></View>
+      <View style={styles.heading}><Text variant="labelSm" color="#ADF4E8" style={{ letterSpacing: 1.5 }}>{current.label}</Text><Text variant="displayLgMobile" color={colors.onPrimary}>{current.title}</Text></View>
       <View style={styles.bottom}>
         <Text variant="bodyLg" color={colors.onPrimary}>{current.detail}</Text>
         <Button label="Get started" size="lg" fullWidth onPress={() => navigation.navigate('Register', { role: 'customer' })} />
         <View style={styles.dots} accessibilityLabel="Explore WadaLink">
-          {slides.map((item, index) => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: index === slide }} aria-selected={index === slide} onPress={() => setSlide(index)} style={styles.dotTarget}><View style={[styles.dot, index === slide && styles.activeDot]} /></Pressable>)}
+          {slides.map((item, index) => <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: index === slide }} aria-selected={index === slide} onPress={() => { setRotationPaused(true); setSlide(index); }} style={styles.dotTarget}><View style={[styles.dot, index === slide && styles.activeDot]} /></Pressable>)}
         </View>
       </View>
     </ScrollView>
@@ -73,7 +89,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.base, minHeight: 620 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  logo: { width: 34, height: 34, borderRadius: radius.md, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
   heading: { paddingTop: spacing.xxl, gap: spacing.sm, maxWidth: 440 },
   bottom: { marginTop: 'auto', paddingTop: 200, gap: spacing.base, width: '100%', maxWidth: 520, alignSelf: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center' },

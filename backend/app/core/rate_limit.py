@@ -41,7 +41,18 @@ limiter = WindowLimiter()
 
 async def protect_requests(request: Request, call_next):
     path = request.url.path.rstrip('/')
-    group = 'auth' if path in {'/api/v1/auth/login', '/api/v1/auth/admin/login', '/api/v1/auth/register'} else 'requests' if path == '/api/v1/requests' else None
+    group = (
+        'auth'
+        if path in {
+            '/api/v1/auth/login',
+            '/api/v1/auth/admin/login',
+            '/api/v1/auth/register',
+            '/api/v1/auth/google',
+            '/api/v1/auth/forgot-password',
+            '/api/v1/auth/reset-password',
+        }
+        else 'requests' if path == '/api/v1/requests' else None
+    )
     if request.method == 'POST' and group:
         host = request.client.host if request.client else 'unknown'
         allowed, retry = limiter.allow((host, group), 20 if group == 'auth' else 30)

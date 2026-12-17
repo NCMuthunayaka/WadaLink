@@ -8,6 +8,10 @@ from app.database import get_db
 from app.schemas.auth_schema import (
     RegisterRequest,
     LoginRequest,
+    GoogleLoginRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+    MessageResponse,
     AuthResponse,
     UserResponse,
 )
@@ -16,6 +20,9 @@ from app.controllers.auth_controller import (
     login_controller,
     admin_login_controller,
     get_me_controller,
+    google_login_controller,
+    forgot_password_controller,
+    reset_password_controller,
 )
 
 
@@ -88,3 +95,42 @@ def logout(
     current_user: User = Depends(get_current_user),
 ) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/google",
+    response_model=AuthResponse,
+    status_code=status.HTTP_200_OK,
+)
+def google_login(
+    google_data: GoogleLoginRequest,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    """Log in or register a customer/provider with a Google OAuth ID token."""
+    return google_login_controller(google_data=google_data, db=db)
+
+
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    status_code=status.HTTP_200_OK,
+)
+def forgot_password(
+    reset_request: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Send a 6-digit password reset code via Resend."""
+    return forgot_password_controller(reset_request=reset_request, db=db)
+
+
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    status_code=status.HTTP_200_OK,
+)
+def reset_password_endpoint(
+    reset_data: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Reset password using the 6-digit Resend verification code."""
+    return reset_password_controller(reset_data=reset_data, db=db)

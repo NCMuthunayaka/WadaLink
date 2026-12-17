@@ -34,6 +34,7 @@ class User(TimestampMixin, Base):
     user_id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True, autoincrement=True)
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    google_sub: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     phone: Mapped[Optional[str]] = mapped_column(String(20))
     role: Mapped[UserRole] = mapped_column(db_enum(UserRole, "user_role"), nullable=False)

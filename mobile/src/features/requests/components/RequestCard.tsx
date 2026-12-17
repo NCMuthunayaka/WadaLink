@@ -21,7 +21,7 @@ export default function RequestCard({ request, categoryName, onPress }: RequestC
     <Card onPress={onPress}>
       <View style={styles.top}>
         <View style={styles.iconBox}>
-          <Icon name={categoryIcon(categoryName ?? '')} size={22} color={colors.primary} />
+          <Icon name={categoryIcon(categoryName ?? '')} size={24} />
         </View>
         <View style={styles.titleWrap}>
           <Text variant="labelLg" numberOfLines={2}>
@@ -53,12 +53,12 @@ export default function RequestCard({ request, categoryName, onPress }: RequestC
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   iconBox: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceLow,
+    backgroundColor: '#EEF4FF',
     borderWidth: 1,
     borderColor: colors.border,
   },
