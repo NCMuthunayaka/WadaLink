@@ -101,7 +101,7 @@ export default function Button({
         styles.base,
         v.container,
         s.container,
-        variant === 'primary' && shadow.sm,
+        variant === 'primary' && !isGlass && shadow.sm,
         variant === 'ai' && shadow.sm,
         fullWidth && styles.fullWidth,
         pressed && styles.pressed,
