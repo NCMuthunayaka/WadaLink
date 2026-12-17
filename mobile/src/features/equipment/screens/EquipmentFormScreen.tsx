@@ -19,7 +19,6 @@ type EquipmentFormValues = {
   name: string;
   category: string;
   description: string;
-  image_url: string;
   price_per_day: string;
   deposit: string;
   delivery_fee: string;
@@ -33,7 +32,6 @@ const EMPTY_FORM: EquipmentFormValues = {
   name: '',
   category: '',
   description: '',
-  image_url: '',
   price_per_day: '',
   deposit: '0',
   delivery_fee: '0',
@@ -47,7 +45,6 @@ const LABELS: Record<keyof EquipmentFormValues, string> = {
   name: 'Equipment name',
   category: 'Category',
   description: 'Description and condition',
-  image_url: 'Equipment photo URL (optional)',
   price_per_day: 'Daily rental price',
   deposit: 'Security deposit',
   delivery_fee: 'Delivery fee',
@@ -63,6 +60,7 @@ export default function EquipmentFormScreen({
 }: NativeStackScreenProps<RootStackParamList, 'EquipmentForm'>) {
   const id = route.params?.equipmentId;
   const [form, setForm] = useState(EMPTY_FORM);
+  const [savedImageUrl, setSavedImageUrl] = useState<string>();
   const [loaded, setLoaded] = useState(!id);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -71,7 +69,7 @@ export default function EquipmentFormScreen({
   const [savedEquipmentId, setSavedEquipmentId] = useState<number>();
 
   const steps = [
-    { title: 'Basics', keys: ['name', 'category', 'description', 'image_url'] as (keyof EquipmentFormValues)[], hint: 'Help renters understand what this item is.' },
+    { title: 'Basics', keys: ['name', 'category', 'description'] as (keyof EquipmentFormValues)[], hint: 'Help renters understand what this item is.' },
     { title: 'Pricing', keys: ['price_per_day', 'deposit', 'delivery_fee', 'delivery_radius'] as (keyof EquipmentFormValues)[], hint: 'Set a clear price and delivery range.' },
     { title: 'Handover', keys: ['tags', 'pickup_location', 'return_location'] as (keyof EquipmentFormValues)[], hint: 'Make pickup and return easy to understand.' },
   ];
@@ -85,7 +83,6 @@ export default function EquipmentFormScreen({
           name: item.name,
           category: item.category,
           description: item.description ?? '',
-          image_url: item.image_url ?? '',
           price_per_day: String(item.price_per_day),
           deposit: String(item.deposit),
           delivery_fee: String(item.delivery_fee ?? 0),
@@ -94,6 +91,7 @@ export default function EquipmentFormScreen({
           pickup_location: item.pickup_location ?? '',
           return_location: item.return_location ?? '',
         });
+        setSavedImageUrl(item.image_url ?? undefined);
         setLoaded(true);
       })
       .catch((error) => setMessage(toApiError(error).message));
@@ -105,7 +103,7 @@ export default function EquipmentFormScreen({
     const payload = {
       ...form,
       description: form.description.trim() || null,
-      image_url: form.image_url.trim() || null,
+      ...(savedImageUrl ? { image_url: savedImageUrl } : {}),
       price_per_day: Number(form.price_per_day),
       deposit: Number(form.deposit),
       delivery_fee: Number(form.delivery_fee),
@@ -130,7 +128,7 @@ export default function EquipmentFormScreen({
         const uploaded = await uploadImage('equipment', equipmentId, asset);
         if (!coverUpdated) {
           await http.patch(`/equipment/${equipmentId}`, { image_url: uploaded.url });
-          setForm((current) => ({ ...current, image_url: uploaded.url }));
+          setSavedImageUrl(uploaded.url);
           coverUpdated = true;
         }
         setImages((current) => current.filter((item) => item.uri !== asset.uri));
@@ -155,7 +153,7 @@ export default function EquipmentFormScreen({
       <View style={s.stepper} accessibilityLabel={`Step ${step + 1} of ${steps.length}`}>
         {steps.map((item, index) => <Pressable key={item.title} onPress={() => index <= step && setStep(index)} style={s.stepItem} accessibilityRole="button"><View style={[s.stepDot, index <= step && s.stepDotActive]}><Text variant="labelSm" color={index <= step ? colors.textInverse : colors.textMuted}>{index + 1}</Text></View><Text variant="labelSm" color={index === step ? colors.textPrimary : colors.textMuted}>{item.title}</Text></Pressable>)}
       </View>
-      {!!form.image_url && <EquipmentPhoto key={form.image_url} url={form.image_url} name={form.name || 'Equipment photo preview'} />}
+      {!!savedImageUrl && <EquipmentPhoto key={savedImageUrl} url={savedImageUrl} name={form.name || 'Equipment photo preview'} />}
       <Card style={s.card}>
         <Text variant="headlineSm">{steps[step].title}</Text>
         <Text variant="bodySm" color={colors.textMuted}>{steps[step].hint}</Text>
@@ -182,8 +180,7 @@ export default function EquipmentFormScreen({
             !validNumber(form.price_per_day, false) ||
             !validNumber(form.deposit, true) ||
             !validNumber(form.delivery_fee, true) ||
-            !validNumber(form.delivery_radius, true) ||
-            (!!form.image_url.trim() && !/^(https?:\/\/|\/api\/v1\/media\/)/i.test(form.image_url.trim()))
+            !validNumber(form.delivery_radius, true)
           }
           onPress={() => void save()}
         />}

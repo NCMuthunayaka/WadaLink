@@ -40,6 +40,19 @@ export async function pickImageAssets(
   return result.canceled ? [] : result.assets;
 }
 
+export async function captureImageAsset(): Promise<ImagePicker.ImagePickerAsset | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) {
+    throw new Error('Allow camera access to take a photo.');
+  }
+
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    quality: 0.8,
+  });
+  return result.canceled ? null : (result.assets[0] ?? null);
+}
+
 export async function uploadImage(
   entityType: MediaEntity,
   entityId: number | string,

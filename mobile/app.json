@@ -26,7 +26,14 @@
     "plugins": [
       "expo-secure-store",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow WadaLink to access your photos to attach equipment and service images.",
+          "cameraPermission": "Allow WadaLink to use your camera to take photos of equipment and service requests."
+        }
+      ]
     ],
     "scheme": "wedalink"
   }
