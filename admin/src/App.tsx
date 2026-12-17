@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import './App.css'
+import brandLogo from '../assets/img/brand-logo.png'
 import { adminApi, ApiError, type PendingProvider, type ReviewItem, type ServiceCategory, type UnmatchedRequest } from './services/api/admin'
 
 const metrics = [
@@ -115,7 +116,7 @@ export default function App() {
   if (!authenticated) {
     return <main className="auth-screen">
       <form className="auth-card" onSubmit={event => void signIn(event)}>
-        <div className="brand auth-brand"><span className="brand-mark">W</span><span>WedaLink</span></div>
+        <div className="brand auth-brand"><img className="brand-logo" src={brandLogo} alt="WadaLink" /></div>
         <p className="eyebrow accent-label">ADMINISTRATION</p>
         <h1>Sign in to your workspace</h1>
         <p className="muted">Use an administrator account to review platform activity.</p>
@@ -133,7 +134,7 @@ export default function App() {
 
   return <div className="admin-shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark">W</span><span>WedaLink</span></div>
+      <div className="brand"><img className="brand-logo" src={brandLogo} alt="WadaLink" /></div>
       <div className="workspace"><span className="workspace-dot" />Operations workspace</div>
       <p className="eyebrow">WORKSPACE</p>
       <nav aria-label="Admin sections">
@@ -147,7 +148,7 @@ export default function App() {
     </aside>
     <main className="content">
       <header className="topbar"><div><p className="eyebrow">AI GOVERNANCE</p><h1>Review center</h1></div><div className="top-actions"><span className="live-chip"><span />Live data</span><button className="quiet-button logout-button" onClick={signOut}>Sign out</button></div></header>
-      <section className="welcome" id="overview"><div><p className="eyebrow accent-label">GOOD MORNING, ADMIN</p><h2>Keep WedaLink helpful.</h2><p className="muted">A quick review keeps recommendations accurate for customers and providers.</p></div><button className="primary" onClick={() => void load()}><span>↻</span> Refresh data</button></section>
+      <section className="welcome" id="overview"><div><p className="eyebrow accent-label">GOOD MORNING, ADMIN</p><h2>Keep the community helpful.</h2><p className="muted">A quick review keeps recommendations accurate for customers and providers.</p></div><button className="primary" onClick={() => void load()}><span>↻</span> Refresh data</button></section>
       <section className="metric-grid" aria-label="Review summary">{metrics.map(([label, hint, key, icon]) => <article className="metric-card" key={label}><div className="metric-top"><span className="metric-icon">{icon}</span><span className="metric-label">{label}</span></div><strong>{stats[key]}</strong><p>{hint}</p></article>)}</section>
       {error && <div className="error" role="alert"><span>!</span>{error}</div>}
       <section className="panel" id="provider-approvals"><div className="panel-heading"><div><p className="eyebrow">PROVIDER ONBOARDING</p><h3>Provider approvals</h3><p className="muted">Review new provider accounts before they join the marketplace.</p></div><span className="count-chip">{pendingProviders.length} pending</span></div>{pendingProviders.length === 0 ? <div className="empty"><span className="empty-icon">✓</span><strong>No provider approvals waiting</strong><span>New applications will appear here.</span></div> : <div className="activity-list">{pendingProviders.map(provider => <div className="activity" key={provider.providerId}><div className="activity-icon cyan">✓</div><div className="activity-copy"><b>{provider.businessName || provider.name}</b><span>{provider.name} · {provider.email}</span><small>Provider #{provider.providerId}</small></div><button className="secondary-button" onClick={() => void reviewProvider(provider, 'approve')}>Approve</button><button className="quiet-button danger-button" onClick={() => void reviewProvider(provider, 'reject')}>Reject</button></div>)}</div>}</section>

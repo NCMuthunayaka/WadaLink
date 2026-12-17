@@ -156,11 +156,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="login-page">
   <div class="login-card">
     <div class="login-brand">
-      <div class="brand-logo-icon" style="background:transparent;padding:0;box-shadow:none;">
-        <img src="assets/img/brand-icon.png" alt="WadaLink" style="width:42px;height:42px;border-radius:10px;display:block;">
-      </div>
       <div>
-        <img src="assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" style="height:26px;width:auto;display:block;margin-bottom:2px;">
+        <img src="assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" class="brand-logo">
         <p><?= htmlspecialchars(APP_TAGLINE) ?></p>
       </div>
     </div>

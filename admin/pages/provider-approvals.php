@@ -71,11 +71,8 @@ $adminDisplayName = htmlspecialchars((string)($adminUser['name'] ?? ADMIN_NAME),
   <!-- Sidebar Navigation -->
   <aside class="sidebar">
     <div class="brand-section">
-      <div class="brand-logo-icon" style="background:transparent;padding:0;box-shadow:none;">
-        <img src="../assets/img/brand-icon.png" alt="WadaLink" style="width:38px;height:38px;border-radius:10px;display:block;">
-      </div>
       <div class="brand-details">
-        <img src="../assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" style="height:22px;width:auto;display:block;margin-bottom:2px;">
+        <img src="../assets/img/brand-logo.png" alt="<?= htmlspecialchars(APP_NAME) ?>" class="brand-logo">
         <span class="brand-subtitle"><?= htmlspecialchars(APP_TAGLINE) ?></span>
       </div>
     </div>
