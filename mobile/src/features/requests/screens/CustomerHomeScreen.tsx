@@ -146,8 +146,9 @@ export default function CustomerHomeScreen({ navigation }: CustomerTabScreenProp
         <View style={styles.heroContent}>
           <View style={styles.aiTag}>
             <DescribeTaskSymbol size={16} strokeColor="#ACF4EF" />
+            <BrandWordmark height={22} />
             <Text variant="labelSm" color="#ACF4EF" style={styles.aiTagText}>
-              WADALINK AI
+              AI
             </Text>
           </View>
           <Text variant="headlineMd" color={colors.onPrimary} style={styles.heroTitle}>

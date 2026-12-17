@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Button from '@/components/ui/Button';
-import BrandSymbol from '@/components/ui/BrandSymbol';
+import { BrandWordmark } from '@/components/ui/BrandSymbol';
 import Text from '@/components/ui/Text';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { AuthStackParamList } from '@/navigation/types';
@@ -69,7 +69,7 @@ export default function LandingScreen({ navigation }: NativeStackScreenProps<Aut
     <LinearGradient colors={['rgba(7,24,45,0.88)', 'rgba(7,24,45,0.14)', 'rgba(7,24,45,0.94)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
     <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.base, paddingBottom: insets.bottom + spacing.xl }]}>
       <View style={styles.topBar}>
-        <View style={styles.brand}><View style={styles.logo}><BrandSymbol size={26} color={colors.onPrimary} /></View><Text variant="headlineSm" color={colors.onPrimary}>WadaLink</Text></View>
+        <View style={styles.brand}><BrandWordmark height={38} /></View>
         <Button label="Log in" variant="outline" onPress={() => navigation.navigate('Login')} textStyle={{ color: colors.onPrimary }} style={{ minWidth: 84, borderColor: 'rgba(255,255,255,0.72)' }} />
       </View>
       <View style={styles.heading}><Text variant="labelSm" color="#ADF4E8" style={{ letterSpacing: 1.5 }}>{current.label}</Text><Text variant="displayLgMobile" color={colors.onPrimary}>{current.title}</Text></View>
@@ -89,7 +89,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.base, minHeight: 620 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  logo: { width: 34, height: 34, borderRadius: radius.md, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
   heading: { paddingTop: spacing.xxl, gap: spacing.sm, maxWidth: 440 },
   bottom: { marginTop: 'auto', paddingTop: 200, gap: spacing.base, width: '100%', maxWidth: 520, alignSelf: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center' },

@@ -5,7 +5,7 @@ import { BlurTargetView, BlurView } from 'expo-blur';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '@/components/ui/Button';
-import BrandSymbol, { BrandWordmark } from '@/components/ui/BrandSymbol';
+import { BrandWordmark } from '@/components/ui/BrandSymbol';
 import Text from '@/components/ui/Text';
 import Icon from '@/components/ui/Icon';
 import { colors, radius, spacing } from '@/constants/theme';
@@ -44,14 +44,7 @@ export default function AuthLayout({ title, subtitle, topRight, children, photog
       >
         <View style={styles.topRow}>
         <View style={styles.brand}>
-          {photographic ? (
-            <>
-              <BrandSymbol size={34} />
-              <Text variant="headlineSm" color={colors.onPrimary}>WadaLink</Text>
-            </>
-          ) : (
-            <BrandWordmark height={30} />
-          )}
+          <BrandWordmark height={36} />
         </View>
         {topRight}
         </View>
