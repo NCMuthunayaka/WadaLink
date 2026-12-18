@@ -27,6 +27,8 @@ from .admin_log import AdminLog
 from .media_asset import MediaAsset
 from .ai_review import CategoryProposal, LabeledRequest, ReviewQueueStatus, UnmatchedRequest, ModelRegistry
 from .ai_job import AITrainingJob
+from .complaint import Complaint, ComplaintStatus
+from .app_feedback import AppFeedback
 
 __all__ = [
     "Base",
@@ -36,10 +38,10 @@ __all__ = [
     "EquipmentReservation", "Message", "Notification", "Review", "AdminLog", "MediaAsset",
     "ProviderScopeChange",
     "JobDispatchEvent",
-    "PasswordResetToken",
+    "PasswordResetToken", "Complaint", "AppFeedback",
     # enums
     "UserRole", "AccountStatus", "ApprovalStatus", "UrgencyLevel", "RequestStatus",
     "ClassificationStatus", "QuotationStatus", "EquipmentStatus",
     "ReservationStatus", "NotificationChannel", "DeliveryStatus",
-    "AppointmentStatus", "ProviderScopeStatus",
+    "AppointmentStatus", "ProviderScopeStatus", "ComplaintStatus",
 ]
