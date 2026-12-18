@@ -16,6 +16,7 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.appointments import router as appointments_router
 from app.api.v1.media import router as media_router
 from app.api.v1.ai_management import router as ai_management_router
+from app.api.v1.complaints import feedback_router, router as complaints_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(auth_router)
@@ -35,3 +36,5 @@ api_v1_router.include_router(admin_router)
 api_v1_router.include_router(appointments_router)
 api_v1_router.include_router(media_router)
 api_v1_router.include_router(ai_management_router)
+api_v1_router.include_router(complaints_router)
+api_v1_router.include_router(feedback_router)

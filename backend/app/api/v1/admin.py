@@ -11,6 +11,7 @@ from app.models.user import User
 from app.schemas.admin_schema import AdminDecisionRequest, ReassignCategoryRequest, AdminCreateRequest
 from app.schemas.profile_schema import ProviderScopeReview
 from app.services import admin_service, profile_service
+from app.services import complaint_service
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
@@ -212,6 +213,14 @@ def list_admin_reviews(
     _: User = Depends(require_role("admin")),
 ):
     return admin_service.list_admin_reviews(db, filter_type=filter, search=search)
+
+
+@router.get("/app-feedback")
+def list_app_feedback(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_role("admin")),
+):
+    return complaint_service.list_app_feedback(db)
 
 
 @router.get("/reviews/{review_id}/chat")
