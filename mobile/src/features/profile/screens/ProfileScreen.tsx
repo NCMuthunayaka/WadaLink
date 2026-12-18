@@ -75,12 +75,30 @@ export default function ProfileScreen() {
   const [view, setView] = useState<ProfileView>('menu');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [appRating, setAppRating] = useState(5);
+  const [appComment, setAppComment] = useState('');
+  const [appFeedbackMessage, setAppFeedbackMessage] = useState('');
+  const [appFeedbackBusy, setAppFeedbackBusy] = useState(false);
 
   const dispatch = useAppDispatch();
   const nav = useNavigation<NavigationProp<RootStackParamList>>();
   const tabNav = nav as unknown as NavigationProp<Record<string, object | undefined>>;
 
   const p = r.data;
+
+  async function submitAppFeedback() {
+    setAppFeedbackBusy(true);
+    setAppFeedbackMessage('');
+    try {
+      await http.post('/feedback/app', { rating: appRating, comment: appComment });
+      setAppComment('');
+      setAppFeedbackMessage('Thanks for rating WadaLink. Your feedback was sent to our team.');
+    } catch (error) {
+      setAppFeedbackMessage(toApiError(error).message);
+    } finally {
+      setAppFeedbackBusy(false);
+    }
+  }
   const form = draft ?? {
     name: p?.name ?? user?.name ?? '',
     phone: p?.phone ?? user?.phone ?? '',
@@ -243,6 +261,21 @@ export default function ProfileScreen() {
             subtitle="Email and device push"
             onPress={() => openSubView('preferences')}
           />
+
+          <Card style={styles.appFeedbackCard}>
+            <Text variant="headlineSm">Rate the WadaLink app</Text>
+            <Text color={colors.textSecondary}>Tell us how the app and service are working for you.</Text>
+            <View style={styles.appStars} accessibilityRole="radiogroup" aria-label="App rating">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Pressable key={star} accessibilityRole="radio" accessibilityLabel={`${star} of 5 stars`} accessibilityState={{ checked: star === appRating }} onPress={() => setAppRating(star)}>
+                  <Text variant="headlineMd" color={star <= appRating ? '#8B5900' : colors.borderStrong}>{star <= appRating ? '★' : '☆'}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Input label="Feedback (optional)" placeholder="What should we improve?" multiline maxLength={2000} value={appComment} onChangeText={setAppComment} />
+            <Button label="Send app feedback" loading={appFeedbackBusy} onPress={() => void submitAppFeedback()} />
+            {appFeedbackMessage ? <Notice text={appFeedbackMessage} /> : null}
+          </Card>
 
           {provider ? (
             <>
@@ -456,6 +489,8 @@ function MenuListRow({
 }
 
 const styles = StyleSheet.create({
+  appFeedbackCard: { gap: spacing.sm },
+  appStars: { flexDirection: 'row', gap: spacing.md },
   stack: { gap: spacing.sm },
   identityCard: { gap: spacing.sm },
   identityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

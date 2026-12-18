@@ -6,6 +6,8 @@ import FeaturePage, { Notice, s } from '@/components/common/FeaturePage';
 import Card from '@/components/ui/Card';
 import Text from '@/components/ui/Text';
 import Button from '@/components/ui/Button';
+import Chip from '@/components/ui/Chip';
+import Input from '@/components/ui/Input';
 import Icon from '@/components/ui/Icon';
 import { colors, spacing } from '@/constants/theme';
 import { useRemote } from '@/hooks/useRemote';
@@ -43,6 +45,9 @@ export default function JobDetailScreen({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [showReport, setShowReport] = useState(false);
+  const [reportReason, setReportReason] = useState('unsafe_behavior');
+  const [reportDetails, setReportDetails] = useState('');
   const item = job.data;
   const current = item ? Math.max(0, flow.indexOf(item.status)) : 0;
 
@@ -56,6 +61,21 @@ export default function JobDetailScreen({
       await job.reload();
       await tracking.reload();
       setMessage('Job updated.');
+    } catch (error) {
+      setMessage(toApiError(error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitComplaint() {
+    setBusy(true);
+    setMessage('');
+    try {
+      await http.post(`/complaints/requests/${id}`, { reason: reportReason, details: reportDetails });
+      setShowReport(false);
+      setReportDetails('');
+      setMessage('Your report was sent confidentially to the WadaLink admin team.');
     } catch (error) {
       setMessage(toApiError(error).message);
     } finally {
@@ -166,8 +186,30 @@ export default function JobDetailScreen({
             {['assigned', 'in_progress', 'completed'].includes(item.status) ? (
               <Button size="lg" variant="secondary" label="Message about this job" icon="chat-bubble-outline" onPress={() => navigation.navigate('Chat', { requestId: id })} />
             ) : null}
-            {item.status === 'completed' ? (
+            {!provider && item.status === 'completed' ? (
               <Button size="lg" variant="outline" label="Reviews and feedback" icon="star-outline" onPress={() => navigation.navigate('Reviews', { requestId: id })} />
+            ) : null}
+            {provider && item.status === 'completed' ? (
+              <Button size="lg" variant="outline" label="Rate your customer" icon="star-outline" onPress={() => navigation.navigate('Reviews', { requestId: id })} />
+            ) : null}
+            {!showReport && ['assigned', 'in_progress', 'completed'].includes(item.status) ? (
+              <Button size="lg" variant="ghost" label="Report unsafe or harmful behavior" icon="warning" onPress={() => setShowReport(true)} />
+            ) : null}
+            {showReport ? (
+              <Card style={s.card}>
+                <Text variant="headlineSm">Report a safety or conduct concern</Text>
+                <Text color={colors.textSecondary}>Your report goes to WadaLink admins for review. Share urgent danger with local emergency services too.</Text>
+                <View style={styles.reportReasons}>
+                  {[
+                    ['unsafe_behavior', 'Unsafe behavior'], ['harassment', 'Harassment'],
+                    ['fraud_or_payment', 'Fraud or payment'], ['poor_service', 'Poor service'],
+                    ['property_damage', 'Property damage'], ['discrimination', 'Discrimination'], ['other', 'Other'],
+                  ].map(([value, title]) => <Chip key={value} label={title} selected={reportReason === value} onPress={() => setReportReason(value)} />)}
+                </View>
+                <Input label="What happened?" placeholder="Describe the incident (at least 10 characters)" multiline maxLength={4000} value={reportDetails} onChangeText={setReportDetails} />
+                <Button size="lg" variant="danger" label="Send confidential report" loading={busy} disabled={reportDetails.trim().length < 10} onPress={() => void submitComplaint()} />
+                <Button size="lg" variant="ghost" label="Cancel" onPress={() => setShowReport(false)} />
+              </Card>
             ) : null}
             {!provider && item.status === 'open' ? (
               <Button size="lg" variant="danger" loading={busy} label="Cancel request" icon="close" onPress={() => setConfirmCancel(true)} />
@@ -198,4 +240,5 @@ const styles = StyleSheet.create({
   attachments: { gap: spacing.sm },
   attachment: { width: 176, height: 144, borderRadius: 12, backgroundColor: colors.surfaceLow },
   actions: { gap: spacing.sm },
+  reportReasons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });
