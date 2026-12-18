@@ -307,6 +307,9 @@ function setupReviewsFilters() {
     const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
     cards.forEach(card => {
+      // Complaint and app-feedback cards share the review layout, but should
+      // not be hidden by star-rating filters intended only for provider reviews.
+      if (!card.hasAttribute('data-rating')) return;
       const isFlagged = card.getAttribute('data-flagged') === '1';
       const rating = parseFloat(card.getAttribute('data-rating') || '5');
       const text = card.textContent.toLowerCase();

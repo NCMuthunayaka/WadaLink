@@ -125,6 +125,13 @@ if ($action === 'approve_provider' && $id !== '') {
         'success' => $ok,
         'message' => $ok ? 'Review moderation updated.' : ($res['data']['detail'] ?? 'Failed to moderate review.'),
     ];
+} elseif ($action === 'complaint_action' && $id !== '') {
+    $complaintId = (int)preg_replace('/\D+/', '', $id);
+    $status = (string)$param('status', 'reviewing');
+    $note = trim((string)$param('note', ''));
+    $res = wedalink_api('PATCH', "/complaints/admin/{$complaintId}", ['status' => $status, 'note' => $note ?: null]);
+    $ok = $res['status'] === 200;
+    $response = ['success' => $ok, 'message' => $ok ? 'Complaint status updated.' : ($res['data']['detail'] ?? 'Could not update complaint.')];
 } elseif ($action === 'review_chat' && $id !== '') {
     $reviewId = (int)preg_replace('/\D+/', '', $id);
     $res = wedalink_api('GET', "/admin/reviews/{$reviewId}/chat");

@@ -11,6 +11,10 @@ $currentPage = 'reviews';
 $pendingCount = getPendingProvidersCount();
 $apiRes = wedalink_api('GET', '/admin/reviews');
 $rawReviews = ($apiRes['status'] === 200 && is_array($apiRes['data'])) ? $apiRes['data'] : [];
+$complaintsRes = wedalink_api('GET', '/complaints/admin');
+$complaints = ($complaintsRes['status'] === 200 && is_array($complaintsRes['data'])) ? $complaintsRes['data'] : [];
+$appFeedbackRes = wedalink_api('GET', '/admin/app-feedback');
+$appFeedback = ($appFeedbackRes['status'] === 200 && is_array($appFeedbackRes['data'])) ? $appFeedbackRes['data'] : [];
 
 $reviews = array_map(static function (array $rev): array {
     $stars = (int)($rev['rating'] ?? 5);
@@ -242,6 +246,37 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
       </section>
 
       <!-- Review Cards Stack -->
+      <section style="margin:28px 0 12px">
+        <h2>Safety and conduct complaints <span class="nav-badge danger"><?= count($complaints) ?></span></h2>
+        <p>Private reports from customers and providers. Follow up and record an outcome.</p>
+      </section>
+      <section class="reviews-cards-stack">
+        <?php if (empty($complaints)): ?><div class="content-box" style="padding:20px;color:var(--secondary-text)">No complaints have been filed.</div><?php endif; ?>
+        <?php foreach ($complaints as $complaint): ?>
+          <article class="review-card-item flagged" id="complaint-<?= (int)$complaint['id'] ?>">
+            <div class="review-score-block"><div class="score-type-label red"><?= htmlspecialchars(ucwords(str_replace('_', ' ', (string)$complaint['reason']))) ?></div><div class="score-num red">#<?= (int)$complaint['requestId'] ?></div><div class="score-type-label"><?= htmlspecialchars(ucfirst((string)$complaint['status'])) ?></div></div>
+            <div class="review-body-section">
+              <div class="review-parties-header"><span class="party-name"><?= htmlspecialchars((string)$complaint['reporterName']) ?></span><span class="party-arrow">reported</span><span class="party-name"><?= htmlspecialchars((string)$complaint['reportedUserName']) ?></span></div>
+              <p class="review-quote-text"><?= nl2br(htmlspecialchars((string)$complaint['details'])) ?></p>
+              <div class="review-meta-footer"><span><?= htmlspecialchars((string)($complaint['requestTitle'] ?? 'Service request')) ?></span><span><?= htmlspecialchars((string)$complaint['createdAt']) ?></span><?php if (!empty($complaint['adminNote'])): ?><span>Admin note: <?= htmlspecialchars((string)$complaint['adminNote']) ?></span><?php endif; ?></div>
+            </div>
+            <div class="review-actions-column">
+              <button type="button" class="btn-open-investigation" onclick="updateComplaint(<?= (int)$complaint['id'] ?>, 'reviewing')">Reviewing</button>
+              <button type="button" class="btn-eq-approve" onclick="updateComplaint(<?= (int)$complaint['id'] ?>, 'resolved')">Resolve</button>
+              <button type="button" class="btn-eq-outline" onclick="updateComplaint(<?= (int)$complaint['id'] ?>, 'dismissed')">Dismiss</button>
+            </div>
+          </article>
+        <?php endforeach; ?>
+      </section>
+
+      <section style="margin:28px 0 12px"><h2>App ratings and feedback <span class="nav-badge"><?= count($appFeedback) ?></span></h2></section>
+      <section class="reviews-cards-stack">
+        <?php if (empty($appFeedback)): ?><div class="content-box" style="padding:20px;color:var(--secondary-text)">No app feedback yet.</div><?php endif; ?>
+        <?php foreach ($appFeedback as $feedback): ?>
+          <article class="review-card-item"><div class="review-score-block"><div class="star-rating-icons"><?= str_repeat('&#9733;', (int)$feedback['rating']) ?></div><div class="score-num"><?= (int)$feedback['rating'] ?>/5</div></div><div class="review-body-section"><div class="review-parties-header"><span class="party-name"><?= htmlspecialchars((string)$feedback['userName']) ?></span><span class="party-role-tag"><?= htmlspecialchars(ucfirst((string)$feedback['role'])) ?></span></div><p class="review-quote-text"><?= htmlspecialchars((string)($feedback['comment'] ?? 'Rating only')) ?></p><div class="review-meta-footer"><?= htmlspecialchars((string)$feedback['createdAt']) ?></div></div></article>
+        <?php endforeach; ?>
+      </section>
+
       <section class="reviews-cards-stack">
         <?php if (empty($reviews)): ?>
           <div class="content-box" style="text-align: center; padding: 36px; color: var(--secondary-text);">
@@ -377,6 +412,16 @@ $adminDisplayName = htmlspecialchars(ADMIN_NAME, ENT_QUOTES, 'UTF-8');
 </div>
 
 <div class="toast-container" id="toast-container"></div>
+<script>
+async function updateComplaint(id, status) {
+  const note = prompt('Optional note for the case record:') || '';
+  const form = new URLSearchParams({ action: 'complaint_action', id: String(id), status, note });
+  const response = await fetch('../api/actions.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }, body: form });
+  const result = await response.json();
+  alert(result.message || 'Complaint updated.');
+  if (result.success) location.reload();
+}
+</script>
 <script src="../assets/js/admin.js"></script>
 </body>
 </html>
