@@ -44,6 +44,25 @@ listen on the computer's network interface.
 For an Android emulator instead of a physical phone, the host computer is
 usually reachable at `10.0.2.2`; you can set that address in `.env` if needed.
 
+## Build an APK for other devices
+
+An APK includes `EXPO_PUBLIC_API_URL` and the Google OAuth client IDs from the
+build environment. Do not use the development address (`10.0.2.2`, localhost,
+or a computer's private Wi-Fi IP) for an APK shared across devices or networks.
+Deploy the API at a public HTTPS URL first, set `EXPO_PUBLIC_API_URL` to that
+URL ending in `/api/v1` in the EAS `preview` or `production` environment, and
+build a new APK. The Expo config rejects a release build with a local, missing,
+or non-HTTPS API URL.
+
+For Google sign-in, register an Android OAuth client in Google Cloud Console
+with package name `com.wedalink.mobile` and the SHA-1 fingerprint of the key
+that signs the APK. Configure its client ID in
+`EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, and configure the matching allowed
+audience on the backend as `GOOGLE_ANDROID_CLIENT_ID`. Keep
+`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `GOOGLE_WEB_CLIENT_ID` aligned as well.
+If EAS signs the APK, use the fingerprint for the EAS Android build keystore.
+Rebuild after changing these values.
+
 ## Maps and location
 
 The request form lets customers pin the service location or use the device's
